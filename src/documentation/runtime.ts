@@ -1,0 +1,204 @@
+import { homedir } from "node:os"
+import { join, resolve } from "node:path"
+import { DocumentationCache, type CachedResource } from "./cache.js"
+import { HUAWEI_INDEX_URL, HuaweiFetchError, fetchHuaweiResource, parseHuaweiIndex } from "./huawei.js"
+import { chooseSectionIndexes, selectOfficialArticles, type RoutedReference } from "./sources.js"
+
+export type DocumentationMode = "auto" | "offline" | "refresh"
+
+type Freshness = "live" | "cache" | "stale-cache"
+
+interface OfficialReference {
+  title: string
+  url: string
+  local_path?: string
+  source: Freshness
+  checked_at: string
+  last_modified?: string
+  bundled_path?: string
+}
+
+interface DocumentationOptions {
+  mode: DocumentationMode
+  task: string
+  refsByKit: Readonly<Record<string, readonly RoutedReference[]>>
+  cache: DocumentationCache
+  sdkScoped?: boolean
+  fetchResource?: typeof fetchHuaweiResource
+  now?: () => number
+}
+
+interface LoadedResource {
+  resource: CachedResource
+  source: Freshness
+}
+
+const hour = 60 * 60 * 1_000
+const INDEX_TTL = 7 * 24 * hour
+const ARTICLE_TTL = 24 * hour
+const AUTO_BUDGET = 2_500
+const REFRESH_BUDGET = 8_000
+const MAX_SECTION_INDEXES = 2
+const BACKOFF_KEY = "verikit:documentation-network-failure"
+const BACKOFF_DURATION = 60_000
+const UPSTREAM_UNAVAILABLE = "unavailable"
+
+function isFresh(resource: CachedResource, now: number, lifetime: number) {
+  const age = now - resource.checkedAt
+  return age >= 0 && age < lifetime
+}
+
+export function documentationMode(value: string | undefined): DocumentationMode {
+  if (value === undefined) return "auto"
+  if (value === "auto" || value === "offline" || value === "refresh") return value
+  throw new Error("--docs must be auto, offline, or refresh")
+}
+
+export function documentationCacheDirectory(env: NodeJS.ProcessEnv = process.env): string {
+  if (env.VERIKIT_DOCS_CACHE_DIR) return resolve(env.VERIKIT_DOCS_CACHE_DIR)
+  if (env.CLAUDE_PLUGIN_DATA) return resolve(env.CLAUDE_PLUGIN_DATA, "docs")
+  const cacheHome = env.XDG_CACHE_HOME || (process.platform === "win32" ? env.LOCALAPPDATA : undefined)
+  return resolve(cacheHome || join(homedir(), ".cache"), "verikit", "docs")
+}
+
+export async function officialDocumentation({
+  mode, task, refsByKit, cache, sdkScoped = false, fetchResource = fetchHuaweiResource, now = Date.now,
+}: DocumentationOptions) {
+  const kits = Object.keys(refsByKit)
+  const maximum = mode === "refresh" ? 6 : 3
+  const official: Record<string, OfficialReference[]> = Object.create(null)
+  const controller = new AbortController()
+  const timer = mode === "offline" ? undefined : setTimeout(
+    () => controller.abort(), mode === "refresh" ? REFRESH_BUDGET : AUTO_BUDGET,
+  )
+  const requests = new Map<string, Promise<LoadedResource | undefined>>()
+  let coolingDown = false
+  let previousBackoff: CachedResource | undefined
+  let attempted = 0
+  let networkFailures = 0
+  let successful = 0
+
+  async function load(url: string, maxAge: number): Promise<LoadedResource | undefined> {
+    const cached = await cache.read(url)
+    const fallback: LoadedResource | undefined = cached
+      ? { resource: cached, source: isFresh(cached, now(), maxAge) ? "cache" : "stale-cache" }
+      : undefined
+    if (mode === "offline" || coolingDown || controller.signal.aborted || (mode === "auto" && fallback?.source === "cache")) {
+      return fallback
+    }
+    attempted++
+    try {
+      const response = await fetchResource(url, {
+        signal: controller.signal,
+        etag: cached?.etag,
+        lastModified: cached?.lastModified,
+      })
+      let resource: CachedResource
+      if (response.status === "not_modified") {
+        if (!cached) return undefined
+        resource = {
+          ...cached,
+          checkedAt: now(),
+          etag: response.etag ?? cached.etag,
+          lastModified: response.lastModified ?? cached.lastModified,
+        }
+      } else {
+        resource = {
+          url,
+          content: response.text,
+          checkedAt: now(),
+          title: response.title,
+          etag: response.etag,
+          lastModified: response.lastModified,
+        }
+      }
+      await cache.write(resource)
+      successful++
+      return { resource, source: "live" }
+    } catch (error) {
+      if (controller.signal.aborted || error instanceof TypeError ||
+        (error instanceof HuaweiFetchError && (error.status === 429 || (error.status ?? 0) >= 500))) {
+        networkFailures++
+      }
+      return fallback
+    }
+  }
+
+  function get(url: string, maxAge: number) {
+    let pending = requests.get(url)
+    if (!pending) {
+      pending = load(url, maxAge)
+      requests.set(url, pending)
+    }
+    return pending
+  }
+
+  try {
+    if (kits.length) {
+      if (mode !== "offline") {
+        previousBackoff = await cache.read(BACKOFF_KEY)
+        coolingDown = mode === "auto" && previousBackoff?.content === UPSTREAM_UNAVAILABLE &&
+          isFresh(previousBackoff, now(), BACKOFF_DURATION)
+      }
+      // Start one known article alongside discovery to get useful cold-cache
+      // results within the same deadline, even if an index is slow.
+      const seed = mode === "auto" ? selectOfficialArticles(task, refsByKit, [], 1, sdkScoped)[0] : undefined
+      if (seed) void get(seed.url, ARTICLE_TTL)
+      // On an interactive turn, start the known sections immediately from the
+      // previous root or verified defaults. Refresh can wait for the new root.
+      const rootRefresh = mode === "auto" ? get(HUAWEI_INDEX_URL, INDEX_TTL) : undefined
+      const root = mode === "refresh"
+        ? (await get(HUAWEI_INDEX_URL, INDEX_TTL))?.resource
+        : await cache.read(HUAWEI_INDEX_URL)
+      const rootEntries = root ? parseHuaweiIndex(root.content, HUAWEI_INDEX_URL) : []
+      const indexes = chooseSectionIndexes(kits, rootEntries).slice(0, MAX_SECTION_INDEXES)
+      const sectionEntries = (await Promise.all(indexes.map(async ({ url }) => {
+        const index = await get(url, INDEX_TTL)
+        return index ? parseHuaweiIndex(index.resource.content, url) : []
+      }))).flat()
+      const discovered = selectOfficialArticles(task, refsByKit, sectionEntries, maximum, sdkScoped)
+      // The current index can replace a seeded URL. Count any speculative
+      // request toward the same download cap and prefer the current mapping.
+      const reserved = seed && !discovered.some(article => article.url === seed.url) ? 1 : 0
+      const articles = discovered.slice(0, maximum - reserved)
+
+      async function materialize(article: typeof articles[number]) {
+        const result = await get(article.url, ARTICLE_TTL)
+        if (!result) return
+        const path = sdkScoped ? undefined : await cache.exposeMarkdown(result.resource)
+        if (!sdkScoped && !path) return
+        return {
+          kit: article.kit,
+          reference: {
+            title: result.resource.title || article.title,
+            url: article.url,
+            local_path: path,
+            source: result.source,
+            checked_at: new Date(result.resource.checkedAt).toISOString(),
+            last_modified: result.resource.lastModified,
+            bundled_path: article.bundledPath,
+          } satisfies OfficialReference,
+        }
+      }
+      const materialized = await Promise.all(articles.map(materialize))
+      if (reserved && seed && !materialized.some(item => item?.kit === seed.kit)) {
+        materialized.push(await materialize(seed))
+      }
+      for (const item of materialized) {
+        if (item) (official[item.kit] ??= []).push(item.reference)
+      }
+      await rootRefresh
+    }
+    if (attempted > 0 && attempted === networkFailures) {
+      await cache.write({ url: BACKOFF_KEY, content: UPSTREAM_UNAVAILABLE, checkedAt: now() })
+    } else if (successful && previousBackoff?.content === UPSTREAM_UNAVAILABLE) {
+      await cache.write({ url: BACKOFF_KEY, content: "available", checkedAt: now() })
+    }
+    return {
+      official_references: official,
+      documentation: { mode, bundled_fallback_kits: kits.filter(kit => !official[kit]?.length) },
+    }
+  } finally {
+    clearTimeout(timer)
+  }
+}

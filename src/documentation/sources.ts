@@ -1,0 +1,236 @@
+import { tokenize } from "@skillcontract/core"
+import { rankTaskReferences } from "../reference-ranking.js"
+import { huaweiResourceKind, type HuaweiIndexEntry } from "./huawei.js"
+
+export interface RoutedReference {
+  path: string
+  title: string
+  score: number
+}
+
+export interface OfficialArticle {
+  kit: string
+  title: string
+  url: string
+  bundledPath?: string
+  score: number
+}
+
+const HUAWEI = "https://developer.huawei.com/consumer/cn/"
+const GUIDE_SECTION = HUAWEI + "llms/docs-capabilities.txt"
+const API_SECTION = HUAWEI + "llms/docs-references.txt"
+const TESTING_SECTION = HUAWEI + "llms/docs-testing.txt"
+
+const FALLBACK_SECTIONS: HuaweiIndexEntry[] = [
+  { title: "Guides", url: GUIDE_SECTION, description: "", kind: "index" },
+  { title: "API Reference", url: API_SECTION, description: "", kind: "index" },
+]
+
+const SECTION_TITLES = [
+  /^(?:Guides?|指南)$/i,
+  /^(?:API\s+References?|API\s*参考)$/i,
+]
+
+export function chooseSectionIndexes(kits: readonly string[], rootEntries: readonly HuaweiIndexEntry[]): HuaweiIndexEntry[] {
+  if (!kits.length) return []
+  const allowed = rootEntries.filter(entry => entry.kind === "index" && huaweiResourceKind(entry.url) === "index")
+  const sections = FALLBACK_SECTIONS.map((fallback, index) =>
+    allowed.find(entry => entry.url === fallback.url)
+    ?? allowed.find(entry => SECTION_TITLES[index].test(entry.title.trim()))
+    ?? fallback,
+  )
+  if (kits.includes("test-kit")) {
+    const testing = allowed.find(entry => entry.url === TESTING_SECTION || /^(?:Testing|测试)$/i.test(entry.title.trim()))
+    if (testing) sections[0] = testing
+  }
+  return [...new Map(sections.map(section => [section.url, section])).values()]
+}
+
+// A small set of verified Markdown URLs from the public indexes provides a head
+// start on a cold cache. The current provider index takes precedence for these
+// or other articles, including when a page moves.
+const SEEDS: ReadonlyArray<readonly [heading: string, title: string, path: string]> = [
+  ["ArkData", "通过用户首选项实现数据持久化 (ArkTS)", "doccenter-capabilities/data-persistence-by-preferences.md"],
+  ["ArkData", "通过关系型数据库实现数据持久化 (ArkTS)", "doccenter-capabilities/data-persistence-by-rdb-store.md"],
+  ["ArkData", "@ohos.data.preferences (用户首选项)", "doccenter-references/api/js-apis-data-preferences.md"],
+  ["ArkData", "@ohos.data.relationalStore (关系型数据库)", "doccenter-references/api/js-apis-data-relationalstore.md"],
+  ["Network Kit", "使用HTTP访问网络", "doccenter-capabilities/http-request.md"],
+  ["Network Kit", "@ohos.net.http (数据请求)", "doccenter-references/api/js-apis-http.md"],
+  ["Notification Kit", "为通知添加行为意图", "doccenter-capabilities/notification-with-wantagent.md"],
+  ["Notification Kit", "@ohos.notificationManager (NotificationManager模块)", "doccenter-references/api/js-apis-notificationmanager.md"],
+  ["Ability Kit", "UIAbility组件概述", "doccenter-capabilities/uiability-overview.md"],
+  ["ArkUI", "列表与网格概述", "doccenter-capabilities/arkts-list-grid-development-overview.md"],
+]
+
+const STOP = new Set([
+  "add", "api", "app", "application", "arkts", "basic", "build", "create", "developer", "example",
+  "get", "guide", "harmonyos", "how", "implement", "kit", "method", "reference", "sdk", "system", "use", "using",
+])
+const TERM_ALIASES: Readonly<Record<string, string>> = {
+  clipboard: "pasteboard",
+  https: "http",
+  notifications: "notification",
+}
+const KIT_ALIASES: Readonly<Record<string, readonly string[]>> = {
+  arkui: ["方舟UI框架"],
+  arkdata: ["方舟数据管理"],
+  arkts: ["方舟编程语言"],
+  arkweb: ["方舟Web"],
+  "wear-engine": ["Wear Engine Kit"],
+}
+
+function normalized(value: string): string {
+  return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}+]/gu, "")
+}
+
+function keywords(value: string): Set<string> {
+  const text = value.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ")
+  return new Set(tokenize(text, { dropStructuralCjk: true })
+    .filter(token => !STOP.has(token)).map(token => TERM_ALIASES[token] ?? token))
+}
+
+interface Page {
+  kit: string
+  title: string
+  url: string
+  variant?: "arkts" | "native" | "legacy-js"
+}
+
+function articleVariant(title: string, url: string): Page["variant"] {
+  const path = new URL(url).pathname
+  if (/(?:\bC\/C\+\+\b|\bC\+\+|\bC API\b|\bNDK\b)/i.test(title)
+    || /\/(?:capi-|native-)/i.test(path)) return "native"
+  if (/\/(?:js-(?:lite-)?components-|js-service-widget-|ui-js-|js-framework-)/i.test(path)) return "legacy-js"
+  if (/\bArkTS\b/i.test(title) || /\/(?:ts-basic-components-|arkts-)/i.test(path)) return "arkts"
+}
+
+function pageFromEntry(entry: HuaweiIndexEntry, headings: ReadonlyMap<string, string>): Page | undefined {
+  if (entry.kind !== "document" || huaweiResourceKind(entry.url) !== "document") return
+  // Huawei publishes the hierarchy in the link title and the article's short
+  // title as its description. Match a distinct ancestor to the routed Kit.
+  const label = entry.description.trim()
+  const suffix = "-" + label
+  const last = label && entry.title.endsWith(suffix) ? entry.title.length - suffix.length : entry.title.lastIndexOf("-")
+  if (last < 0) return
+  const kit = entry.title.slice(0, last).split("-")
+    .map(segment => headings.get(normalized(segment.split(/[（(]/, 1)[0])))
+    .find(Boolean)
+  if (!kit) return
+  const title = entry.title.slice(last + 1).trim()
+  if (!title) return
+  return { kit, title, url: entry.url, variant: articleVariant(entry.title, entry.url) }
+}
+
+export function selectOfficialArticles(
+  task: string,
+  refsByKit: Readonly<Record<string, readonly RoutedReference[]>>,
+  sectionEntries: readonly HuaweiIndexEntry[],
+  limit: number,
+  preferApi = false,
+): OfficialArticle[] {
+  if (limit < 1) return []
+  const headings = new Map<string, string>()
+  const groups = Object.entries(refsByKit)
+  const pages = new Map(groups.map(([kit, refs]) => [kit, {
+    refs: new Map(refs.map(ref => [normalized(ref.title), ref])),
+    entries: new Map<string, Page>(),
+    indexedTitles: new Set<string>(),
+  }]))
+  for (const [kit] of groups) {
+    headings.set(normalized(kit), kit)
+    if (Object.hasOwn(KIT_ALIASES, kit)) {
+      for (const alias of KIT_ALIASES[kit]) headings.set(normalized(alias), kit)
+    }
+  }
+  for (const entry of sectionEntries) {
+    const page = pageFromEntry(entry, headings)
+    if (!page) continue
+    const group = pages.get(page.kit)!
+    group.entries.set(page.url, page)
+    group.indexedTitles.add(normalized(page.title))
+  }
+  for (const [heading, title, path] of SEEDS) {
+    const kit = headings.get(normalized(heading))
+    if (!kit) continue
+    const group = pages.get(kit)!
+    if (group.indexedTitles.has(normalized(title))) continue
+    const url = HUAWEI + "doc/" + path
+    group.entries.set(url, { kit, title, url, variant: articleVariant(title, url) })
+  }
+
+  const requestTerms = keywords(task)
+  const arktsTask = /\bArkTS\b/i.test(task)
+  const nativeTask = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i.test(task)
+  const legacyTask = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i.test(task)
+  const compatibility = (page: Page) => {
+    if (page.variant === "legacy-js" && !legacyTask) return 0.5
+    if (page.variant === "native" && !nativeTask) return 0.6
+    if (page.variant === "arkts" && nativeTask) return 0.5
+    return 1
+  }
+  const rankedGroups: OfficialArticle[][] = []
+  for (const [kit, group] of pages) {
+    const kitWords = keywords(kit)
+    const ranked = new Map<string, OfficialArticle>()
+    const candidates = rankTaskReferences(task, [...group.entries.values()].map(page => ({
+      path: page.url,
+      title: page.title,
+      snippet: new URL(page.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "",
+    })), group.entries.size)
+    for (const result of candidates) {
+      const bundled = group.refs.get(normalized(result.title))
+      const documentTerms = keywords(result.title + " " + (new URL(result.path).pathname.split("/").at(-1) ?? ""))
+      const shared = [...documentTerms].filter(term => !kitWords.has(term) && requestTerms.has(term))
+      if (!bundled && !shared.length) continue
+      const score = result.score + Math.min(shared.length, 3) * 0.55 + (bundled ? bundled.score * 0.35 : 0)
+      ranked.set(result.path, {
+        kit,
+        title: result.title,
+        url: result.path,
+        bundledPath: bundled?.path,
+        score: score * compatibility(group.entries.get(result.path)!),
+      })
+    }
+    // A bundled counterpart remains relevant even when the index title has no
+    // query terms. The bundled rank already used its body as evidence.
+    for (const page of group.entries.values()) {
+      if (ranked.has(page.url)) continue
+      const bundled = group.refs.get(normalized(page.title))
+      if (bundled) ranked.set(page.url, {
+        kit, title: page.title, url: page.url, bundledPath: bundled.path,
+        score: bundled.score * 0.35 * compatibility(page),
+      })
+    }
+    const apiReference = (url: string) => url.includes("/doccenter-references/api/")
+    const rankedArticles = [...ranked.values()].sort((a, b) => {
+      // API references carry the per-symbol version annotations used to
+      // project a workspace Kit. Guides are still eligible.
+      const apiPriority = preferApi ? Number(apiReference(b.url)) - Number(apiReference(a.url)) : 0
+      return apiPriority || b.score - a.score
+    })
+    const compatible = arktsTask && !nativeTask ? rankedArticles.filter(article => {
+      const variant = group.entries.get(article.url)?.variant
+      return variant !== "native" && variant !== "legacy-js"
+    }) : []
+    const unique = new Set<string>()
+    rankedGroups.push((compatible.length ? compatible : rankedArticles).filter(article => {
+      // Several navigation branches can have the same named bundled article.
+      // A single matching copy is enough; newly found API groups stay distinct.
+      if (!article.bundledPath) return true
+      if (unique.has(article.bundledPath)) return false
+      unique.add(article.bundledPath)
+      return true
+    }))
+  }
+
+  // Share the request budget across Kits before fetching another page in the
+  // same Kit, preserving the router's Kit order.
+  const selected: OfficialArticle[] = []
+  for (let rank = 0; rank < limit && rankedGroups.some(group => group.length > rank); rank++) {
+    for (const candidates of rankedGroups) {
+      if (candidates[rank]) selected.push(candidates[rank])
+      if (selected.length === limit) return selected
+    }
+  }
+  return selected
+}
