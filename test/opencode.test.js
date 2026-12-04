@@ -135,15 +135,22 @@ test("OpenCode slash command and explicit tool use the session workspace and pre
   const sessionID = "newer-session"
   const command = f.commands.get("verikit-route")
   assert.ok(command)
-  const prompt = { text: task, files: [{ uri: "file:///user-supplied-notes.md" }] }
+  const attachment = "@user-supplied-notes.md"
+  const text = `${task} ${attachment}`
+  const mention = { start: text.indexOf(attachment), end: text.length, text: attachment }
+  const prompt = { text, files: [{ uri: "file:///user-supplied-notes.md", mention }] }
   await command.execute({ sessionID, prompt, delivery: "queue" })
-  const admitted = { ...prompt, text: `/verikit-route ${task}`, sessionID, delivery: "queue" }
+  const admitted = { ...prompt, sessionID, delivery: "queue", metadata: { "verikit.manualRoute": true } }
   assert.deepEqual(f.admissions, [admitted])
-  const commandRoute = await f.modelRequest([userMessage("command-message", admitted.text)], sessionID)
+  assert.equal(admitted.text.slice(mention.start, mention.end), attachment)
+  const commandMessage = { ...userMessage("command-message", admitted.text), metadata: admitted.metadata }
+  const commandRoute = await f.modelRequest([commandMessage], sessionID)
   const commandData = routeData(commandRoute[0].text)
   assert.equal(commandData.workspace_sdk.api_version, "22")
   assert.deepEqual(commandData.documentation.bundled_fallback_kits, ["arkdata"])
   assert.match(commandRoute[0].text, /manual VeriKit route/)
+  const literalCommand = await f.modelRequest([userMessage("literal-command", `/verikit-route ${text}`)], sessionID)
+  assert.deepEqual(literalCommand, commandRoute)
 
   const tool = f.tools.get("verikit_route")
   assert.ok(tool)

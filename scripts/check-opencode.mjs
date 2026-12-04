@@ -18,6 +18,10 @@ const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) 
 const task = "Use ArkData Preferences for local ToDo items and check API availability of StorageType in a HarmonyOS ArkTS app."
 const unrelated = "Write a Python function that returns the current date."
 const toolPrompt = "Call the VeriKit routing tool once for this test."
+const attachmentName = "routing-note.txt"
+const attachmentText = "VeriKit attachment fixture"
+const attachmentLabel = `@${attachmentName}`
+const commandTask = `${task} ${attachmentLabel}`
 const model = "verikit-fixture/coder"
 const reply = "VeriKit loopback response"
 const requestedTool = {
@@ -144,9 +148,9 @@ async function runCommand(cwd, env) {
     }
     assert.ok(address, native.stderr() || native.stdout() || "OpenCode did not announce its local API address")
 
-    async function post(path, expectedStatus, body) {
+    async function request(method, path, expectedStatus, body) {
       const response = await fetch(address + path, {
-        method: "POST", headers: { authorization: auth, "content-type": "application/json" },
+        method, headers: { authorization: auth, "content-type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body), signal: AbortSignal.timeout(20_000),
       })
       const text = await response.text()
@@ -154,10 +158,17 @@ async function runCommand(cwd, env) {
       return text ? JSON.parse(text) : undefined
     }
 
-    const created = await post("/api/session", 200, { title: "VeriKit command smoke test" })
+    const created = await request("POST", "/api/session", 200, { title: "VeriKit command smoke test" })
     const session = `/api/session/${encodeURIComponent(created.data.id)}`
-    await post(`${session}/command`, 204, { name: "verikit-route", text: task })
-    await post(session.replace("/api/", "/api/experimental/") + "/wait", 204)
+    const mention = { start: task.length + 1, end: commandTask.length, text: attachmentLabel }
+    await request("POST", `${session}/command`, 204, { name: "verikit-route", text: commandTask, files: [{
+      name: attachmentName, uri: `data:text/plain;base64,${Buffer.from(attachmentText).toString("base64")}`, mention,
+    }] })
+    await request("POST", session.replace("/api/", "/api/experimental/") + "/wait", 204)
+    const { data: messages } = await request("GET", `${session}/message`, 200)
+    const admitted = messages.find(message => message.type === "user")
+    assert.equal(admitted?.text, commandTask)
+    assert.deepEqual(admitted.files[0]?.mention, mention)
   } finally {
     native.child.kill("SIGKILL")
     await native.closed
@@ -215,7 +226,10 @@ try {
 
   since = requests.length
   await runCommand(cwd, env)
-  const manualText = routedSystem(`/verikit-route ${task}`, since)
+  const manualRequest = requests.slice(since).find(request => systemText(request).includes("<verikit-routing>"))
+  assert.ok(manualRequest, "The command did not send VeriKit routing to the local provider")
+  assert.ok(manualRequest.messages.some(message => message.role === "user" && messageText(message).includes(attachmentText)))
+  const manualText = systemText(manualRequest)
   const manual = routing(manualText)
   assert.equal(manual.routing.status, "single_kit")
   assert.deepEqual(manual.bundle, ["arkdata"])

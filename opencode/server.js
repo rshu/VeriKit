@@ -7,6 +7,7 @@ const exec = promisify(execFile)
 const root = fileURLToPath(new URL("../", import.meta.url))
 const cli = join(root, "dist", "verikit-cli.js")
 const routeCommand = /^\/verikit-route(?=\s|$)/
+const manualRouteMetadata = "verikit.manualRoute"
 const kitSlug = /^[a-z0-9][a-z0-9-]{0,63}$/
 const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 20 or later is on PATH."
 const referenceGuidance = [
@@ -81,9 +82,10 @@ export default {
       const message = event.messages.findLast(item => item.role === "user")
       if (!message) return
       const prompt = promptText(message)
-      const manual = routeCommand.test(prompt)
+      const literalCommand = routeCommand.test(prompt)
+      const manual = literalCommand || message.metadata?.[manualRouteMetadata] === true
       if (prompt.startsWith("/") && !manual) return
-      const task = taskText(manual ? prompt.replace(routeCommand, "") : prompt)
+      const task = taskText(literalCommand ? prompt.replace(routeCommand, "") : prompt)
       if (!task) return
 
       const workspace = await workspaceFor(event.sessionID)
@@ -105,7 +107,8 @@ export default {
       name: "verikit-route",
       description: "Find relevant HarmonyOS SDK Kits and references",
       async execute({ sessionID, prompt, delivery }) {
-        await ctx.session.prompt({ ...prompt, sessionID, delivery, text: `/verikit-route ${prompt.text ?? ""}`.trimEnd() })
+        await ctx.session.prompt({ ...prompt, sessionID, delivery,
+          metadata: { ...prompt.metadata, [manualRouteMetadata]: true } })
       },
     }))
 
