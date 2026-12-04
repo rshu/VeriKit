@@ -5728,8 +5728,9 @@ function rankTaskReferences(task, refs, limit) {
 // src/documentation/cache.ts
 import { createHash, randomUUID } from "node:crypto";
 import { constants } from "node:fs";
-import { lstat, mkdir, open, readdir as readdir3, rename, rm, writeFile } from "node:fs/promises";
+import { lstat, mkdir, mkdtemp, open, readdir as readdir3, rename, rm, rmdir, writeFile } from "node:fs/promises";
 import { join as join3, resolve as resolve2 } from "node:path";
+import { setTimeout as delay } from "node:timers/promises";
 var documentationCacheLimits = {
   resourceBytes: 6 * 1024 * 1024,
   totalBytes: 48 * 1024 * 1024,
@@ -5740,6 +5741,10 @@ var TEMP_FILE = /^doc-v1-[a-f0-9]{64}(?:\.json|\.[a-f0-9]{64}\.md)\.[a-f0-9-]{36
 var TEMP_MAX_AGE_MS = 60 * 60 * 1e3;
 var MARKDOWN_VERSIONS_PER_ENTRY = 2;
 var MAX_DATE_MS = 864e13;
+var WRITER_STAGE = /^\.cache-writer-[a-z0-9]{6}$/i;
+var WRITER_OWNER = /^([1-9]\d{0,9})-[a-f0-9-]{36}$/;
+var WRITER_STALE_MS = 6e4;
+var WRITER_RETRIES = 15;
 function digest(text) {
   return createHash("sha256").update(text).digest("hex");
 }
@@ -5755,7 +5760,7 @@ function isCachedResource(value) {
   return entry.version === 1 && typeof entry.url === "string" && entry.url.length > 0 && typeof entry.content === "string" && entry.content.length > 0 && typeof entry.checkedAt === "number" && Number.isSafeInteger(entry.checkedAt) && entry.checkedAt >= 0 && entry.checkedAt <= MAX_DATE_MS && validHeader(entry.etag) && validHeader(entry.lastModified) && (entry.title === void 0 || typeof entry.title === "string");
 }
 async function readBounded(path3) {
-  const file = await open(path3, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
+  const file = await open(path3, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
   try {
     const info = await file.stat();
     if (!info.isFile() || info.size === 0 || info.size > documentationCacheLimits.resourceBytes) return;
@@ -5781,6 +5786,57 @@ async function atomicWrite(path3, contents) {
     });
   }
 }
+async function releaseWriter(path3, owner) {
+  await rm(join3(path3, owner), { force: true }).catch(() => {
+  });
+  await rmdir(path3).catch(() => {
+  });
+}
+function writerExited(pid) {
+  try {
+    process.kill(pid, 0);
+    return false;
+  } catch (error) {
+    return error.code === "ESRCH";
+  }
+}
+async function reapStaleWriter(path3) {
+  const info = await lstat(path3).catch(() => void 0);
+  if (!info?.isDirectory()) return;
+  const owners = await readdir3(path3).catch(() => []);
+  if (!owners.length) await rmdir(path3).catch(() => {
+  });
+  if (owners.length !== 1) return;
+  const owner = owners[0];
+  const match = WRITER_OWNER.exec(owner);
+  if (!match) return;
+  const marker = await lstat(join3(path3, owner)).catch(() => void 0);
+  if (marker?.isFile() && Date.now() - marker.mtimeMs > WRITER_STALE_MS && writerExited(Number(match[1]))) {
+    await releaseWriter(path3, owner);
+  }
+}
+async function lockCacheWrites(directory) {
+  await mkdir(directory, { recursive: true, mode: 448 });
+  const stage = await mkdtemp(join3(directory, ".cache-writer-"));
+  const lock2 = join3(directory, ".cache-writer");
+  const owner = `${process.pid}-${randomUUID()}`;
+  try {
+    await writeFile(join3(stage, owner), "", { flag: "wx", mode: 384 });
+    for (let attempt = 0; attempt <= WRITER_RETRIES; attempt++) {
+      try {
+        await rename(stage, lock2);
+        return () => releaseWriter(lock2, owner);
+      } catch (error) {
+        if (!["EEXIST", "ENOTEMPTY", "EPERM", "EACCES", "EBUSY"].includes(error.code ?? "")) throw error;
+      }
+      await reapStaleWriter(lock2);
+      if (attempt < WRITER_RETRIES) await delay(20);
+    }
+  } finally {
+    await rm(stage, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
 var DocumentationCache = class {
   directory;
   constructor(directory) {
@@ -5803,12 +5859,17 @@ var DocumentationCache = class {
     try {
       const encoded = JSON.stringify(entry);
       if (Buffer.byteLength(encoded) > documentationCacheLimits.resourceBytes) return;
-      const previous = await this.read(resource.url);
-      if (previous && previous.checkedAt > resource.checkedAt) return;
-      const key = cacheKey(resource.url);
-      await mkdir(this.directory, { recursive: true, mode: 448 });
-      await atomicWrite(join3(this.directory, `${key}.json`), encoded);
-      await this.prune(key);
+      const unlock = await lockCacheWrites(this.directory);
+      if (!unlock) return;
+      try {
+        const previous = await this.read(resource.url);
+        if (previous && previous.checkedAt > resource.checkedAt) return;
+        const key = cacheKey(resource.url);
+        await atomicWrite(join3(this.directory, `${key}.json`), encoded);
+        await this.prune(key);
+      } finally {
+        await unlock();
+      }
     } catch {
     }
   }
@@ -5818,11 +5879,19 @@ var DocumentationCache = class {
     const key = cacheKey(resource.url);
     const path3 = join3(this.directory, `${key}.${digest(cached.content)}.md`);
     try {
-      if (await readBounded(path3).catch(() => void 0) !== cached.content) {
-        await atomicWrite(path3, cached.content);
-        await this.prune(key, path3);
+      if (await readBounded(path3).catch(() => void 0) === cached.content) return path3;
+      const unlock = await lockCacheWrites(this.directory);
+      if (!unlock) return;
+      try {
+        if ((await this.read(resource.url))?.content !== resource.content) return;
+        if (await readBounded(path3).catch(() => void 0) !== cached.content) {
+          await atomicWrite(path3, cached.content);
+          await this.prune(key, path3);
+        }
+        return path3;
+      } finally {
+        await unlock();
       }
-      return path3;
     } catch {
     }
   }
@@ -5830,10 +5899,17 @@ var DocumentationCache = class {
     const groups = /* @__PURE__ */ new Map();
     const entries = await readdir3(this.directory, { withFileTypes: true });
     await Promise.all(entries.map(async (entry) => {
+      const path3 = join3(this.directory, entry.name);
+      if (entry.isDirectory() && WRITER_STAGE.test(entry.name)) {
+        const info2 = await lstat(path3).catch(() => void 0);
+        if (info2?.isDirectory() && Date.now() - info2.mtimeMs > TEMP_MAX_AGE_MS) {
+          await rm(path3, { recursive: true, force: true }).catch(() => {
+          });
+        }
+      }
       if (!entry.isFile()) return;
       const match = RESOURCE_FILE.exec(entry.name);
       if (!match && !TEMP_FILE.test(entry.name)) return;
-      const path3 = join3(this.directory, entry.name);
       const info = await lstat(path3).catch(() => void 0);
       if (!info?.isFile()) return;
       if (!match) {
@@ -6626,9 +6702,9 @@ function projectHuaweiArticle(markdown, api) {
 
 // src/documentation/kit-build.ts
 import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
-import { lstat as lstat2, mkdir as mkdir2, mkdtemp, open as open2, readFile as readFile3, readdir as readdir4, rename as rename2, rm as rm2, rmdir, utimes, writeFile as writeFile2 } from "node:fs/promises";
+import { lstat as lstat2, mkdir as mkdir2, mkdtemp as mkdtemp2, open as open2, readFile as readFile3, readdir as readdir4, rename as rename2, rm as rm2, rmdir as rmdir2, utimes, writeFile as writeFile2 } from "node:fs/promises";
 import { join as join5, resolve as resolve4 } from "node:path";
-import { setTimeout as delay } from "node:timers/promises";
+import { setTimeout as delay2 } from "node:timers/promises";
 var VERSION2 = /^(?:[1-9][0-9]{0,2}|[1-9][0-9]{0,2}\.[0-9]{1,2}\.[0-9]{1,2})$/;
 var LABEL = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 var KIT = /^[a-z0-9][a-z0-9-]{0,63}$/;
@@ -6733,7 +6809,7 @@ async function lock(store) {
     const entry = await lstat2(path3).catch(() => void 0);
     if (entry?.isFile() && Date.now() - entry.mtimeMs > LOCK_LIFETIME) await rm2(path3, { force: true }).catch(() => {
     });
-    await delay(25);
+    await delay2(25);
   }
 }
 async function findStore(identity, create = false) {
@@ -6873,7 +6949,7 @@ async function reserve(store, bytes) {
     total -= snapshot.bytes;
     const pointerFile = join5(snapshot.scope, "current.json");
     if ((await readJson(pointerFile))?.generation === snapshot.name) await rm2(pointerFile, { force: true });
-    await rmdir(snapshot.scope).catch(() => {
+    await rmdir2(snapshot.scope).catch(() => {
     });
   }
   return fits();
@@ -6899,7 +6975,7 @@ async function buildSnapshot(store, scope, hash, skill, manifest, documents) {
     if (await matchingSnapshot(path3, skill, manifest.references, documents)) return candidate;
   }
   if (!generation || !await reserve(store, manifest.bytes) || !await plainDirectory(scope, true)) return;
-  const stage = await mkdtemp(join5(store, ".stage-"));
+  const stage = await mkdtemp2(join5(store, ".stage-"));
   try {
     await mkdir2(join5(stage, "references"), { mode: 448 });
     const results = await Promise.allSettled([
@@ -7119,10 +7195,10 @@ async function discoverWorkspaceSdk(start, options = {}) {
   const agrees = eligible.every((product) => signature(product) === signature(first));
   const products = eligible.length > 1 ? eligible.flatMap((product) => product.name ? [product.name] : []) : void 0;
   if (!agrees) {
-    if (!override || options.product !== void 0) {
+    const sameRuntime = eligible.every((product) => product.runtimeOS === first.runtimeOS);
+    if (!override || options.product !== void 0 || !sameRuntime) {
       return { ...location, status: "ambiguous", products, reason: "conflicting-products" };
     }
-    const runtimeOS2 = eligible.every((product) => product.runtimeOS === first.runtimeOS) ? first.runtimeOS : void 0;
     return {
       ...location,
       status: "resolved",
@@ -7130,7 +7206,7 @@ async function discoverWorkspaceSdk(start, options = {}) {
       sdkVersion: override.version,
       source: "override",
       products,
-      runtimeOS: runtimeOS2
+      runtimeOS: first.runtimeOS
     };
   }
   const { compile, target, compatible, runtimeOS } = first;
@@ -7332,7 +7408,7 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
 // src/documentation/background.ts
 import { spawn } from "node:child_process";
 import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
-import { lstat as lstat3, mkdir as mkdir3, mkdtemp as mkdtemp2, readdir as readdir5, readFile as readFile4, rename as rename3, rm as rm3, rmdir as rmdir2, utimes as utimes2, writeFile as writeFile3 } from "node:fs/promises";
+import { lstat as lstat3, mkdir as mkdir3, mkdtemp as mkdtemp3, readdir as readdir5, readFile as readFile4, rename as rename3, rm as rm3, rmdir as rmdir3, utimes as utimes2, writeFile as writeFile3 } from "node:fs/promises";
 import { join as join7, resolve as resolve6 } from "node:path";
 var KIT2 = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var LABEL2 = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
@@ -7378,7 +7454,7 @@ function liveSince(modified, lifetime) {
 async function removeMarker(scope, marker) {
   await rm3(join7(scope, marker), { force: true }).catch(() => {
   });
-  await rmdir2(scope).catch(() => {
+  await rmdir3(scope).catch(() => {
   });
 }
 async function leaseAvailable(scope) {
@@ -7398,12 +7474,12 @@ async function leaseAvailable(scope) {
     if (info?.isFile() && liveSince(info.mtimeMs, match[1] === "queued" ? QUEUE_LIFETIME_MS : REFRESH_QUIET_MS)) return false;
     await removeMarker(scope, marker);
   }
-  if (!markers.length) await rmdir2(scope).catch(() => {
+  if (!markers.length) await rmdir3(scope).catch(() => {
   });
   return true;
 }
 async function installLease(store, scope, marker, payload) {
-  const stage = await mkdtemp2(join7(store, ".stage-"));
+  const stage = await mkdtemp3(join7(store, ".stage-"));
   try {
     await writeFile3(join7(stage, marker), payload, { flag: "wx", mode: 384 });
     await rename3(stage, scope);

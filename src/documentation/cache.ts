@@ -1,7 +1,8 @@
 import { createHash, randomUUID } from "node:crypto"
 import { constants } from "node:fs"
-import { lstat, mkdir, open, readdir, rename, rm, writeFile } from "node:fs/promises"
+import { lstat, mkdir, mkdtemp, open, readdir, rename, rm, rmdir, writeFile } from "node:fs/promises"
 import { join, resolve } from "node:path"
+import { setTimeout as delay } from "node:timers/promises"
 
 export interface CachedResource {
   url: string
@@ -23,6 +24,10 @@ const TEMP_FILE = /^doc-v1-[a-f0-9]{64}(?:\.json|\.[a-f0-9]{64}\.md)\.[a-f0-9-]{
 const TEMP_MAX_AGE_MS = 60 * 60 * 1000
 const MARKDOWN_VERSIONS_PER_ENTRY = 2
 const MAX_DATE_MS = 8_640_000_000_000_000
+const WRITER_STAGE = /^\.cache-writer-[a-z0-9]{6}$/i
+const WRITER_OWNER = /^([1-9]\d{0,9})-[a-f0-9-]{36}$/
+const WRITER_STALE_MS = 60_000
+const WRITER_RETRIES = 15
 
 function digest(text: string): string {
   return createHash("sha256").update(text).digest("hex")
@@ -49,7 +54,7 @@ function isCachedResource(value: unknown): value is CachedResource & { version: 
 }
 
 async function readBounded(path: string): Promise<string | undefined> {
-  const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0))
+  const file = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0))
   try {
     const info = await file.stat()
     if (!info.isFile() || info.size === 0 || info.size > documentationCacheLimits.resourceBytes) return
@@ -74,6 +79,59 @@ async function atomicWrite(path: string, contents: string): Promise<void> {
     await rename(temp, path)
   } finally {
     await rm(temp, { force: true }).catch(() => {})
+  }
+}
+
+async function releaseWriter(path: string, owner: string): Promise<void> {
+  await rm(join(path, owner), { force: true }).catch(() => {})
+  await rmdir(path).catch(() => {})
+}
+
+function writerExited(pid: number): boolean {
+  try {
+    process.kill(pid, 0)
+    return false
+  } catch (error) {
+    return (error as NodeJS.ErrnoException).code === "ESRCH"
+  }
+}
+
+async function reapStaleWriter(path: string): Promise<void> {
+  const info = await lstat(path).catch(() => undefined)
+  if (!info?.isDirectory()) return
+  const owners = await readdir(path).catch(() => [])
+  if (!owners.length) await rmdir(path).catch(() => {})
+  if (owners.length !== 1) return
+  const owner = owners[0]
+  const match = WRITER_OWNER.exec(owner)
+  if (!match) return
+  const marker = await lstat(join(path, owner)).catch(() => undefined)
+  if (marker?.isFile() && Date.now() - marker.mtimeMs > WRITER_STALE_MS && writerExited(Number(match[1]))) {
+    await releaseWriter(path, owner)
+  }
+}
+
+async function lockCacheWrites(directory: string): Promise<(() => Promise<void>) | undefined> {
+  await mkdir(directory, { recursive: true, mode: 0o700 })
+  const stage = await mkdtemp(join(directory, ".cache-writer-"))
+  const lock = join(directory, ".cache-writer")
+  const owner = `${process.pid}-${randomUUID()}`
+  try {
+    await writeFile(join(stage, owner), "", { flag: "wx", mode: 0o600 })
+    for (let attempt = 0; attempt <= WRITER_RETRIES; attempt++) {
+      try {
+        // Install a nonempty directory atomically. Cleanup can only remove
+        // its own marker and cannot displace a newly installed writer.
+        await rename(stage, lock)
+        return () => releaseWriter(lock, owner)
+      } catch (error) {
+        if (!["EEXIST", "ENOTEMPTY", "EPERM", "EACCES", "EBUSY"].includes((error as NodeJS.ErrnoException).code ?? "")) throw error
+      }
+      await reapStaleWriter(lock)
+      if (attempt < WRITER_RETRIES) await delay(20)
+    }
+  } finally {
+    await rm(stage, { recursive: true, force: true }).catch(() => {})
   }
 }
 
@@ -116,12 +174,17 @@ export class DocumentationCache {
     try {
       const encoded = JSON.stringify(entry)
       if (Buffer.byteLength(encoded) > documentationCacheLimits.resourceBytes) return
-      const previous = await this.read(resource.url)
-      if (previous && previous.checkedAt > resource.checkedAt) return
-      const key = cacheKey(resource.url)
-      await mkdir(this.directory, { recursive: true, mode: 0o700 })
-      await atomicWrite(join(this.directory, `${key}.json`), encoded)
-      await this.prune(key)
+      const unlock = await lockCacheWrites(this.directory)
+      if (!unlock) return
+      try {
+        const previous = await this.read(resource.url)
+        if (previous && previous.checkedAt > resource.checkedAt) return
+        const key = cacheKey(resource.url)
+        await atomicWrite(join(this.directory, `${key}.json`), encoded)
+        await this.prune(key)
+      } finally {
+        await unlock()
+      }
     } catch {
       // A disk failure must not discard a successful documentation fetch.
     }
@@ -133,11 +196,19 @@ export class DocumentationCache {
     const key = cacheKey(resource.url)
     const path = join(this.directory, `${key}.${digest(cached.content)}.md`)
     try {
-      if (await readBounded(path).catch(() => undefined) !== cached.content) {
-        await atomicWrite(path, cached.content)
-        await this.prune(key, path)
+      if (await readBounded(path).catch(() => undefined) === cached.content) return path
+      const unlock = await lockCacheWrites(this.directory)
+      if (!unlock) return
+      try {
+        if ((await this.read(resource.url))?.content !== resource.content) return
+        if (await readBounded(path).catch(() => undefined) !== cached.content) {
+          await atomicWrite(path, cached.content)
+          await this.prune(key, path)
+        }
+        return path
+      } finally {
+        await unlock()
       }
-      return path
     } catch {
       // The caller can still provide the official URL or the bundled document.
     }
@@ -147,10 +218,16 @@ export class DocumentationCache {
     const groups = new Map<string, CacheGroup>()
     const entries = await readdir(this.directory, { withFileTypes: true })
     await Promise.all(entries.map(async entry => {
+      const path = join(this.directory, entry.name)
+      if (entry.isDirectory() && WRITER_STAGE.test(entry.name)) {
+        const info = await lstat(path).catch(() => undefined)
+        if (info?.isDirectory() && Date.now() - info.mtimeMs > TEMP_MAX_AGE_MS) {
+          await rm(path, { recursive: true, force: true }).catch(() => {})
+        }
+      }
       if (!entry.isFile()) return
       const match = RESOURCE_FILE.exec(entry.name)
       if (!match && !TEMP_FILE.test(entry.name)) return
-      const path = join(this.directory, entry.name)
       const info = await lstat(path).catch(() => undefined)
       if (!info?.isFile()) return
       if (!match) {

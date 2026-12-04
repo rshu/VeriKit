@@ -239,3 +239,27 @@ test("a compatible replacement retires a missing reference even after raw cache 
   assert.deepEqual(current.references.map(ref => ref.url), [moved])
   assert.ok(existsSync(previous.skill_path))
 })
+
+test("an API override keeps mixed-runtime workspaces ambiguous until a product is chosen", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("mixed runtimes", [
+    { ...api12, name: "harmony", compileSdkVersion: 22 },
+    { ...api12, name: "open", compileSdkVersion: 22, runtimeOS: "OpenHarmony" },
+  ])
+  await f.cache.write({ url: apiUrl, content: markdown, title: "User Preferences", checkedAt: Date.now() })
+
+  const ambiguous = f.route(workspace, "--api-version", "22")
+  assert.equal(ambiguous.workspace_sdk.status, "ambiguous")
+  assert.deepEqual(ambiguous.workspace_sdk.products, ["harmony", "open"])
+  assert.equal(ambiguous.documentation.adaptive_status, "ambiguous")
+  assert.deepEqual(ambiguous.adaptive_kits, {})
+
+  const open = f.route(workspace, "--product", "open", "--api-version", "22")
+  assert.equal(open.workspace_sdk.runtime, "OpenHarmony")
+  assert.equal(open.documentation.adaptive_status, "unsupported-runtime")
+  assert.deepEqual(open.adaptive_kits, {})
+
+  const harmony = f.route(workspace, "--product", "harmony", "--api-version", "22")
+  assert.equal(harmony.workspace_sdk.runtime, "HarmonyOS")
+  assert.equal(harmony.adaptive_kits.arkdata.api_version, "22")
+})

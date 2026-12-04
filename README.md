@@ -213,6 +213,8 @@ choose one with `--product` or supply an explicit `--api-version`. Both hosts
 can use `VERIKIT_SDK_PRODUCT` and `VERIKIT_API_VERSION` for the same overrides.
 [Huawei build-profile reference](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-hvigor-build-profile-app/)
 
+Use `--product` when the applicable products specify different runtimes.
+
 ```bash
 node dist/verikit-cli.js route --workspace /path/to/app --product default \
   --task "Persist settings with ArkData Preferences in ArkTS" \
