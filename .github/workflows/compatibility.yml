@@ -48,7 +48,7 @@ jobs:
       - run: npm run check:claude-resume
 
   codex:
-    name: Latest Codex CLI
+    name: Latest Codex CLI and app-server
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -65,6 +65,7 @@ jobs:
           npm pack --silent --ignore-scripts --pack-destination "$verikit_package_dir"
           tar -xzf "$verikit_package_dir"/verikit-claude-code-plugin-*.tgz -C "$verikit_package_dir"
           npm run check:codex -- "$verikit_package_dir/package"
+          npm run check:codex -- --desktop "$verikit_package_dir/package"
 
   opencode:
     name: Latest OpenCode 2.x

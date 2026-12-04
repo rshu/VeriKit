@@ -17,14 +17,14 @@ export function taskText(value) {
   return typeof value === "string" ? Array.from(value.trim()).slice(0, 4_000).join("") : ""
 }
 
-export async function runRoute(task, workspace, { manual = false, kits = [], refs = 5, signal, env } = {}) {
+export async function runRoute(task, workspace, { manual = false, kits = [], refs = 5, signal, env, nodePath = "node" } = {}) {
   if (!task) return
   const args = [cli, "route", "--task=" + task, "--workspace=" + workspace, "--deep", "--refs=" + refs]
   if (kits.length) args.push("--kit=" + kits.join(","))
   else args.push("--compose", "--top=5")
   if (manual) args.push("--project")
   try {
-    const { stdout } = await exec("node", args, {
+    const { stdout } = await exec(nodePath, args, {
       cwd: workspace, timeout: 15_000, killSignal: "SIGKILL", maxBuffer: 8 * 1024 * 1024,
       windowsHide: true, signal, env,
     })

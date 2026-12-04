@@ -3,7 +3,8 @@ import { isAbsolute } from "node:path"
 import { hasRecommendation, routeContext, runRoute, taskText } from "../integrations/routing.js"
 
 const event = "UserPromptSubmit"
-const manualSkill = /(?:^|\s)\$(?:verikit:)?verikit-route(?=\s|$)/
+// The desktop composer serializes a selected skill as a Markdown link.
+const manualSkill = /(?:^|\s)\$(?:verikit:)?verikit-route(?=\s|$)|\[\$(?:verikit:)?verikit-route\]\(/
 const followUp = "After the user chooses, use the $verikit:verikit-route skill with their original task and chosen Kit slugs."
 
 async function handle(input) {
