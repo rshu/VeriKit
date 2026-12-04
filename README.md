@@ -1,22 +1,24 @@
-# VeriKit — HarmonyOS Kit selection for Claude Code and OpenCode
+# VeriKit — HarmonyOS Kit selection for Claude Code, Codex CLI, and OpenCode
 
 [![Verify VeriKit](https://github.com/rshu/VeriKit/actions/workflows/compatibility.yml/badge.svg)](https://github.com/rshu/VeriKit/actions/workflows/compatibility.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 [![Claude Code 2.1.295 and later](https://img.shields.io/badge/Claude_Code-2.1.295%2B-a4472f)](#install)
+[![Codex CLI](https://img.shields.io/badge/Codex-CLI-2e6c54)](#codex-cli)
 [![OpenCode 2.x](https://img.shields.io/badge/OpenCode-2.x-24292f)](#opencode-2x)
 
 [中文](#中文) · [English](#english)
 
 ## 中文
 
-VeriKit 支持 Claude Code 和 OpenCode。在编写 HarmonyOS 代码前，它从 100 个 SDK Kit
+VeriKit 支持 Claude Code、Codex CLI 和 OpenCode。在编写 HarmonyOS 代码前，它从 100 个 SDK Kit
 中选择适合任务的 Kit，并列出相关参考文档。它结合 BM25、Kit 触发规则和多 Kit
 组合配方。排序与配方发生冲突时，代理会请你选择，并按原任务为选中的
 Kit 查找文档。无关提示会直接通过。
 
 ### 安装
 
-需要 Node.js 20 或更新版本，以及 Claude Code 2.1.295 或更新版本。在 Claude Code 中运行：
+使用 Claude Code 版需要 Node.js 20 或更新版本，以及 Claude Code 2.1.295 或更新版本。
+在 Claude Code 中运行这些命令。
 
 ```text
 /plugin marketplace add rshu/VeriKit
@@ -27,6 +29,8 @@ Kit 查找文档。无关提示会直接通过。
 `/plugin update verikit@verikit-local`，然后重新启动 Claude Code。也可以在仓库
 根目录用 `claude --plugin-dir .` 试用当前检出版本。
 
+其他安装方式见 [Codex CLI](#codex-cli) 和 [OpenCode 2.x](#opencode-2x)。
+
 ### 使用
 
 在 Claude Code 中可以直接描述所需功能，也可以显式调用
@@ -35,6 +39,9 @@ Kit 查找文档。无关提示会直接通过。
 ```text
 /verikit:verikit-route 用 ArkData 用户首选项持久化本地设置
 ```
+
+在 Codex CLI 中，通过 `/hooks` 审核并信任 VeriKit 钩子后，描述 HarmonyOS 功能即可自动选择 Kit。
+也可以用 `$verikit:verikit-route` 手动查询。
 
 在仓库根目录，也可直接运行已提交的 CLI：
 
@@ -74,7 +81,7 @@ VeriKit 从项目级 `build-profile.json5` 选择当前模块适用的产品。�
 
 华为从 API 15 起维护统一文档。VeriKit 根据官方 API 版本标注过滤较新的接口，
 清理页面内容，并将兼容引用、`SKILL.md` 和清单重建到独立的版本缓存。
-`adaptive_kits` 返回可供 Claude 使用的 Kit 路径。缺少兼容性证据时，结果
+`adaptive_kits` 返回可供代理使用的 Kit 路径。缺少兼容性证据时，结果
 标记为内置参考回退。已有缓存可用于离线重建。
 [华为文档维护策略](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/doc-updates/)
 
@@ -85,9 +92,9 @@ VeriKit 从项目级 `build-profile.json5` 选择当前模块适用的产品。�
 安装 Claude Code 后，`npm run check:claude` 可校验插件和市场清单，并在不调用
 模型的情况下测试实际钩子。
 `npm run check:claude-resume` 通过本地模拟接口检查退出后恢复会话的流程。
+`npm run check:codex` 用 Codex CLI 安装插件，并通过本地模拟接口检查选 Kit 的流程。
 [GitHub Actions 工作流](.github/workflows/compatibility.yml) 会定期使用最新版
-Claude Code 和 OpenCode 2.x 执行兼容性检查。OpenCode 安装方式见
-[OpenCode 2.x](#opencode-2x)。
+Claude Code、Codex CLI 和 OpenCode 2.x 执行兼容性检查。
 
 HarmonyOS SDK 参考文档来自公开开发者文档，以官方版本为准。部分存档图片
 使用有时效的外链。标记为 `validated` 的组合配方记录了历史样例及其 SDK
@@ -95,11 +102,12 @@ HarmonyOS SDK 参考文档来自公开开发者文档，以官方版本为准。
 
 ## English
 
-VeriKit is a Claude Code and OpenCode plugin that chooses HarmonyOS SDK Kits and reference
-docs before the agent writes code. It ranks 100 Kits using BM25 and Kit-specific
-triggers, then checks for recipes for multi-Kit features. When the ranking and the
-recipe disagree, Claude asks which Kits to use and retrieves references for that
-choice using the original task. Unrelated prompts pass through.
+VeriKit is a plugin for Claude Code, Codex CLI, and OpenCode. It chooses HarmonyOS
+SDK Kits and reference docs before the agent writes code. It ranks 100 Kits using
+BM25 and Kit-specific triggers, then checks for recipes for multi-Kit features.
+When the ranking and the recipe disagree, Claude asks which Kits to use and
+retrieves references for that choice using the original task. Unrelated prompts
+pass through.
 
 ### Install
 
@@ -114,6 +122,29 @@ To update an existing installation, run `/plugin marketplace update verikit-loca
 then `/plugin update verikit@verikit-local`, and restart Claude Code. To try this
 checkout from the repository root, run `claude --plugin-dir .`.
 [Claude Code plugin docs](https://code.claude.com/docs/en/plugins)
+
+### Codex CLI
+
+Install Codex CLI and make Node.js 20 or later available on `PATH`. Clone this
+repository and replace the placeholder with the absolute path to your checkout.
+[Codex CLI installation](https://learn.chatgpt.com/docs/codex/cli)
+
+```bash
+codex plugin marketplace add "/absolute/path/to/VeriKit"
+codex plugin add verikit@verikit-codex
+```
+
+Open `/hooks` in the CLI or **Settings > Hooks** in the Codex app, then review
+and trust the VeriKit hook to enable automatic routing. Describe a HarmonyOS
+feature or invoke the routing skill directly. [Codex hooks](https://learn.chatgpt.com/docs/hooks)
+
+```text
+$verikit:verikit-route Use ArkData Preferences to persist local settings in a HarmonyOS app
+```
+
+Codex uses the same workspace SDK detection, compatible references, and adaptive
+Kit cache as the other hosts. Set `VERIKIT_DOCS_MODE=offline` before launching
+Codex to use the cache and bundled references without fetching docs.
 
 ### OpenCode 2.x
 
@@ -247,6 +278,7 @@ npm test
 npm run check:build
 npm run check:claude
 npm run check:claude-resume
+npm run check:codex
 npm run check:opencode
 ```
 
@@ -255,11 +287,13 @@ and writes the checked-in Node bundle. `check:build` verifies that the bundle
 matches its source. With Claude Code installed, `check:claude` validates both
 manifests and exercises the live prompt hook without using a model.
 `check:claude-resume` checks a restart against a scripted loopback API.
+`check:codex` installs the plugin with the native Codex CLI and tests routing
+against a local model stub without provider credentials.
 `check:opencode` runs the native OpenCode 2.x client against a local model stub
 and checks routing without provider credentials.
 The [compatibility workflow](.github/workflows/compatibility.yml) tests the bundle
 across operating systems and runs the native checks against the latest
-Claude Code and OpenCode 2.x releases every week.
+Claude Code, Codex CLI, and OpenCode 2.x releases every week.
 
 The bundled HarmonyOS reference text comes from public developer documentation.
 Consult the official docs for current API guidance. Some archived images use

@@ -1,7 +1,7 @@
 {
   "name": "@verikit/claude-code-plugin",
   "version": "0.0.9",
-  "description": "VeriKit — HarmonyOS Kit selection for Claude Code and OpenCode. Ranks SDK Kits, selects feature recipes, and retrieves workspace-compatible references.",
+  "description": "VeriKit — HarmonyOS Kit selection for Claude Code, OpenCode, and Codex. Ranks SDK Kits, selects feature recipes, and retrieves workspace-compatible references.",
   "license": "MIT",
   "type": "module",
   "exports": {
@@ -19,7 +19,8 @@
     "test": "node scripts/run-tests.mjs",
     "check:claude": "claude plugin validate --strict .claude-plugin/plugin.json && claude plugin validate --strict .claude-plugin/marketplace.json && node scripts/check-claude-hooks.mjs",
     "check:claude-resume": "node scripts/check-claude-resume.mjs",
-    "check:opencode": "node scripts/check-opencode.mjs"
+    "check:opencode": "node scripts/check-opencode.mjs",
+    "check:codex": "node scripts/check-codex.mjs"
   },
   "devDependencies": {
     "@skillcontract/core": "file:vendor/skillcontract-core",
@@ -29,10 +30,14 @@
   },
   "files": [
     ".claude-plugin",
+    ".codex-plugin",
+    ".agents/plugins/marketplace.json",
     "src",
     "commands",
     "hooks",
     "opencode",
+    "codex",
+    "integrations",
     "dist",
     "skills",
     "README.md",
@@ -46,7 +51,8 @@
     "kit-selection",
     "agent-tools",
     "claude-code",
-    "opencode"
+    "opencode",
+    "codex"
   ],
   "repository": {
     "type": "git",
