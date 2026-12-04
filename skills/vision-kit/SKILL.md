@@ -37,7 +37,7 @@ Vision Kit（场景化视觉服务）集成了多种视觉类 AI 能力，包括
 
 ### 简介
 
-- [Vision Kit简介](references/Vision Kit简介.md) - 介绍Vision Kit整体能力、支持的设备类型以及使用时的约束与限制说明
+- [Vision Kit简介](references/Vision%20Kit简介.md) - 介绍Vision Kit整体能力、支持的设备类型以及使用时的约束与限制说明
 
 ### 人脸活体检测
 

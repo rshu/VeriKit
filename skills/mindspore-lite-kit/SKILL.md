@@ -37,23 +37,23 @@ MindSpore Lite使用.ms格式模型进行推理，支持将MindSpore、TensorFlo
 
 ### 简介
 
-- [MindSpore Lite Kit简介](references/MindSpore Lite Kit简介.md) - MindSpore Lite的使用场景、优势、开发流程和与其他Kit的关系
-- [MindSpore Lite Kit算子支持列表](references/MindSpore Lite Kit算子支持列表.md) - MindSpore Lite Kit支持的CPU后端算子列表及与ONNX算子的对应关系
+- [MindSpore Lite Kit简介](references/MindSpore%20Lite%20Kit简介.md) - MindSpore Lite的使用场景、优势、开发流程和与其他Kit的关系
+- [MindSpore Lite Kit算子支持列表](references/MindSpore%20Lite%20Kit算子支持列表.md) - MindSpore Lite Kit支持的CPU后端算子列表及与ONNX算子的对应关系
 
 ### 模型转换
 
-- [使用MindSpore Lite进行模型转换](references/使用MindSpore Lite进行模型转换.md) - 将第三方框架模型转换为.ms格式的模型转换工具使用指南
+- [使用MindSpore Lite进行模型转换](references/使用MindSpore%20Lite进行模型转换.md) - 将第三方框架模型转换为.ms格式的模型转换工具使用指南
 
 ### 模型推理
 
-- [使用MindSpore Lite进行模型推理 (C/C++)](references/使用MindSpore Lite进行模型推理 (C_C++).md) - 使用C/C++接口进行模型推理的通用开发流程
-- [使用MindSpore Lite实现图像分类（C/C++）](references/使用MindSpore Lite实现图像分类（C_C++）.md) - 使用C/C++接口实现图像分类应用的完整示例
-- [使用MindSpore Lite实现图像分类（ArkTS）](references/使用MindSpore Lite实现图像分类（ArkTS）.md) - 使用ArkTS接口实现图像分类应用的完整示例
-- [使用MindSpore Lite实现语音识别（C/C++）](references/使用MindSpore Lite实现语音识别（C_C++）.md) - 使用C/C++接口实现语音识别应用的完整示例
+- [使用MindSpore Lite进行模型推理 (C/C++)](references/使用MindSpore%20Lite进行模型推理%20(C_C++).md) - 使用C/C++接口进行模型推理的通用开发流程
+- [使用MindSpore Lite实现图像分类（C/C++）](references/使用MindSpore%20Lite实现图像分类（C_C++）.md) - 使用C/C++接口实现图像分类应用的完整示例
+- [使用MindSpore Lite实现图像分类（ArkTS）](references/使用MindSpore%20Lite实现图像分类（ArkTS）.md) - 使用ArkTS接口实现图像分类应用的完整示例
+- [使用MindSpore Lite实现语音识别（C/C++）](references/使用MindSpore%20Lite实现语音识别（C_C++）.md) - 使用C/C++接口实现语音识别应用的完整示例
 
 ### 模型训练
 
-- [使用MindSpore Lite进行端侧训练 (C/C++)](references/使用MindSpore Lite进行端侧训练 (C_C++).md) - 使用C/C++接口在端侧进行模型训练的完整流程
+- [使用MindSpore Lite进行端侧训练 (C/C++)](references/使用MindSpore%20Lite进行端侧训练%20(C_C++).md) - 使用C/C++接口在端侧进行模型训练的完整流程
 
 <!-- verikit:references-index -->
 

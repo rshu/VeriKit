@@ -40,7 +40,7 @@ Location Kit适用于Phone、Tablet、PC/2in1和Wearable设备，提供ArkTS和C
 
 ### 概述
 
-- [Location Kit简介](references/Location Kit简介.md) - Location Kit位置服务的定位技术介绍、功能概述和支持设备说明
+- [Location Kit简介](references/Location%20Kit简介.md) - Location Kit位置服务的定位技术介绍、功能概述和支持设备说明
 - [附录](references/附录.md) - Location Kit支持的Wearable设备国家/地区列表
 
 ### 权限与配置

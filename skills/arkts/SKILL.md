@@ -45,11 +45,11 @@ ArkTS是HarmonyOS应用开发的官方高级语言，基于TypeScript生态扩�
 ### 并发编程
 
 - [并发概述](references/并发概述.md) - 介绍并发编程的基本概念、API选择策略和适用场景
-- [异步并发 (Promise和async_await)](references/异步并发 (Promise和async_await).md) - 说明如何使用Promise和async/await进行异步并发编程
+- [异步并发 (Promise和async_await)](references/异步并发%20(Promise和async_await).md) - 说明如何使用Promise和async/await进行异步并发编程
 - [多线程并发概述](references/多线程并发概述.md) - 介绍多线程并发的基本概念和API选择
 - [TaskPool简介](references/TaskPool简介.md) - 介绍TaskPool并发API的基本概念和特性
 - [Worker简介](references/Worker简介.md) - 介绍Worker并发API的基本概念和特性
-- [TaskPool和Worker的对比 (TaskPool和Worker)](references/TaskPool和Worker的对比 (TaskPool和Worker).md) - 对比TaskPool和Worker的特性帮助开发者选择合适的并发API
+- [TaskPool和Worker的对比 (TaskPool和Worker)](references/TaskPool和Worker的对比%20(TaskPool和Worker).md) - 对比TaskPool和Worker的特性帮助开发者选择合适的并发API
 - [应用多线程开发概述](references/应用多线程开发概述.md) - 概述应用多线程开发的整体策略和最佳实践
 - [并发常见问题](references/并发常见问题.md) - 汇总并发编程中的常见问题及排查方法
 
@@ -58,9 +58,9 @@ ArkTS是HarmonyOS应用开发的官方高级语言，基于TypeScript生态扩�
 - [耗时任务并发场景简介](references/耗时任务并发场景简介.md) - 介绍耗时任务并发场景的分类和特点
 - [长时任务并发场景简介](references/长时任务并发场景简介.md) - 介绍长时任务并发场景的特点和适用情况
 - [常驻任务并发场景简介](references/常驻任务并发场景简介.md) - 介绍常驻任务并发场景的特点和适用情况
-- [CPU密集型任务开发指导 (TaskPool和Worker)](references/CPU密集型任务开发指导 (TaskPool和Worker).md) - 指导如何使用TaskPool和Worker处理CPU密集型任务
-- [I_O密集型任务开发指导 (TaskPool)](references/I_O密集型任务开发指导 (TaskPool).md) - 指导如何使用TaskPool处理I/O密集型任务
-- [同步任务开发指导 (TaskPool和Worker)](references/同步任务开发指导 (TaskPool和Worker).md) - 指导如何使用TaskPool和Worker处理同步任务
+- [CPU密集型任务开发指导 (TaskPool和Worker)](references/CPU密集型任务开发指导%20(TaskPool和Worker).md) - 指导如何使用TaskPool和Worker处理CPU密集型任务
+- [I_O密集型任务开发指导 (TaskPool)](references/I_O密集型任务开发指导%20(TaskPool).md) - 指导如何使用TaskPool处理I/O密集型任务
+- [同步任务开发指导 (TaskPool和Worker)](references/同步任务开发指导%20(TaskPool和Worker).md) - 指导如何使用TaskPool和Worker处理同步任务
 - [长时任务开发指导（TaskPool）](references/长时任务开发指导（TaskPool）.md) - 指导如何使用TaskPool开发长时任务
 - [常驻任务开发指导（Worker）](references/常驻任务开发指导（Worker）.md) - 指导如何使用Worker开发常驻任务
 
@@ -97,8 +97,8 @@ ArkTS是HarmonyOS应用开发的官方高级语言，基于TypeScript生态扩�
 - [SharedArrayBuffer对象](references/SharedArrayBuffer对象.md) - 说明SharedArrayBuffer对象在线程间通信中的使用方法
 - [容器类对象](references/容器类对象.md) - 说明容器类对象在线程间通信中的传输方式
 - [Transferable对象（NativeBinding对象）](references/Transferable对象（NativeBinding对象）.md) - 说明Transferable对象的线程间传输机制
-- [自定义Native Transferable对象的多线程操作场景](references/自定义Native Transferable对象的多线程操作场景.md) - 说明自定义Native Transferable对象的多线程操作方法
-- [自定义Native Sendable对象的多线程操作场景](references/自定义Native Sendable对象的多线程操作场景.md) - 说明自定义Native Sendable对象的多线程操作方法
+- [自定义Native Transferable对象的多线程操作场景](references/自定义Native%20Transferable对象的多线程操作场景.md) - 说明自定义Native Transferable对象的多线程操作方法
+- [自定义Native Sendable对象的多线程操作场景](references/自定义Native%20Sendable对象的多线程操作场景.md) - 说明自定义Native Sendable对象的多线程操作方法
 
 ### 高级应用场景
 
@@ -113,7 +113,7 @@ ArkTS是HarmonyOS应用开发的官方高级语言，基于TypeScript生态扩�
 
 - [模块化运行简介](references/模块化运行简介.md) - 介绍模块化运行机制的基本概念
 - [模块加载副作用及优化](references/模块加载副作用及优化.md) - 说明模块加载副作用的概念和优化方法
-- [延迟加载（lazy import）](references/延迟加载（lazy import）.md) - 说明模块延迟加载的使用方法和优化效果
+- [延迟加载（lazy import）](references/延迟加载（lazy%20import）.md) - 说明模块延迟加载的使用方法和优化效果
 - [动态加载](references/动态加载.md) - 说明模块动态加载的使用方法
 - [静态方式加载Native模块](references/静态方式加载Native模块.md) - 说明如何以静态方式加载Native模块
 - [基于Node-API加载模块](references/基于Node-API加载模块.md) - 说明如何基于Node-API加载模块

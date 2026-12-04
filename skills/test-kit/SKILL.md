@@ -37,7 +37,7 @@ Test Kit 为开发者提供了完整的自动化测试框架，支持使用 ArkT
 
 ### 简介
 
-- [Test Kit简介](references/Test Kit简介.md) - 介绍Test Kit自动化测试框架的整体能力，包括单元测试、UI测试和白盒性能测试三大框架的功能概述
+- [Test Kit简介](references/Test%20Kit简介.md) - 介绍Test Kit自动化测试框架的整体能力，包括单元测试、UI测试和白盒性能测试三大框架的功能概述
 
 <!-- verikit:references-index -->
 

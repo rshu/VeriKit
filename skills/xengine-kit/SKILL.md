@@ -51,7 +51,7 @@ XEngine Kit提供五大类核心能力：GPU/AI超分（空域GPU超分、空域
 
 - [自适应VRS](references/%E8%87%AA%E9%80%82%E5%BA%94VRS.md) - 介绍自适应可变速率着色，视觉无损降低渲染开销
 - [Subpass Shading](references/Subpass%20Shading.md) - 介绍如何降低TBDR和Forward+管线的带宽开销
-- [高性能GPU排序](references/%E9%AB%98%E6%80%A7%E8%83%BFGPU%E6%8E%92%E5%BA%8F.md) - 介绍基于华为马良GPU的高性能GPU排序能力
+- [高性能GPU排序](references/高性能GPU排序.md) - 介绍基于华为马良GPU的高性能GPU排序能力
 
 ### 光线追踪
 

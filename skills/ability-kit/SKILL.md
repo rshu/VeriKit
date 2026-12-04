@@ -44,8 +44,8 @@ FA模型作为兼容性开发范式，提供了PageAbility、ServiceAbility、Da
 
 ### Kit简介与术语
 
-- [Ability Kit简介](references/Ability Kit简介.md) - 介绍Ability Kit的能力范围、使用场景和核心特征，包括应用模型、组件类型和开发范式的总体说明
-- [Ability Kit术语](references/Ability Kit术语.md) - 解释Ability Kit开发中涉及的关键术语，包括UIAbility、ExtensionAbility、Stage模型、FA模型、Want等概念的定义和含义
+- [Ability Kit简介](references/Ability%20Kit简介.md) - 介绍Ability Kit的能力范围、使用场景和核心特征，包括应用模型、组件类型和开发范式的总体说明
+- [Ability Kit术语](references/Ability%20Kit术语.md) - 解释Ability Kit开发中涉及的关键术语，包括UIAbility、ExtensionAbility、Stage模型、FA模型、Want等概念的定义和含义
 
 ### 应用模型与配置
 
@@ -93,7 +93,7 @@ FA模型作为兼容性开发范式，提供了PageAbility、ServiceAbility、Da
 - [PageAbility的启动模式](references/PageAbility的启动模式.md) - 介绍PageAbility组件支持的启动模式，包括单实例和多实例模式的配置方法
 - [启动本地PageAbility](references/启动本地PageAbility.md) - 介绍启动同一应用内PageAbility组件的方法，包括参数传递和返回结果处理
 - [启动指定页面](references/启动指定页面.md) - 说明如何启动PageAbility中的指定页面，实现精确的页面导航
-- [启动远程PageAbility](references/启动远程PageAbility.md) - 介绍跨应用启动PageAbility组件的方法，包括跨设备启动的实现方式
+- 启动远程PageAbility（此目录未收录对应文档） - 介绍跨应用启动PageAbility组件的方法，包括跨设备启动的实现方式
 - [停止PageAbility](references/停止PageAbility.md) - 说明如何正确停止PageAbility组件，包括资源释放和生命周期管理
 
 ### ServiceAbility组件
@@ -124,8 +124,8 @@ FA模型作为兼容性开发范式，提供了PageAbility、ServiceAbility、Da
 - [使用显式Want启动应用组件](references/使用显式Want启动应用组件.md) - 介绍如何通过显式Want精确定位并启动目标应用组件的方法和开发步骤
 - [应用间跳转概述](references/应用间跳转概述.md) - 介绍HarmonyOS应用间跳转的总体架构，包括Deep Linking和App Linking两种方式的对比
 - [应用链接说明](references/应用链接说明.md) - 详细说明应用链接（App Linking）的概念、配置方法和使用规范
-- [使用Deep Linking实现应用间跳转](references/使用Deep Linking实现应用间跳转.md) - 介绍通过Deep Linking实现应用间跳转的完整开发流程，包括链接配置和跳转实现
-- [使用App Linking实现应用间跳转](references/使用App Linking实现应用间跳转.md) - 介绍通过App Linking实现应用间跳转的完整开发流程，包括链接验证和跳转规则
+- [使用Deep Linking实现应用间跳转](references/使用Deep%20Linking实现应用间跳转.md) - 介绍通过Deep Linking实现应用间跳转的完整开发流程，包括链接配置和跳转实现
+- [使用App Linking实现应用间跳转](references/使用App%20Linking实现应用间跳转.md) - 介绍通过App Linking实现应用间跳转的完整开发流程，包括链接验证和跳转规则
 - [跳转规则](references/跳转规则.md) - 说明应用间跳转的优先级规则和匹配逻辑，包括Deep Linking和App Linking的优先级判断
 - [获取目标应用的URL信息](references/获取目标应用的URL信息.md) - 介绍如何获取目标应用支持的URL信息，用于构建正确的应用链接
 - [（可选）使用canOpenLink判断应用是否可访问](references/（可选）使用canOpenLink判断应用是否可访问.md) - 说明如何使用canOpenLink接口判断目标应用链接的可达性，优化跳转体验

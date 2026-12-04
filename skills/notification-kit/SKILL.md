@@ -38,7 +38,7 @@ Notification Kit提供通知订阅扩展能力，通过NotificationSubscriberExt
 
 ### 概述
 
-- [Notification Kit简介](references/Notification Kit简介.md) - Notification Kit的使用场景、能力范围、通知样式和约束限制说明
+- [Notification Kit简介](references/Notification%20Kit简介.md) - Notification Kit的使用场景、能力范围、通知样式和约束限制说明
 
 ### 通知发布与管理
 
@@ -62,7 +62,7 @@ Notification Kit提供通知订阅扩展能力，通过NotificationSubscriberExt
 
 ### 通知订阅扩展
 
-- [NotificationSubscriberExtensionAbility (开发概述)](references/NotificationSubscriberExtensionAbility (开发概述).md) - 通知订阅扩展能力的功能简介、应用场景和运作机制
+- [NotificationSubscriberExtensionAbility (开发概述)](references/NotificationSubscriberExtensionAbility%20(开发概述).md) - 通知订阅扩展能力的功能简介、应用场景和运作机制
 - [通知订阅扩展能力开发步骤](references/通知订阅扩展能力开发步骤.md) - NotificationSubscriberExtensionAbility的开发步骤和实现指导
 
 ### 其他

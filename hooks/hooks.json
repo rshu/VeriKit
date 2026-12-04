@@ -5,8 +5,10 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" user-prompt-submit",
-            "async": false
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "timeout": 17,
+            "onFailure": "continue"
           }
         ]
       }
@@ -17,8 +19,36 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.cmd\" pre-tool-use",
-            "async": false
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "timeout": 5,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "timeout": 5,
+            "onFailure": "continue"
           }
         ]
       }

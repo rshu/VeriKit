@@ -38,7 +38,7 @@ Media Kit（媒体服务）用于开发音视频播放或录制的各类功能�
 
 ### 简介
 
-- [Media Kit简介](references/Media Kit简介.md) - Media Kit的整体介绍、模块说明、亮点特征与开发说明
+- [Media Kit简介](references/Media%20Kit简介.md) - Media Kit的整体介绍、模块说明、亮点特征与开发说明
 
 ### 音视频播放（ArkTS）
 
@@ -53,7 +53,7 @@ Media Kit（媒体服务）用于开发音视频播放或录制的各类功能�
 
 - [使用AVPlayer播放音频(C/C++)](references/使用AVPlayer播放音频(C_C++).md) - 使用C/C++接口实现音频播放的开发流程
 - [使用AVPlayer播放视频(C/C++)](references/使用AVPlayer播放视频(C_C++).md) - 使用C/C++接口实现视频播放的开发流程
-- [使用LPP播放器播放视频 (C/C++)](references/使用LPP播放器播放视频 (C_C++).md) - 使用低功耗播放器实现视频播放的开发方法
+- [使用LPP播放器播放视频 (C/C++)](references/使用LPP播放器播放视频%20(C_C++).md) - 使用低功耗播放器实现视频播放的开发方法
 
 ### 音视频录制
 

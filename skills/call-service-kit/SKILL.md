@@ -36,7 +36,7 @@ Call Service Kit还支持企业联系人信息在来去电页面显示，方便�
 
 ### 服务概述与准备
 
-- [Call Service Kit简介](references/Call Service Kit简介.md) - 通话服务能力总览、场景分类、设备限制与约束说明
+- [Call Service Kit简介](references/Call%20Service%20Kit简介.md) - 通话服务能力总览、场景分类、设备限制与约束说明
 - [开发准备](references/开发准备.md) - 开通Push Kit、申请权限等开发前置准备工作
 
 ### 来电与去电场景

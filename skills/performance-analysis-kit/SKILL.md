@@ -38,17 +38,17 @@ Performance Analysis Kit提供全面的故障检测能力，包括JS Crash（进
 
 ### 概述
 
-- [Performance Analysis Kit简介](references/Performance Analysis Kit简介.md) - Kit整体介绍，包括使用场景、能力范围和亮点特征
-- [Performance Analysis Kit术语](references/Performance Analysis Kit术语.md) - 日志版本、稳定性、崩溃类型等术语解释
+- [Performance Analysis Kit简介](references/Performance%20Analysis%20Kit简介.md) - Kit整体介绍，包括使用场景、能力范围和亮点特征
+- [Performance Analysis Kit术语](references/Performance%20Analysis%20Kit术语.md) - 日志版本、稳定性、崩溃类型等术语解释
 - [简介](references/简介.md) - 故障检测的整体概述，包括各类故障场景介绍
 
 ### 故障检测
 
-- [JS Crash（进程崩溃）检测](references/JS Crash（进程崩溃）检测.md) - JS/ArkTS代码异常导致的崩溃检测
-- [Cpp Crash（进程崩溃）检测](references/Cpp Crash（进程崩溃）检测.md) - C++代码崩溃信号导致的崩溃检测
-- [Resource Leak（资源泄漏）检测](references/Resource Leak（资源泄漏）检测.md) - 应用资源泄漏检测说明
+- [JS Crash（进程崩溃）检测](references/JS%20Crash（进程崩溃）检测.md) - JS/ArkTS代码异常导致的崩溃检测
+- [Cpp Crash（进程崩溃）检测](references/Cpp%20Crash（进程崩溃）检测.md) - C++代码崩溃信号导致的崩溃检测
+- [Resource Leak（资源泄漏）检测](references/Resource%20Leak（资源泄漏）检测.md) - 应用资源泄漏检测说明
 - [AppFreeze（应用冻屏）检测](references/AppFreeze（应用冻屏）检测.md) - 应用无响应或卡死检测说明
-- [App Killed（应用终止）检测](references/App Killed（应用终止）检测.md) - 应用进程被系统终止检测说明
+- [App Killed（应用终止）检测](references/App%20Killed（应用终止）检测.md) - 应用进程被系统终止检测说明
 - [AddrSanitizer（地址越界）检测](references/AddrSanitizer（地址越界）检测.md) - 非法地址访问检测说明
 - [任务超时检测](references/任务超时检测.md) - 任务执行超时检测说明
 

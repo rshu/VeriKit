@@ -40,7 +40,7 @@ Accessibility Kit围绕屏幕朗读（TalkBack）这一核心场景，提供了�
 
 ### Kit简介
 
-- [Accessibility Kit 简介](references/Accessibility Kit 简介.md) - 介绍Accessibility Kit的概述、核心能力范围和典型使用场景，帮助开发者理解无障碍服务的整体架构
+- [Accessibility Kit 简介](references/Accessibility%20Kit%20简介.md) - 介绍Accessibility Kit的概述、核心能力范围和典型使用场景，帮助开发者理解无障碍服务的整体架构
 
 ### 屏幕朗读与焦点场景
 

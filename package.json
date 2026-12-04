@@ -1,15 +1,30 @@
 {
   "name": "@verikit/claude-code-plugin",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "VeriKit — HarmonyOS Kit selection for LLM agents, packaged as a Claude Code plugin. Ranks the 100 HarmonyOS SDK Kits against the task, surfaces the matched composition-recipe bundle, and lists the top task-relevant reference docs per Kit.",
   "license": "MIT",
   "type": "module",
   "bin": {
     "verikit": "./dist/verikit-cli.js"
   },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "check:build": "node scripts/build.mjs --check",
+    "test": "node scripts/run-tests.mjs",
+    "check:claude": "claude plugin validate --strict .claude-plugin/plugin.json && claude plugin validate --strict .claude-plugin/marketplace.json && node scripts/check-claude-hooks.mjs",
+    "check:claude-resume": "node scripts/check-claude-resume.mjs"
+  },
+  "devDependencies": {
+    "@skillcontract/core": "file:vendor/skillcontract-core",
+    "esbuild": "0.28.2",
+    "tsx": "4.21.0"
+  },
   "files": [
     ".claude-plugin",
-    "bin",
+    "src",
     "commands",
     "hooks",
     "dist",

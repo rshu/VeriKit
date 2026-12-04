@@ -36,7 +36,7 @@ Kit提供完整的播控能力体系。基础播控方面，音视频应用接�
 
 ### Kit简介与概述
 
-- [AVSession Kit简介](references/AVSession Kit简介.md) - 介绍音视频播控服务的能力范围、基础概念和交互过程
+- [AVSession Kit简介](references/AVSession%20Kit简介.md) - 介绍音视频播控服务的能力范围、基础概念和交互过程
 - [播控特性简介](references/播控特性简介.md) - 介绍播控特性的功能概述
 - [本地媒体会话概述](references/本地媒体会话概述.md) - 说明本地设备媒体会话的基本概念和使用方法
 - [应用接入AVSession场景介绍](references/应用接入AVSession场景介绍.md) - 说明应用接入AVSession的典型场景

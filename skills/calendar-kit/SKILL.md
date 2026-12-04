@@ -34,7 +34,7 @@ Calendar Kit的亮点功能是"日程一键服务"。开发者通过永久性授
 
 ### 服务概述
 
-- [Calendar Kit简介](references/Calendar Kit简介.md) - 日历服务能力范围、一键服务特性与权限要求介绍
+- [Calendar Kit简介](references/Calendar%20Kit简介.md) - 日历服务能力范围、一键服务特性与权限要求介绍
 
 ### 日历账户管理
 

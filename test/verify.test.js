@@ -1,0 +1,64 @@
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import test from "node:test"
+import { fileURLToPath } from "node:url"
+
+const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
+
+function verify(skill, input, extra = []) {
+  const result = spawnSync(process.execPath, [cli, "verify", "--skill", skill, "--output", "-", ...extra], {
+    input, encoding: "utf8",
+  })
+  assert.ifError(result.error)
+  return { code: result.status, output: JSON.parse(result.stdout) }
+}
+
+test("the shipped checks defer when no model judge is configured", () => {
+  const { code, output } = verify("arkdata", "Plain text without a storage implementation.")
+  assert.equal(code, 2)
+  assert.equal(output.status, "inconclusive")
+  assert.equal(output.pass, false)
+  assert.equal(output.satisfied, false)
+  assert.ok(output.results.length > 0)
+  assert.ok(output.results.every(check => check.status === "deferred"))
+})
+
+test("a skill without postconditions reports insufficient evidence", () => {
+  const { code, output } = verify("harmonyos-sdk-skill", "Plain text.")
+  assert.equal(code, 2)
+  assert.equal(output.status, "inconclusive")
+  assert.deepEqual(output.results, [])
+})
+
+test("a deterministic check can pass or fail", t => {
+  const root = mkdtempSync(join(tmpdir(), "verikit-verify-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const skill = join(root, "skills", "sample")
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, "SKILL.md"), [
+    "---",
+    "name: sample",
+    "description: A fixture for verification.",
+    "contract:",
+    "  version: 1.0.0",
+    "  postconditions:",
+    "    - statement: Output includes the completion marker",
+    "      verifier: rule",
+    "      rule: /complete/",
+    "---",
+    "",
+  ].join("\n"))
+
+  const passed = verify("sample", "complete", ["--root", root])
+  assert.equal(passed.code, 0)
+  assert.equal(passed.output.status, "pass")
+  assert.equal(passed.output.pass, true)
+
+  const failed = verify("sample", "unrelated", ["--root", root])
+  assert.equal(failed.code, 1)
+  assert.equal(failed.output.status, "fail")
+  assert.equal(failed.output.pass, false)
+})

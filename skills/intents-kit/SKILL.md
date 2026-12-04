@@ -38,8 +38,8 @@ Intents Kit 支持多种智慧分发特性，包括习惯推荐（系统学习�
 
 ### 简介
 
-- [Intents Kit简介](references/Intents Kit简介.md) - Intents Kit意图框架服务的功能介绍、智慧分发特性和运行逻辑说明
-- [Intents Kit接入流程](references/Intents Kit接入流程.md) - Intents Kit的整体接入流程说明
+- [Intents Kit简介](references/Intents%20Kit简介.md) - Intents Kit意图框架服务的功能介绍、智慧分发特性和运行逻辑说明
+- [Intents Kit接入流程](references/Intents%20Kit接入流程.md) - Intents Kit的整体接入流程说明
 - [方案概述](references/方案概述.md) - 意图框架各接入方案的概述
 - [自定义意图相关信息定义规范](references/自定义意图相关信息定义规范.md) - 自定义意图的定义规范
 
@@ -95,8 +95,8 @@ Intents Kit 支持多种智慧分发特性，包括习惯推荐（系统学习�
 
 - [功能一步达场景是否有云侧动态声明词条的方案？](references/功能一步达场景是否有云侧动态声明词条的方案？.md) - 功能一步达云侧动态声明词条的问题解答
 - [使用意图框架调试助手Agent进行联调时，小艺拉起应用后，出现闪退情况，应该如何处理？](references/使用意图框架调试助手Agent进行联调时，小艺拉起应用后，出现闪退情况，应该如何处理？.md) - 调试联调时应用闪退问题的处理方法
-- [intentName报错Intent 'xxxxxx' is not included in domain 'xxxxxx'. Select an intent from the list of suggestions.如何解决？](references/intentName报错Intent 'xxxxxx' is not included in domain 'xxxxxx'. Select an intent from the list of suggestions.如何解决？.md) - intentName报错的解决方法
-- [inputParams报错Value should be one of: "intentName", "domain", "intentVersion", "srcEntry", "uiAbility", "serviceExtension", "uiExtension", "form"如何解决？](references/inputParams报错Value should be one of_ _intentName_, _domain_, _intentVersion_, _srcEntry_, _uiAbility_, _serviceExtension_, _uiExtension_, _form_如何解决？.md) - inputParams报错的解决方法
+- [intentName报错Intent 'xxxxxx' is not included in domain 'xxxxxx'. Select an intent from the list of suggestions.如何解决？](references/intentName报错Intent%20'xxxxxx'%20is%20not%20included%20in%20domain%20'xxxxxx'.%20Select%20an%20intent%20from%20the%20list%20of%20suggestions.如何解决？.md) - intentName报错的解决方法
+- [inputParams报错Value should be one of: "intentName", "domain", "intentVersion", "srcEntry", "uiAbility", "serviceExtension", "uiExtension", "form"如何解决？](references/inputParams报错Value%20should%20be%20one%20of_%20_intentName_,%20_domain_,%20_intentVersion_,%20_srcEntry_,%20_uiAbility_,%20_serviceExtension_,%20_uiExtension_,%20_form_如何解决？.md) - inputParams报错的解决方法
 
 <!-- verikit:references-index -->
 

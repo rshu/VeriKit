@@ -39,7 +39,7 @@ Media Library Kit（媒体文件管理服务）提供了管理相册和媒体文
 
 ### 简介
 
-- [Media Library Kit 简介](references/Media Library Kit 简介.md) - Media Library Kit的能力范围、框架原理与亮点特征
+- [Media Library Kit 简介](references/Media%20Library%20Kit%20简介.md) - Media Library Kit的能力范围、框架原理与亮点特征
 
 ### 开发准备
 

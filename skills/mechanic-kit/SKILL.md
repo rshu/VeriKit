@@ -37,7 +37,7 @@ Mechanic Kit的核心能力涵盖三大领域：设备连接管理（获取连�
 
 ### 简介
 
-- [Mechanic Kit简介](references/Mechanic Kit简介.md) - 介绍Mechanic Kit的能力范围、场景介绍、运作机制与约束限制
+- [Mechanic Kit简介](references/Mechanic%20Kit简介.md) - 介绍Mechanic Kit的能力范围、场景介绍、运作机制与约束限制
 
 ### 开发指南
 

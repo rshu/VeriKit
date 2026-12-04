@@ -38,7 +38,7 @@ Telephony Kit（蜂窝通信服务）为开发者提供了一系列通信类应�
 
 ### 简介
 
-- [Telephony Kit简介](references/Telephony Kit简介.md) - 介绍Telephony Kit整体能力概览，包括call、sms、radio、data、sim、esim等核心模块的功能说明
+- [Telephony Kit简介](references/Telephony%20Kit简介.md) - 介绍Telephony Kit整体能力概览，包括call、sms、radio、data、sim、esim等核心模块的功能说明
 
 ### 通话
 

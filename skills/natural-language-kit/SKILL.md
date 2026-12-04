@@ -36,7 +36,7 @@ Natural Language Kit支持简体中文、中文语境下的英文和繁体中文
 
 ### 简介
 
-- [Natural Language Kit简介](references/Natural Language Kit简介.md) - Natural Language Kit的功能介绍、约束限制与支持规格
+- [Natural Language Kit简介](references/Natural%20Language%20Kit简介.md) - Natural Language Kit的功能介绍、约束限制与支持规格
 
 ### 文本处理能力
 

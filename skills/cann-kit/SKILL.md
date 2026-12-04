@@ -38,7 +38,7 @@ CANN Kit提供完整的AI模型全生命周期支持：模型优化（Model Zoo�
 
 ### 服务概述
 
-- [CANN Kit简介](references/CANN Kit简介.md) - 异构计算架构服务总览、场景介绍与核心能力说明
+- [CANN Kit简介](references/CANN%20Kit简介.md) - 异构计算架构服务总览、场景介绍与核心能力说明
 - [基本架构](references/基本架构.md) - CANN Kit基本架构说明
 - [概述](references/概述.md) - 服务总体概述
 - [概述-1](references/概述-1.md) - 服务补充概述
@@ -60,7 +60,7 @@ CANN Kit提供完整的AI模型全生命周期支持：模型优化（Model Zoo�
 ### AscendC编程
 
 - [AscendC简介](references/AscendC简介.md) - AscendC编程语言介绍
-- [AscendC API列表](references/AscendC API列表.md) - AscendC API列表总览
+- [AscendC API列表](references/AscendC%20API列表.md) - AscendC API列表总览
 - [编程范式](references/编程范式.md) - AscendC编程范式说明
 - [基础API](references/基础API.md) - 基础API使用说明
 - [高阶API](references/高阶API.md) - 高阶API使用说明
@@ -296,7 +296,7 @@ CANN Kit提供完整的AI模型全生命周期支持：模型优化（Model Zoo�
 - [SetTiling](references/SetTiling.md) - 设置Tiling
 - [SetTilingKey](references/SetTilingKey.md) - 设置Tiling Key
 - [SetTilingCond](references/SetTilingCond.md) - 设置Tiling条件
-- [Kernel Tiling](references/Kernel Tiling.md) - Kernel侧Tiling
+- [Kernel Tiling](references/Kernel%20Tiling.md) - Kernel侧Tiling
 - [Host侧Tiling实现](references/Host侧Tiling实现.md) - Host侧Tiling实现
 - [Tiling调测功能](references/Tiling调测功能.md) - Tiling调测功能说明
 - [CalcTschBlockDim](references/CalcTschBlockDim.md) - 计算Block维度
@@ -355,7 +355,7 @@ CANN Kit提供完整的AI模型全生命周期支持：模型优化（Model Zoo�
 - [GetCoreNumAiv](references/GetCoreNumAiv.md) - 获取AI Vector数量
 - [GetCoreMemBw](references/GetCoreMemBw.md) - 获取核心内存带宽
 - [GetCoreMemSize](references/GetCoreMemSize.md) - 获取核心内存大小
-- [L2 Cache](references/L2 Cache.md) - L2缓存使用
+- [L2 Cache](references/L2%20Cache.md) - L2缓存使用
 - [GetSysWorkSpacePtr](references/GetSysWorkSpacePtr.md) - 获取系统工作空间指针
 - [SetSysWorkSpace](references/SetSysWorkSpace.md) - 设置系统工作空间
 - [GetUserWorkspace](references/GetUserWorkspace.md) - 获取用户工作空间
@@ -749,7 +749,7 @@ CANN Kit提供完整的AI模型全生命周期支持：模型优化（Model Zoo�
 
 ### 模型优化
 
-- [Model Zoo](references/Model Zoo.md) - 模型库和工具包
+- [Model Zoo](references/Model%20Zoo.md) - 模型库和工具包
 - [模型轻量化示例](references/模型轻量化示例.md) - 模型轻量化示例
 - [模型收益](references/模型收益.md) - 模型优化收益分析
 - [LLM模型一站式量化](references/LLM模型一站式量化.md) - 大模型一站式量化
@@ -820,7 +820,7 @@ CANN Kit提供完整的AI模型全生命周期支持：模型优化（Model Zoo�
 - [如何处理OMG离线模型输出算子类型错误？](references/如何处理OMG离线模型输出算子类型错误？.md) - OMG模型错误处理
 - [如何申请workspace作为临时内存](references/如何申请workspace作为临时内存.md) - Workspace临时内存申请
 - [如何升级工程到最新版本](references/如何升级工程到最新版本.md) - 工程版本升级指导
-- [如何使用double buffer优化性能](references/如何使用double buffer优化性能.md) - Double Buffer性能优化
+- [如何使用double buffer优化性能](references/如何使用double%20buffer优化性能.md) - Double Buffer性能优化
 - [昇腾和麒麟同代AI处理器的映射关系](references/昇腾和麒麟同代AI处理器的映射关系.md) - 昇腾与麒麟处理器映射关系
 
 <!-- verikit:references-index -->

@@ -37,7 +37,7 @@ AVCodec Kit（音视频编解码服务）提供音视频编解码、媒体文件
 
 ### Kit简介与概述
 
-- [AVCodec Kit简介](references/AVCodec Kit简介.md) - 介绍音视频编解码服务的能力范围、亮点特征和基础概念
+- [AVCodec Kit简介](references/AVCodec%20Kit简介.md) - 介绍音视频编解码服务的能力范围、亮点特征和基础概念
 - [AVCodec支持的格式](references/AVCodec支持的格式.md) - 列出AVCodec支持的所有编解码与封装格式
 
 ### 音频编解码
@@ -66,13 +66,13 @@ AVCodec Kit（音视频编解码服务）提供音视频编解码、媒体文件
 
 ### HDR Vivid与Audio Vivid
 
-- [HDR Vivid视频播放](references/HDR Vivid视频播放.md) - 说明HDR Vivid视频播放的开发指导
-- [HDR Vivid视频录制](references/HDR Vivid视频录制.md) - 说明HDR Vivid视频录制的开发指导
+- [HDR Vivid视频播放](references/HDR%20Vivid视频播放.md) - 说明HDR Vivid视频播放的开发指导
+- [HDR Vivid视频录制](references/HDR%20Vivid视频录制.md) - 说明HDR Vivid视频录制的开发指导
 - [视频解码支持HDRVivid2SDR](references/视频解码支持HDRVivid2SDR.md) - 说明HDR Vivid转SDR解码能力
-- [Audio Vivid能力介绍](references/Audio Vivid能力介绍.md) - 介绍Audio Vivid音频能力概述
-- [Audio Vivid解码](references/Audio Vivid解码.md) - 说明Audio Vivid音频解码的开发指导
-- [Audio Vivid解封装](references/Audio Vivid解封装.md) - 说明Audio Vivid音频解封装的开发指导
-- [Audio Vivid播放](references/Audio Vivid播放.md) - 说明Audio Vivid音频播放的开发指导
+- [Audio Vivid能力介绍](references/Audio%20Vivid能力介绍.md) - 介绍Audio Vivid音频能力概述
+- [Audio Vivid解码](references/Audio%20Vivid解码.md) - 说明Audio Vivid音频解码的开发指导
+- [Audio Vivid解封装](references/Audio%20Vivid解封装.md) - 说明Audio Vivid音频解封装的开发指导
+- [Audio Vivid播放](references/Audio%20Vivid播放.md) - 说明Audio Vivid音频播放的开发指导
 
 ### 媒体数据封装与解析
 

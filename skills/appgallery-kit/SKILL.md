@@ -41,15 +41,15 @@ AppGallery Kit（应用市场服务）提供应用市场业务的对外开放能
 
 ### Kit简介
 
-- [AppGallery Kit简介](references/AppGallery Kit简介.md) - 介绍AppGallery Kit的完整功能服务列表、支持设备范围和约束限制，帮助开发者了解应用市场服务的整体架构
+- [AppGallery Kit简介](references/AppGallery%20Kit简介.md) - 介绍AppGallery Kit的完整功能服务列表、支持设备范围和约束限制，帮助开发者了解应用市场服务的整体架构
 
 ### 数字商品服务
 
 - [数字商品介绍](references/数字商品介绍.md) - 介绍数字商品的概念、三种类型（消耗型、非消耗型、订阅型）的定义和适用场景
 - [开通相关服务和配置参数](references/开通相关服务和配置参数.md) - 详细说明开通数字商品服务所需的步骤和各项参数配置方法，包括开发者账号设置和支付配置
 - [配置应用](references/配置应用.md) - 介绍在应用中配置数字商品服务的方法，包括SDK集成和初始化参数设置
-- [通过AppGallery Connect配置数字商品](references/通过AppGallery Connect配置数字商品.md) - 说明如何通过AppGallery Connect控制台创建和管理数字商品，包括商品定价、描述和状态管理
-- [通过Server API配置数字商品](references/通过Server API配置数字商品.md) - 介绍如何通过服务端API批量创建和管理数字商品，适用于大规模商品管理的自动化场景
+- [通过AppGallery Connect配置数字商品](references/通过AppGallery%20Connect配置数字商品.md) - 说明如何通过AppGallery Connect控制台创建和管理数字商品，包括商品定价、描述和状态管理
+- [通过Server API配置数字商品](references/通过Server%20API配置数字商品.md) - 介绍如何通过服务端API批量创建和管理数字商品，适用于大规模商品管理的自动化场景
 - [展示数字商品](references/展示数字商品.md) - 说明如何在应用中展示数字商品列表，包括商品信息获取和UI展示的最佳实践
 - [购买数字商品](references/购买数字商品.md) - 详细说明数字商品购买的完整开发流程，包括发起购买、处理支付结果和异常情况处理
 - [发放数字商品权益](references/发放数字商品权益.md) - 介绍购买成功后如何发放数字商品权益，包括服务端验证、权益到账和防重复发放策略
@@ -85,7 +85,7 @@ AppGallery Kit（应用市场服务）提供应用市场业务的对外开放能
 - [隐私管理服务](references/隐私管理服务.md) - 说明隐私管理服务的接入方法，帮助应用管理用户隐私设置和数据授权
 - [应用评论服务](references/应用评论服务.md) - 介绍应用评论服务的使用方法，支持用户在应用内直接提交评价和评论
 - [实现应用图标动态切换](references/实现应用图标动态切换.md) - 说明如何在应用中实现动态切换应用图标的功能，适用于节日主题、会员特权等场景
-- [通过AppGallery Connect动态管理应用图标](references/通过AppGallery Connect动态管理应用图标.md) - 介绍如何通过AppGallery Connect控制台远程管理应用的动态图标配置
+- [通过AppGallery Connect动态管理应用图标](references/通过AppGallery%20Connect动态管理应用图标.md) - 介绍如何通过AppGallery Connect控制台远程管理应用的动态图标配置
 - [支持的国家/地区](references/支持的国家_地区.md) - 列出AppGallery Kit各项服务支持的国家和地区，帮助开发者了解服务的地域覆盖范围
 
 ### 数字商品常见问题
@@ -100,11 +100,11 @@ AppGallery Kit（应用市场服务）提供应用市场业务的对外开放能
 - [订阅商品的续费周期规则是什么？](references/订阅商品的续费周期规则是什么？.md) - 详细说明订阅型商品的自动续费周期规则，包括续费时间和扣费逻辑
 - [订阅时长按照自然月计算时，2月份是28天还是29天？](references/订阅时长按照自然月计算时，2月份是28天还是29天？.md) - 解答自然月订阅时长在不同月份天数差异下的计算规则
 - [订阅型商品中的续费周期1个月是指30天、31天还是自然月？同理，2个月、3个月具体包含多少天数？](references/订阅型商品中的续费周期1个月是指30天、31天还是自然月？同理，2个月、3个月具体包含多少天数？.md) - 详细说明订阅续费周期的天数计算规则，涵盖各月份和多月订阅的精确计算方式
-- [AppGallery Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6/9等调整？](references/AppGallery Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6_9等调整？.md) - 解答商品价格在展示时是否存在自动数字调整（如四舍五入）的问题
-- [AppGallery Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？](references/AppGallery Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？.md) - 说明商品价格编辑界面中默认价格的含义和计算逻辑
-- [在AppGallery Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？](references/在AppGallery Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？.md) - 解答单独修改地区价格后汇率变动对商品价格的影响规则
-- [AppGallery Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？](references/AppGallery Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？.md) - 说明IAP公钥的长度限制，指导开发者在存储时预留足够的缓冲空间
-- [AppGallery Connect中可以配置多个订阅关键事件回调地址吗？](references/AppGallery Connect中可以配置多个订阅关键事件回调地址吗？.md) - 解答是否支持配置多个订阅事件回调地址以及相关配置规则
+- [AppGallery Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6/9等调整？](references/AppGallery%20Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6_9等调整？.md) - 解答商品价格在展示时是否存在自动数字调整（如四舍五入）的问题
+- [AppGallery Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？](references/AppGallery%20Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？.md) - 说明商品价格编辑界面中默认价格的含义和计算逻辑
+- [在AppGallery Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？](references/在AppGallery%20Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？.md) - 解答单独修改地区价格后汇率变动对商品价格的影响规则
+- [AppGallery Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？](references/AppGallery%20Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？.md) - 说明IAP公钥的长度限制，指导开发者在存储时预留足够的缓冲空间
+- [AppGallery Connect中可以配置多个订阅关键事件回调地址吗？](references/AppGallery%20Connect中可以配置多个订阅关键事件回调地址吗？.md) - 解答是否支持配置多个订阅事件回调地址以及相关配置规则
 
 ### 按需分发常见问题
 

@@ -38,14 +38,14 @@ Audio Kit（音频服务）旨在提供场景化的音频播放和录制接口�
 
 ### Kit简介
 
-- [Audio Kit简介](references/Audio Kit简介.md) - 介绍音频服务的整体架构、亮点特征和音频流概念
+- [Audio Kit简介](references/Audio%20Kit简介.md) - 介绍音频服务的整体架构、亮点特征和音频流概念
 
 ### 音频播放
 
 - [音频播放开发概述](references/音频播放开发概述.md) - 概述音频播放功能并提供接口选择指南
 - [使用AudioRenderer开发音频播放功能(ArkTs)](references/使用AudioRenderer开发音频播放功能(ArkTs).md) - 说明如何使用ArkTS AudioRenderer接口开发音频播放功能
 - [推荐使用OHAudio开发音频播放功能(C_C++)](references/推荐使用OHAudio开发音频播放功能(C_C++).md) - 说明如何使用推荐的C/C++ OHAudio接口开发音频播放功能
-- [使用OpenSL ES开发音频播放功能(C_C++)](references/使用OpenSL ES开发音频播放功能(C_C++).md) - 说明如何使用OpenSL ES接口开发音频播放功能
+- [使用OpenSL ES开发音频播放功能(C_C++)](references/使用OpenSL%20ES开发音频播放功能(C_C++).md) - 说明如何使用OpenSL ES接口开发音频播放功能
 - [使用SoundPlayer开发系统音效播放功能](references/使用SoundPlayer开发系统音效播放功能.md) - 说明系统音效播放功能的开发方法
 - [使用AudioHaptic开发音振协同播放功能(ArkTs)](references/使用AudioHaptic开发音振协同播放功能(ArkTs).md) - 说明音频与振动协同播放功能的开发方法
 - [低时延音频播放(C_C++)](references/低时延音频播放(C_C++).md) - 提供低时延音频播放的开发指导
@@ -57,7 +57,7 @@ Audio Kit（音频服务）旨在提供场景化的音频播放和录制接口�
 - [音频录制开发概述](references/音频录制开发概述.md) - 概述音频录制功能并提供接口选择指南
 - [使用AudioCapturer开发音频录制功能(ArkTs)](references/使用AudioCapturer开发音频录制功能(ArkTs).md) - 说明如何使用ArkTS AudioCapturer接口开发音频录制功能
 - [推荐使用OHAudio开发音频录制功能(C_C++)](references/推荐使用OHAudio开发音频录制功能(C_C++).md) - 说明如何使用推荐的C/C++ OHAudio接口开发音频录制功能
-- [使用OpenSL ES开发音频录制功能(C_C++)](references/使用OpenSL ES开发音频录制功能(C_C++).md) - 说明如何使用OpenSL ES接口开发音频录制功能
+- [使用OpenSL ES开发音频录制功能(C_C++)](references/使用OpenSL%20ES开发音频录制功能(C_C++).md) - 说明如何使用OpenSL ES接口开发音频录制功能
 - [低时延音频录制(C_C++)](references/低时延音频录制(C_C++).md) - 提供低时延音频录制的开发指导
 - [管理麦克风静音状态](references/管理麦克风静音状态.md) - 说明麦克风静音状态的管理方法
 - [录音并发策略说明](references/录音并发策略说明.md) - 说明多应用录音并发时的策略
@@ -83,7 +83,7 @@ Audio Kit（音频服务）旨在提供场景化的音频播放和录制接口�
 - [使用合适的音频流类型](references/使用合适的音频流类型.md) - 提供音频流使用场景类型的选择指南
 - [空间音频能力查询和状态订阅](references/空间音频能力查询和状态订阅.md) - 说明空间音频能力查询与状态订阅的方法
 - [提升音频性能体验](references/提升音频性能体验.md) - 提供音频性能优化的指导
-- [从OpenSL ES切换到OHAudio(C_C++)](references/从OpenSL ES切换到OHAudio(C_C++).md) - 指导如何从OpenSL ES接口迁移到OHAudio接口
+- [从OpenSL ES切换到OHAudio(C_C++)](references/从OpenSL%20ES切换到OHAudio(C_C++).md) - 指导如何从OpenSL ES接口迁移到OHAudio接口
 
 ### 音频设备管理
 

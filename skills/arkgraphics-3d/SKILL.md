@@ -35,12 +35,12 @@ ArkGraphics 3D（方舟3D图形）基于轻量级3D引擎及渲染管线，为Ha
 
 ### 简介
 
-- [ArkGraphics 3D简介](references/ArkGraphics 3D简介.md) - 全面介绍ArkGraphics 3D的功能特性、自定义场景模式与自动场景模式的工作原理、框架架构以及使用约束限制
+- [ArkGraphics 3D简介](references/ArkGraphics%203D简介.md) - 全面介绍ArkGraphics 3D的功能特性、自定义场景模式与自动场景模式的工作原理、框架架构以及使用约束限制
 
 ### 场景管理
 
-- [ArkGraphics 3D场景搭建以及管理](references/ArkGraphics 3D场景搭建以及管理.md) - 详细说明3D场景的搭建流程，包括glTF模型加载、相机创建与配置、光源类型选择与创建、场景渲染控制及交互开发
-- [ArkGraphics 3D场景动画控制以及管理](references/ArkGraphics 3D场景动画控制以及管理.md) - 介绍3D场景中动画资源的播放控制方法，包括动画状态管理、播放回调监听及动画生命周期处理
+- [ArkGraphics 3D场景搭建以及管理](references/ArkGraphics%203D场景搭建以及管理.md) - 详细说明3D场景的搭建流程，包括glTF模型加载、相机创建与配置、光源类型选择与创建、场景渲染控制及交互开发
+- [ArkGraphics 3D场景动画控制以及管理](references/ArkGraphics%203D场景动画控制以及管理.md) - 介绍3D场景中动画资源的播放控制方法，包括动画状态管理、播放回调监听及动画生命周期处理
 
 ### 资源创建与管理
 
@@ -51,7 +51,7 @@ ArkGraphics 3D（方舟3D图形）基于轻量级3D引擎及渲染管线，为Ha
 
 ### 工具
 
-- [ArkGraphics Editor插件及编辑器的下载与安装](references/ArkGraphics Editor插件及编辑器的下载与安装.md) - 介绍3D可视化编辑器ArkGraphics Editor的下载安装流程、主要功能及使用方式，支持通过拖拽操作实现所见即所得的3D场景开发
+- [ArkGraphics Editor插件及编辑器的下载与安装](references/ArkGraphics%20Editor插件及编辑器的下载与安装.md) - 介绍3D可视化编辑器ArkGraphics Editor的下载安装流程、主要功能及使用方式，支持通过拖拽操作实现所见即所得的3D场景开发
 
 <!-- verikit:references-index -->
 

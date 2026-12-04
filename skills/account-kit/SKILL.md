@@ -42,8 +42,8 @@ Account Kit提供了完整的开发配置指导，包括Client ID配置、签名
 
 ### Kit简介与配置
 
-- [Account Kit简介](references/Account Kit简介.md) - 介绍Account Kit的核心场景、能力范围和基本概念，帮助开发者了解华为账号服务的整体架构和功能概览
-- [配置Client ID](references/配置Client ID.md) - 详细说明如何在应用中配置Client ID，包括在AppGallery Connect中创建和获取Client ID的完整步骤
+- [Account Kit简介](references/Account%20Kit简介.md) - 介绍Account Kit的核心场景、能力范围和基本概念，帮助开发者了解华为账号服务的整体架构和功能概览
+- [配置Client ID](references/配置Client%20ID.md) - 详细说明如何在应用中配置Client ID，包括在AppGallery Connect中创建和获取Client ID的完整步骤
 - [配置签名和指纹](references/配置签名和指纹.md) - 介绍应用签名和证书指纹的配置方法，确保应用能够正确通过Account Kit的身份验证
 - [申请账号权限](references/申请账号权限.md) - 说明使用Account Kit各项功能所需的权限声明和申请方法，包括运行时权限的动态申请流程
 - [支持的国家/地区](references/支持的国家_地区.md) - 列出Account Kit当前支持的国家和地区，帮助开发者了解服务的覆盖范围和可用性
@@ -52,7 +52,7 @@ Account Kit提供了完整的开发配置指导，包括Client ID配置、签名
 
 - [概述](references/概述.md) - 华为账号登录功能的总体介绍，包括登录方式对比、适用场景和开发流程概览
 - [华为账号一键登录（获取手机号和UnionID/OpenID）](references/华为账号一键登录（获取手机号和UnionID_OpenID）.md) - 详细说明一键登录的完整开发流程，包括Authorization Code获取、手机号和UnionID/OpenID的解析方法
-- [使用"华为账号登录"按钮登录](references/使用"华为账号登录"按钮登录.md) - 介绍如何集成官方提供的"华为账号登录"按钮组件，实现标准化的登录交互体验
+- [使用"华为账号登录"按钮登录](references/使用“华为账号登录”按钮登录.md) - 介绍如何集成官方提供的"华为账号登录"按钮组件，实现标准化的登录交互体验
 - [使用自定义按钮登录](references/使用自定义按钮登录.md) - 说明如何使用自定义UI按钮触发华为账号登录流程，适用于需要定制登录界面设计的应用
 - [静默登录](references/静默登录.md) - 介绍静默登录的实现方法，使已授权用户在无感知的情况下自动完成登录，提升用户体验
 - [快速验证](references/快速验证.md) - 说明快速验证功能的使用方法，支持通过手机号快速完成身份校验而不需要完整的登录流程
@@ -90,23 +90,23 @@ Account Kit提供了完整的开发配置指导，包括Client ID配置、签名
 - [一键登录场景下无法获取到明文手机号如何解决](references/一键登录场景下无法获取到明文手机号如何解决.md) - 排查一键登录场景下无法获取明文手机号的常见原因，包括服务端配置和参数问题
 - [一键登录场景下无法获取到匿名手机号如何解决](references/一键登录场景下无法获取到匿名手机号如何解决.md) - 排查一键登录场景下无法获取匿名手机号的问题，提供完整的问题定位和解决步骤
 - [一键登录场景下，应用已展示一键登录页，此时用户退出、切换或注销华为账号应该如何处理](references/一键登录场景下，应用已展示一键登录页，此时用户退出、切换或注销华为账号应该如何处理.md) - 说明一键登录页面展示后用户账号发生变更时的正确处理策略和异常恢复方案
-- [401 参数检查失败的可能原因和解决办法](references/401 参数检查失败的可能原因和解决办法.md) - 详细分析401错误码（参数检查失败）的各种可能原因，并提供对应的排查和解决方法
-- [1001500001 应用指纹证书校验失败的可能原因和解决办法](references/1001500001 应用指纹证书校验失败的可能原因和解决办法.md) - 分析1001500001错误码（指纹证书校验失败）的原因，包括签名配置和证书匹配问题的解决
-- [1001502003 输入参数值无效的可能原因和解决办法](references/1001502003 输入参数值无效的可能原因和解决办法.md) - 排查1001502003错误码（输入参数值无效）的原因，提供参数格式和取值范围的检查方法
-- [1001502014 应用未申请scopes或permissions权限的可能原因和解决方法](references/1001502014 应用未申请scopes或permissions权限的可能原因和解决方法.md) - 解决1001502014错误码（权限未申请）的问题，指导开发者正确配置所需的scopes和permissions
-- [60180007 服务端通过Authorization Code无法获取到华为账号一键登录手机号如何解决](references/60180007 服务端通过Authorization Code无法获取到华为账号一键登录手机号如何解决.md) - 排查服务端使用Authorization Code获取手机号失败的60180007错误，提供服务端配置和接口调用的问题定位方法
+- [401 参数检查失败的可能原因和解决办法](references/401%20参数检查失败的可能原因和解决办法.md) - 详细分析401错误码（参数检查失败）的各种可能原因，并提供对应的排查和解决方法
+- [1001500001 应用指纹证书校验失败的可能原因和解决办法](references/1001500001%20应用指纹证书校验失败的可能原因和解决办法.md) - 分析1001500001错误码（指纹证书校验失败）的原因，包括签名配置和证书匹配问题的解决
+- [1001502003 输入参数值无效的可能原因和解决办法](references/1001502003%20输入参数值无效的可能原因和解决办法.md) - 排查1001502003错误码（输入参数值无效）的原因，提供参数格式和取值范围的检查方法
+- [1001502014 应用未申请scopes或permissions权限的可能原因和解决方法](references/1001502014%20应用未申请scopes或permissions权限的可能原因和解决方法.md) - 解决1001502014错误码（权限未申请）的问题，指导开发者正确配置所需的scopes和permissions
+- [60180007 服务端通过Authorization Code无法获取到华为账号一键登录手机号如何解决](references/60180007%20服务端通过Authorization%20Code无法获取到华为账号一键登录手机号如何解决.md) - 排查服务端使用Authorization Code获取手机号失败的60180007错误，提供服务端配置和接口调用的问题定位方法
 
 ### 参考信息
 
 - [OpenID和UnionID的格式说明](references/OpenID和UnionID的格式说明.md) - 说明OpenID和UnionID的格式规范、长度限制和生成规则，帮助开发者正确使用用户标识
-- [ID Token的使用场景与使用方法](references/ID Token的使用场景与使用方法.md) - 介绍ID Token的典型使用场景（如服务端身份验证）和完整的获取、解析、验证方法
-- [Access Token和Refresh Token长度限制要求](references/Access Token和Refresh Token长度限制要求.md) - 说明Access Token和Refresh Token的长度限制，指导开发者在存储时预留足够的缓冲空间
-- [Access Token和Refresh Token的有效时长是多久](references/Access Token和Refresh Token的有效时长是多久.md) - 介绍Access Token和Refresh Token的有效期时长和刷新机制，帮助开发者实现正确的Token管理
+- [ID Token的使用场景与使用方法](references/ID%20Token的使用场景与使用方法.md) - 介绍ID Token的典型使用场景（如服务端身份验证）和完整的获取、解析、验证方法
+- [Access Token和Refresh Token长度限制要求](references/Access%20Token和Refresh%20Token长度限制要求.md) - 说明Access Token和Refresh Token的长度限制，指导开发者在存储时预留足够的缓冲空间
+- [Access Token和Refresh Token的有效时长是多久](references/Access%20Token和Refresh%20Token的有效时长是多久.md) - 介绍Access Token和Refresh Token的有效期时长和刷新机制，帮助开发者实现正确的Token管理
 - [使用华为账号一键登录功能时，是以华为账号的UnionID/OpenID还是以手机号作为用户的主要标识](references/使用华为账号一键登录功能时，是以华为账号的UnionID_OpenID还是以手机号作为用户的主要标识.md) - 分析不同用户标识（UnionID、OpenID、手机号）的优缺点，提供选择用户主要标识的建议
 - [不同开发者的应用之间如何实现用户数据互通](references/不同开发者的应用之间如何实现用户数据互通.md) - 说明不同开发者账号下的应用如何通过UnionID实现用户数据互通，包括配置要求和实现方法
-- [HarmonyOS APK应用和HarmonyOS应用在一键登录场景下的用户数据如何互通](references/HarmonyOS APK应用和HarmonyOS应用在一键登录场景下的用户数据如何互通.md) - 介绍HarmonyOS APK应用和HarmonyOS NEXT应用之间实现用户数据互通的配置和开发方法
+- [HarmonyOS APK应用和HarmonyOS应用在一键登录场景下的用户数据如何互通](references/HarmonyOS%20APK应用和HarmonyOS应用在一键登录场景下的用户数据如何互通.md) - 介绍HarmonyOS APK应用和HarmonyOS NEXT应用之间实现用户数据互通的配置和开发方法
 - [三方开发框架接入华为账号一键登录](references/三方开发框架接入华为账号一键登录.md) - 提供第三方开发框架（如React Native、Flutter等）接入华为账号一键登录的适配指导和最佳实践
-- [开发者使用Account Kit的登录能力的管理细则](references/开发者使用Account Kit的登录能力的管理细则.md) - 说明开发者使用Account Kit登录能力时需要遵守的管理规范和合规要求
+- [开发者使用Account Kit的登录能力的管理细则](references/开发者使用Account%20Kit的登录能力的管理细则.md) - 说明开发者使用Account Kit登录能力时需要遵守的管理规范和合规要求
 - [个人数据处理说明](references/个人数据处理说明.md) - 提供Account Kit涉及的个人数据处理合规说明，帮助开发者了解数据安全和隐私保护要求
 
 <!-- verikit:references-index -->

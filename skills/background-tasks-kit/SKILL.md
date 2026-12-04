@@ -35,7 +35,7 @@ Background Tasks Kit（后台任务服务）为HarmonyOS应用提供规范内受
 
 ### Kit简介
 
-- [Background Tasks Kit简介](references/Background Tasks Kit简介.md) - 介绍后台任务服务的功能概述、约束限制和任务类型选择指南
+- [Background Tasks Kit简介](references/Background%20Tasks%20Kit简介.md) - 介绍后台任务服务的功能概述、约束限制和任务类型选择指南
 
 ### 后台任务开发
 

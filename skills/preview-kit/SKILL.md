@@ -36,7 +36,7 @@ Preview Kit的文件预览功能支持华为Phone、Tablet和2in1设备，文件
 
 ### 概述
 
-- [Preview Kit简介](references/Preview Kit简介.md) - 文件预览、文件打开加速和缓存加速的场景介绍、支持的文件类型和约束限制
+- [Preview Kit简介](references/Preview%20Kit简介.md) - 文件预览、文件打开加速和缓存加速的场景介绍、支持的文件类型和约束限制
 
 ### 文件预览
 

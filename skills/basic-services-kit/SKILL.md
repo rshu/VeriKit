@@ -38,7 +38,7 @@ USB管理能力覆盖USB设备管理、四种传输模式（批量传输、控�
 
 ### 服务概述
 
-- [Basic Services Kit简介](references/Basic Services Kit简介.md) - 基础服务整体介绍，包含能力范围、使用场景与能力分类
+- [Basic Services Kit简介](references/Basic%20Services%20Kit简介.md) - 基础服务整体介绍，包含能力范围、使用场景与能力分类
 - [常见问题](references/常见问题.md) - Basic Services Kit常见问题解答
 
 ### 公共事件（进程间通信）
@@ -59,7 +59,7 @@ USB管理能力覆盖USB设备管理、四种传输模式（批量传输、控�
 
 - [申请访问剪贴板权限](references/申请访问剪贴板权限.md) - 剪贴板访问权限申请说明
 - [使用剪贴板进行复制粘贴](references/使用剪贴板进行复制粘贴.md) - 剪贴板复制粘贴基本功能（ArkTS）开发指导
-- [使用剪贴板进行复制粘贴 (C_C++)](references/使用剪贴板进行复制粘贴 (C_C++).md) - 剪贴板复制粘贴功能（C/C++）开发指导
+- [使用剪贴板进行复制粘贴 (C_C++)](references/使用剪贴板进行复制粘贴%20(C_C++).md) - 剪贴板复制粘贴功能（C/C++）开发指导
 - [使用剪贴板进行延迟复制粘贴](references/使用剪贴板进行延迟复制粘贴.md) - 剪贴板延迟复制粘贴功能开发指导
 
 ### 文件处理
