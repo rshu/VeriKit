@@ -103,6 +103,8 @@ test("Codex skips unrelated prompts, explicit skill invocations, and invalid eve
     { prompt: "Write a Python function that returns the current date." },
     { prompt: `$verikit-route ${task}` },
     { prompt: `$verikit:verikit-route ${task}` },
+    { prompt: `[$verikit:verikit-route](</plugin path/codex/skills/verikit-route/SKILL.md>) ${task}` },
+    { prompt: `[$verikit-route](/plugin/codex/skills/verikit-route/SKILL.md) ${task}` },
     { prompt: `/review ${task}` },
     { hook_event_name: "Stop" },
     { cwd: "entry/src/main" },

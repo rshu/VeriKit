@@ -1,8 +1,9 @@
+import { isAbsolute } from "node:path"
 import { hasRecommendation, kitSlug, routeContext, runRoute, taskText } from "../integrations/routing.js"
 
 const routeCommand = /^\/verikit-route(?=\s|$)/
 const manualRouteMetadata = "verikit.manualRoute"
-const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 20 or later is on PATH."
+const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 20 or later is on the server PATH or configured with VeriKit's nodePath option."
 const followUp = "Then call verikit_route with the original task and the chosen Kit slugs."
 
 function promptText(message) {
@@ -15,6 +16,8 @@ function promptText(message) {
 export default {
   id: "verikit",
   async setup(ctx) {
+    const configuredNode = ctx.options?.nodePath
+    const nodePath = typeof configuredNode === "string" && isAbsolute(configuredNode) ? configuredNode : undefined
     const recent = new Map()
     async function workspaceFor(sessionID) {
       if (sessionID && typeof ctx.session.get === "function") {
@@ -42,7 +45,7 @@ export default {
       const key = JSON.stringify([workspace, message.id, task, manual])
       let previous = recent.get(event.sessionID)
       if (previous?.key !== key) {
-        previous = { key, route: runRoute(task, workspace, { manual }) }
+        previous = { key, route: runRoute(task, workspace, { manual, nodePath }) }
         recent.delete(event.sessionID)
         recent.set(event.sessionID, previous)
         if (recent.size > 64) recent.delete(recent.keys().next().value)
@@ -80,7 +83,7 @@ export default {
           return { content: "Provide up to five valid VeriKit Kit slugs." }
         }
         const workspace = await workspaceFor(context.sessionID)
-        const route = await runRoute(taskText(task), workspace, { manual: true, kits, signal: context.signal })
+        const route = await runRoute(taskText(task), workspace, { manual: true, kits, signal: context.signal, nodePath })
         return { content: route ? routeContext(route, workspace, { followUp }) : toolFailure }
       },
     }))

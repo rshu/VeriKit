@@ -10,7 +10,7 @@ const preferencesUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-r
 const task = "Use HarmonyOS ArkData Preferences to persist a dark mode setting."
 const originalSystem = { type: "text", text: "OpenCode instructions" }
 
-async function fixture(t) {
+async function fixture(t, options) {
   const temp = await mkdtemp(join(tmpdir(), "verikit opencode "))
   t.after(() => rm(temp, { recursive: true, force: true }))
   const directory = join(temp, "docs-cache")
@@ -46,6 +46,7 @@ async function fixture(t) {
   const admissions = []
   assert.equal(plugin.id, "verikit")
   await plugin.setup({
+    options,
     location: { directory: directory12 },
     session: {
       async hook(name, callback) { hooks.set(name, callback) },
@@ -57,7 +58,7 @@ async function fixture(t) {
   })
 
   return {
-    tools, commands, admissions,
+    tools, commands, admissions, temp,
     async seedPreferences(description, checkedAt) {
       await cache.write({
         url: preferencesUrl, title: "User Preferences", checkedAt,
@@ -121,6 +122,25 @@ test("OpenCode adds transient routing for a HarmonyOS user turn and reuses it on
   const next = routeData(renewed[0].text)
   assert.notEqual(next.adaptive_kits.arkdata.skill_path, first.adaptive_kits.arkdata.skill_path)
   assert.match(await preferencesText(next), /Read the updated preferences reference\./)
+})
+
+test("OpenCode routes with a configured Node executable when the server PATH lacks Node", async t => {
+  const f = await fixture(t, { nodePath: process.execPath })
+  const originalPath = process.env.PATH
+  process.env.PATH = f.temp
+  t.after(() => {
+    if (originalPath === undefined) delete process.env.PATH
+    else process.env.PATH = originalPath
+  })
+
+  const [context] = await f.modelRequest([userMessage("desktop-message", task)])
+  assert.deepEqual(routeData(context.text).bundle, ["arkdata"])
+
+  const tool = f.tools.get("verikit_route")
+  const result = await tool.execute({ task, kits: ["arkdata"] }, { sessionID: "newer-session" })
+  const route = routeData(result.content)
+  assert.deepEqual(route.selected_kits, ["arkdata"])
+  assert.equal(route.workspace_sdk.api_version, "22")
 })
 
 test("OpenCode abstains for unrelated turns and other slash commands", async t => {
