@@ -1,0 +1,168 @@
+import assert from "node:assert/strict"
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import test from "node:test"
+import plugin from "../opencode/server.js"
+import { DocumentationCache } from "../src/documentation/cache.ts"
+
+const preferencesUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-references/api/js-apis-data-preferences.md"
+const task = "Use HarmonyOS ArkData Preferences to persist a dark mode setting."
+const originalSystem = { type: "text", text: "OpenCode instructions" }
+
+async function fixture(t) {
+  const temp = await mkdtemp(join(tmpdir(), "verikit opencode "))
+  t.after(() => rm(temp, { recursive: true, force: true }))
+  const directory = join(temp, "docs-cache")
+  const environment = {
+    VERIKIT_DOCS_CACHE_DIR: directory, VERIKIT_DOCS_MODE: "offline", VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "",
+  }
+  const previous = Object.fromEntries(Object.keys(environment).map(key => [key, process.env[key]]))
+  Object.assign(process.env, environment)
+  t.after(() => {
+    for (const [key, value] of Object.entries(previous)) {
+      if (value === undefined) delete process.env[key]
+      else process.env[key] = value
+    }
+  })
+
+  async function workspace(version) {
+    const root = join(temp, `API ${version}`)
+    const nested = join(root, "entry", "src", "main")
+    await mkdir(nested, { recursive: true })
+    await writeFile(join(root, "build-profile.json5"), JSON.stringify({
+      app: { products: [{ name: "default", compileSdkVersion: version, compatibleSdkVersion: 12, runtimeOS: "HarmonyOS" }] },
+    }))
+    await writeFile(join(root, "entry", "build-profile.json5"), "{ apiType: 'stageMode', targets: [] }")
+    return nested
+  }
+
+  const directory12 = await workspace(12)
+  const directory22 = await workspace(22)
+  const cache = new DocumentationCache(directory)
+  const hooks = new Map()
+  const tools = new Map()
+  const commands = new Map()
+  const admissions = []
+  assert.equal(plugin.id, "verikit")
+  await plugin.setup({
+    location: { directory: directory12 },
+    session: {
+      async hook(name, callback) { hooks.set(name, callback) },
+      async get({ sessionID }) { return sessionID === "newer-session" ? { location: { directory: directory22 } } : {} },
+      async prompt(prompt) { admissions.push(prompt) },
+    },
+    command: { async transform(callback) { callback({ add: definition => commands.set(definition.name, definition) }) } },
+    tool: { async transform(callback) { callback({ add: definition => tools.set(definition.name, definition) }) } },
+  })
+
+  return {
+    tools, commands, admissions,
+    async seedPreferences(description, checkedAt) {
+      await cache.write({
+        url: preferencesUrl, title: "User Preferences", checkedAt,
+        content: [
+          "# User Preferences", "The initial APIs of this module are supported since API version 9.", "",
+          "## getPreferences", description, "", "## StorageType^18+^", "Choose the storage format.",
+        ].join("\n"),
+      })
+    },
+    async modelRequest(messages, sessionID = "default-session") {
+      const context = hooks.get("context")
+      assert.equal(typeof context, "function")
+      const system = [{ ...originalSystem }]
+      await context({ sessionID, messages, system, tools: {}, options: {} })
+      assert.deepEqual(system[0], originalSystem)
+      return system.slice(1)
+    },
+  }
+}
+
+function userMessage(id, text) {
+  return { id, role: "user", content: [{ type: "text", text }] }
+}
+
+function routeData(content) {
+  const [open, data, close] = content.split("\n")
+  assert.equal(open, "<verikit-routing>")
+  assert.equal(close, "</verikit-routing>")
+  return JSON.parse(data)
+}
+
+async function preferencesText(route) {
+  const reference = route.adaptive_kits.arkdata.references.find(entry => entry.url === preferencesUrl)
+  assert.ok(reference, "the matched Kit includes the projected Preferences API")
+  return readFile(reference.local_path, "utf8")
+}
+
+test("OpenCode adds transient routing for a HarmonyOS user turn and reuses it on tool continuations", async t => {
+  const f = await fixture(t)
+  await f.seedPreferences("Read the original preferences reference.", Date.now() - 1_000)
+  const message = userMessage("first-message", task)
+  const initial = await f.modelRequest([message])
+  assert.equal(initial.length, 1)
+  assert.equal(initial[0].type, "text")
+  const first = routeData(initial[0].text)
+  assert.equal(first.routing.relevant, true)
+  assert.deepEqual(first.bundle, ["arkdata"])
+  assert.equal(first.workspace_sdk.api_version, "12")
+  assert.equal(first.adaptive_kits.arkdata.api_version, "12")
+  assert.match(await preferencesText(first), /Read the original preferences reference\./)
+  assert.doesNotMatch(await preferencesText(first), /StorageType/)
+  assert.match(await readFile(first.bundled_skills.arkdata, "utf8"), /name: arkdata/)
+  assert.equal(Object.hasOwn(first, "task"), false)
+  assert.ok(!initial[0].text.includes(task))
+  assert.deepEqual(message, userMessage("first-message", task))
+
+  await f.seedPreferences("Read the updated preferences reference.", Date.now())
+  const continuation = await f.modelRequest([message, { role: "tool", content: [{ type: "tool-result" }] }])
+  assert.deepEqual(continuation, initial)
+  const renewed = await f.modelRequest([message, userMessage("next-message", task)])
+  const next = routeData(renewed[0].text)
+  assert.notEqual(next.adaptive_kits.arkdata.skill_path, first.adaptive_kits.arkdata.skill_path)
+  assert.match(await preferencesText(next), /Read the updated preferences reference\./)
+})
+
+test("OpenCode abstains for unrelated turns and other slash commands", async t => {
+  const f = await fixture(t)
+  assert.deepEqual(await f.modelRequest([userMessage("unrelated", "Write a birthday card for my aunt.")]), [])
+  assert.deepEqual(await f.modelRequest([userMessage("other-command", `/review ${task}`)]), [])
+  assert.deepEqual(await f.modelRequest([{ role: "assistant", content: [{ type: "text", text: task }] }]), [])
+})
+
+test("OpenCode slash command and explicit tool use the session workspace and preserve scoped Kit access", async t => {
+  const f = await fixture(t)
+  const sessionID = "newer-session"
+  const command = f.commands.get("verikit-route")
+  assert.ok(command)
+  const attachment = "@user-supplied-notes.md"
+  const text = `${task} ${attachment}`
+  const mention = { start: text.indexOf(attachment), end: text.length, text: attachment }
+  const prompt = { text, files: [{ uri: "file:///user-supplied-notes.md", mention }] }
+  await command.execute({ sessionID, prompt, delivery: "queue" })
+  const admitted = { ...prompt, sessionID, delivery: "queue", metadata: { "verikit.manualRoute": true } }
+  assert.deepEqual(f.admissions, [admitted])
+  assert.equal(admitted.text.slice(mention.start, mention.end), attachment)
+  const commandMessage = { ...userMessage("command-message", admitted.text), metadata: admitted.metadata }
+  const commandRoute = await f.modelRequest([commandMessage], sessionID)
+  const commandData = routeData(commandRoute[0].text)
+  assert.equal(commandData.workspace_sdk.api_version, "22")
+  assert.deepEqual(commandData.documentation.bundled_fallback_kits, ["arkdata"])
+  assert.match(commandRoute[0].text, /manual VeriKit route/)
+  const literalCommand = await f.modelRequest([userMessage("literal-command", `/verikit-route ${text}`)], sessionID)
+  assert.deepEqual(literalCommand, commandRoute)
+
+  const tool = f.tools.get("verikit_route")
+  assert.ok(tool)
+  assert.deepEqual(tool.input.required, ["task"])
+  const toolContext = { sessionID, signal: new AbortController().signal }
+  const automatic = routeData((await tool.execute({ task }, toolContext)).content)
+  assert.deepEqual(automatic.bundle, ["arkdata"])
+
+  await f.seedPreferences("Use the supported references from the exact SDK.", Date.now())
+  const exact = routeData((await tool.execute({ task, kits: ["arkdata"] }, toolContext)).content)
+  assert.deepEqual(exact.selected_kits, ["arkdata"])
+  assert.equal(exact.workspace_sdk.api_version, "22")
+  assert.equal(exact.adaptive_kits.arkdata.api_version, "22")
+  assert.match(await preferencesText(exact), /StorageType\^18\+\^/)
+})

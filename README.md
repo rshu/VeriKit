@@ -1,12 +1,17 @@
-# VeriKit — HarmonyOS Kit selection for Claude Code
+# VeriKit — HarmonyOS Kit selection for Claude Code and OpenCode
+
+[![Verify VeriKit](https://github.com/rshu/VeriKit/actions/workflows/compatibility.yml/badge.svg)](https://github.com/rshu/VeriKit/actions/workflows/compatibility.yml)
+[![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Claude Code 2.1.295 and later](https://img.shields.io/badge/Claude_Code-2.1.295%2B-a4472f)](#install)
+[![OpenCode 2.x](https://img.shields.io/badge/OpenCode-2.x-24292f)](#opencode-2x)
 
 [中文](#中文) · [English](#english)
 
 ## 中文
 
-VeriKit 是 Claude Code 插件。它在编写 HarmonyOS 代码前，从 100 个 SDK Kit
+VeriKit 支持 Claude Code 和 OpenCode。在编写 HarmonyOS 代码前，它从 100 个 SDK Kit
 中选择适合任务的 Kit，并列出相关参考文档。它结合 BM25、Kit 触发规则和多 Kit
-组合配方。排序与配方发生冲突时，Claude 会请你选择，并按原任务为选中的
+组合配方。排序与配方发生冲突时，代理会请你选择，并按原任务为选中的
 Kit 查找文档。无关提示会直接通过。
 
 ### 安装
@@ -81,7 +86,8 @@ VeriKit 从项目级 `build-profile.json5` 选择当前模块适用的产品。�
 模型的情况下测试实际钩子。
 `npm run check:claude-resume` 通过本地模拟接口检查退出后恢复会话的流程。
 [GitHub Actions 工作流](.github/workflows/compatibility.yml) 会定期使用最新版
-Claude Code 执行这些检查。
+Claude Code 和 OpenCode 2.x 执行兼容性检查。OpenCode 安装方式见
+[OpenCode 2.x](#opencode-2x)。
 
 HarmonyOS SDK 参考文档来自公开开发者文档，以官方版本为准。部分存档图片
 使用有时效的外链。标记为 `validated` 的组合配方记录了历史样例及其 SDK
@@ -89,7 +95,7 @@ HarmonyOS SDK 参考文档来自公开开发者文档，以官方版本为准。
 
 ## English
 
-VeriKit is a Claude Code plugin that chooses HarmonyOS SDK Kits and reference
+VeriKit is a Claude Code and OpenCode plugin that chooses HarmonyOS SDK Kits and reference
 docs before the agent writes code. It ranks 100 Kits using BM25 and Kit-specific
 triggers, then checks for recipes for multi-Kit features. When the ranking and the
 recipe disagree, Claude asks which Kits to use and retrieves references for that
@@ -109,7 +115,32 @@ then `/plugin update verikit@verikit-local`, and restart Claude Code. To try thi
 checkout from the repository root, run `claude --plugin-dir .`.
 [Claude Code plugin docs](https://code.claude.com/docs/en/plugins)
 
-### Use
+### OpenCode 2.x
+
+With Node.js 20 or later available to the OpenCode server, clone this repository
+and add its absolute directory to the `plugins` array in your OpenCode
+`opencode.jsonc`. You can set it globally or in a HarmonyOS workspace.
+OpenCode 2 uses the `@opencode/cli` package.
+[OpenCode installation](https://opencode.ai/docs/) · [Plugin configuration](https://opencode.ai/docs/plugins/)
+
+```jsonc
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugins": ["/absolute/path/to/VeriKit"]
+}
+```
+
+Restart OpenCode after updating the checkout. Describe a HarmonyOS feature for
+automatic routing, or run `/verikit-route <task>`. The `verikit_route` tool
+also accepts explicit Kit slugs after you choose them. Routing context is added
+to the model request while preserving the original chat message.
+
+OpenCode uses the same workspace SDK detection, adaptive Kit cache, and
+background refresh as the bundled CLI. Set `VERIKIT_DOCS_MODE=offline` in the
+server environment to disable fetching. OpenCode applies its usual permissions
+when the agent opens a Kit file.
+
+### Use in Claude Code
 
 Describe a HarmonyOS feature in Claude Code or run the routing command explicitly:
 
@@ -164,7 +195,7 @@ node dist/verikit-cli.js route --task "Persist local settings with ArkData Prefe
 
 `official_references` reports the source URL, local Markdown path, freshness
 status, and last check time. `deep_references` continues to provide the bundled
-paths. Set `VERIKIT_DOCS_MODE=offline` before starting Claude Code for fully
+paths. Set `VERIKIT_DOCS_MODE=offline` before starting the host for fully
 offline routing. Set `VERIKIT_DOCS_CACHE_DIR` to choose where the cache is kept.
 The default is Claude Code’s plugin data directory or your local user cache.
 The cache is bounded to 128 resources and 48 MiB, including local Markdown.
@@ -178,7 +209,7 @@ when Claude starts in a nested module. It chooses the product applicable to
 that module and uses the compile SDK as the documentation ceiling. With no
 compile SDK in the profile, it records whether it used the target SDK or the
 minimum compatible SDK as a conservative fallback. If products disagree,
-choose one with `--product` or supply an explicit `--api-version`. Claude Code
+choose one with `--product` or supply an explicit `--api-version`. Both hosts
 can use `VERIKIT_SDK_PRODUCT` and `VERIKIT_API_VERSION` for the same overrides.
 [Huawei build-profile reference](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-hvigor-build-profile-app/)
 
@@ -194,7 +225,7 @@ Huawei maintains one evolving documentation set from API 15 onward. VeriKit
 uses published API introduction markers to filter newer sections and entries
 and update field lists that refer to those entries. It then builds a local Kit with
 clean references, a `SKILL.md`, and a reference manifest. The
-`adaptive_kits.<kit>.skill_path` is the entry point Claude reads. An unchanged
+`adaptive_kits.<kit>.skill_path` is the entry point the agent reads. An unchanged
 source reuses its snapshot. Changes create a new snapshot while older paths
 remain available during their retention window.
 [Huawei documentation maintenance policy](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/doc-updates/)
@@ -216,6 +247,7 @@ npm test
 npm run check:build
 npm run check:claude
 npm run check:claude-resume
+npm run check:opencode
 ```
 
 The build uses the [pinned SkillContract Core snapshot](vendor/skillcontract-core/)
@@ -223,9 +255,11 @@ and writes the checked-in Node bundle. `check:build` verifies that the bundle
 matches its source. With Claude Code installed, `check:claude` validates both
 manifests and exercises the live prompt hook without using a model.
 `check:claude-resume` checks a restart against a scripted loopback API.
+`check:opencode` runs the native OpenCode 2.x client against a local model stub
+and checks routing without provider credentials.
 The [compatibility workflow](.github/workflows/compatibility.yml) tests the bundle
-and hooks across operating systems and runs these checks against the latest
-Claude Code release every week.
+across operating systems and runs the native checks against the latest
+Claude Code and OpenCode 2.x releases every week.
 
 The bundled HarmonyOS reference text comes from public developer documentation.
 Consult the official docs for current API guidance. Some archived images use
