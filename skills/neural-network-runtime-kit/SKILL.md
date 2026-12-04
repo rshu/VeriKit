@@ -36,11 +36,11 @@ NNRt支持配置推理优先级、性能模式、FP16模式等常见硬件属性
 
 ### 概述
 
-- [Neural Network Runtime Kit简介](references/Neural Network Runtime Kit简介.md) - NNRt的架构设计、使用场景、能力范围、与MindSpore Lite Kit和CANN Kit的关系说明
+- [Neural Network Runtime Kit简介](references/Neural%20Network%20Runtime%20Kit简介.md) - NNRt的架构设计、使用场景、能力范围、与MindSpore Lite Kit和CANN Kit的关系说明
 
 ### 开发指导
 
-- [Neural Network Runtime对接AI推理框架开发指导](references/Neural Network Runtime对接AI推理框架开发指导.md) - AI推理框架对接NNRt的完整开发流程，包括模型构造、编译、执行、缓存等各阶段的接口说明和示例代码
+- [Neural Network Runtime对接AI推理框架开发指导](references/Neural%20Network%20Runtime对接AI推理框架开发指导.md) - AI推理框架对接NNRt的完整开发流程，包括模型构造、编译、执行、缓存等各阶段的接口说明和示例代码
 
 <!-- verikit:references-index -->
 

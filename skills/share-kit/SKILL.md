@@ -42,8 +42,8 @@ Share Kit支持系统分享和碰一碰分享两种跨端模式，手机与PC/2i
 
 ### 入门与概述
 
-- [Share Kit简介](references/Share Kit简介.md) - 分享服务简介，介绍核心能力、基本概念、运行机制与约束限制
-- [Share Kit术语](references/Share Kit术语.md) - 分享服务相关术语定义
+- [Share Kit简介](references/Share%20Kit简介.md) - 分享服务简介，介绍核心能力、基本概念、运行机制与约束限制
+- [Share Kit术语](references/Share%20Kit术语.md) - 分享服务相关术语定义
 - [概述](references/概述.md) - 分享服务整体概述
 - [概述-1](references/概述-1.md) - 分享服务发起方概述
 - [概述-2](references/概述-2.md) - 分享服务接收方概述
@@ -58,7 +58,7 @@ Share Kit支持系统分享和碰一碰分享两种跨端模式，手机与PC/2i
 - [分享图片](references/分享图片.md) - 分享图片内容的开发指导
 - [分享视频](references/分享视频.md) - 分享视频内容的开发指导
 - [分享链接](references/分享链接.md) - 分享链接内容的开发指导
-- [分享App Linking直达应用](references/分享App Linking直达应用.md) - 通过App Linking实现分享直达应用的开发指导
+- [分享App Linking直达应用](references/分享App%20Linking直达应用.md) - 通过App Linking实现分享直达应用的开发指导
 - [分享内容直达应用界面](references/分享内容直达应用界面.md) - 分享内容直达应用界面的开发指导
 - [获取分享结果](references/获取分享结果.md) - 获取分享操作结果的开发指导
 - [自定义配置操作区](references/自定义配置操作区.md) - 自定义配置分享面板操作区的开发指导
@@ -84,7 +84,7 @@ Share Kit支持系统分享和碰一碰分享两种跨端模式，手机与PC/2i
 ### 常见问题
 
 - [分享数据类型不支持](references/分享数据类型不支持.md) - 分享数据类型不支持的排查
-- [分享时提示"您选择的文件不支持分享"](references/分享时提示"您选择的文件不支持分享".md) - 分享时文件不支持分享的排查
+- [分享时提示"您选择的文件不支持分享"](references/分享时提示“您选择的文件不支持分享”.md) - 分享时文件不支持分享的排查
 - [拉起系统分享框失败](references/拉起系统分享框失败.md) - 拉起系统分享框失败的排查
 - [宿主应用发起分享需使用精细化的utd类型](references/宿主应用发起分享需使用精细化的utd类型.md) - 宿主应用发起分享需使用精细化utd类型的说明
 

@@ -34,7 +34,7 @@ IPC Kit 还提供了远端状态订阅机制，可以在远端 Stub 对象死亡
 
 ### 简介
 
-- [IPC Kit简介](references/IPC Kit简介.md) - IPC Kit的基本概念、实现原理和约束限制说明
+- [IPC Kit简介](references/IPC%20Kit简介.md) - IPC Kit的基本概念、实现原理和约束限制说明
 
 ### 开发指导
 

@@ -38,7 +38,7 @@ Image Kit 还提供丰富的图片编辑和处理能力，包括图像变换（�
 
 ### 简介
 
-- [Image Kit简介](references/Image Kit简介.md) - Image Kit图片处理服务的功能介绍、基础概念和使用方式说明
+- [Image Kit简介](references/Image%20Kit简介.md) - Image Kit图片处理服务的功能介绍、基础概念和使用方式说明
 
 ### 图片解码
 
@@ -88,8 +88,8 @@ Image Kit 还提供丰富的图片编辑和处理能力，包括图像变换（�
 
 - [如何获取图片的旋转角度信息](references/如何获取图片的旋转角度信息.md) - 获取图片旋转角度的方法
 - [如何处理HEIF图片](references/如何处理HEIF图片.md) - HEIF格式图片处理方法
-- [Image Kit异常处理](references/Image Kit异常处理.md) - Image Kit异常处理指南
-- [Image Kit常见崩溃报错问题](references/Image Kit常见崩溃报错问题.md) - Image Kit常见崩溃和报错问题汇总
+- [Image Kit异常处理](references/Image%20Kit异常处理.md) - Image Kit异常处理指南
+- [Image Kit常见崩溃报错问题](references/Image%20Kit常见崩溃报错问题.md) - Image Kit常见崩溃和报错问题汇总
 
 <!-- verikit:references-index -->
 

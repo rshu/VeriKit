@@ -44,7 +44,7 @@ FFRT 编程模型具有三大核心特性。Task-Based（以任务方式组织�
 
 ### API 参考
 
-- [Function Flow Runtime C API](references/Function%20Runtime%20C%20API.md) - 提供 FFRT 的 C 语言 API 详细参考文档
+- [Function Flow Runtime C API](references/Function%20Flow%20Runtime%20C%20API.md) - 提供 FFRT 的 C 语言 API 详细参考文档
 - [Function Flow Runtime并发队列(C)](references/Function%20Flow%20Runtime并发队列(C).md) - 提供 C 语言并发队列的开发样例和代码示例
 - [Function Flow Runtime并发队列(C++)](references/Function%20Flow%20Runtime并发队列(C++).md) - 提供 C++ 并发队列的开发样例和代码示例
 - [Function Flow Runtime串行队列(C)](references/Function%20Flow%20Runtime串行队列(C).md) - 提供 C 语言串行队列的开发样例和代码示例

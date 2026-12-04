@@ -40,7 +40,7 @@ Screen Time Guard Kit目前仅支持Phone、Tablet设备，仅支持中国境内
 
 ### 入门与概述
 
-- [Screen Time Guard Kit简介](references/Screen Time Guard Kit简介.md) - 健康使用设备服务简介，介绍能力概述、基本概念、约束与限制
+- [Screen Time Guard Kit简介](references/Screen%20Time%20Guard%20Kit简介.md) - 健康使用设备服务简介，介绍能力概述、基本概念、约束与限制
 - [概述](references/概述.md) - 健康使用设备服务整体概述
 - [概述-1](references/概述-1.md) - 用户授权管理概述
 - [概述-2](references/概述-2.md) - 应用选择页概述

@@ -35,7 +35,7 @@ Multimodal Awareness Kit（多模态融合感知服务）利用设备上的多�
 
 ### 简介
 
-- [Multimodal Awareness Kit简介](references/Multimodal Awareness Kit简介.md) - 介绍多模态融合感知的运作机制与约束限制
+- [Multimodal Awareness Kit简介](references/Multimodal%20Awareness%20Kit简介.md) - 介绍多模态融合感知的运作机制与约束限制
 
 ### 感知能力开发
 

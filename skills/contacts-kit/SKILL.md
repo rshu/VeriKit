@@ -33,7 +33,7 @@ Contacts Kit（联系人服务）帮助开发者轻松实现联系人的增删�
 
 ### 服务概述
 
-- [Contacts Kit简介](references/Contacts Kit简介.md) - Contacts Kit能力总览、权限要求与使用场景介绍
+- [Contacts Kit简介](references/Contacts%20Kit简介.md) - Contacts Kit能力总览、权限要求与使用场景介绍
 
 ### 联系人管理
 

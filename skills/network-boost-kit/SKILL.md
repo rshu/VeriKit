@@ -38,7 +38,7 @@ Network Boost Kit（网络加速服务）提供网络加速能力以及网络感
 
 ### 简介
 
-- [Network Boost Kit简介](references/Network Boost Kit简介.md) - Network Boost Kit的约束限制与支持的设备
+- [Network Boost Kit简介](references/Network%20Boost%20Kit简介.md) - Network Boost Kit的约束限制与支持的设备
 - [概述](references/概述.md) - 连接迁移（多网并发）功能的整体流程概述
 
 ### 开发准备
@@ -62,8 +62,8 @@ Network Boost Kit（网络加速服务）提供网络加速能力以及网络感
 - [多网配额查询(C/C++)](references/多网配额查询(C_C++).md) - 使用C/C++接口获取多网并发配额的方法
 - [多网发起和释放(C/C++)](references/多网发起和释放(C_C++).md) - 使用C/C++接口发起和释放多网请求的方法
 - [业务场景设置(C/C++)](references/业务场景设置(C_C++).md) - 使用C/C++接口设置业务场景的方法
-- [连接迁移通知 (C/C++)](references/连接迁移通知 (C_C++).md) - 使用C/C++接口订阅连接迁移通知的方法
-- [迁移模式设置 (C/C++)](references/迁移模式设置 (C_C++).md) - 使用C/C++接口设置连接迁移模式的方法
+- [连接迁移通知 (C/C++)](references/连接迁移通知%20(C_C++).md) - 使用C/C++接口订阅连接迁移通知的方法
+- [迁移模式设置 (C/C++)](references/迁移模式设置%20(C_C++).md) - 使用C/C++接口设置连接迁移模式的方法
 
 ### 网络质量感知 - ArkTS接口
 
@@ -74,10 +74,10 @@ Network Boost Kit（网络加速服务）提供网络加速能力以及网络感
 
 ### 网络质量感知 - C/C++接口
 
-- [网络质量评估 (C/C++)](references/网络质量评估 (C_C++).md) - 使用C/C++接口订阅QoS信息的方法
-- [网络场景识别 (C/C++)](references/网络场景识别 (C_C++).md) - 使用C/C++接口订阅网络场景信息的方法
-- [弱网感知判决 (C/C++)](references/弱网感知判决 (C_C++).md) - 使用C/C++接口的弱网感知判决方法
-- [应用传输体验反馈 (C/C++)](references/应用传输体验反馈 (C_C++).md) - 使用C/C++接口反馈应用传输体验的方法
+- [网络质量评估 (C/C++)](references/网络质量评估%20(C_C++).md) - 使用C/C++接口订阅QoS信息的方法
+- [网络场景识别 (C/C++)](references/网络场景识别%20(C_C++).md) - 使用C/C++接口订阅网络场景信息的方法
+- [弱网感知判决 (C/C++)](references/弱网感知判决%20(C_C++).md) - 使用C/C++接口的弱网感知判决方法
+- [应用传输体验反馈 (C/C++)](references/应用传输体验反馈%20(C_C++).md) - 使用C/C++接口反馈应用传输体验的方法
 
 <!-- verikit:references-index -->
 

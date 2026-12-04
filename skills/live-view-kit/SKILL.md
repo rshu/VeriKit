@@ -38,7 +38,7 @@ Live View Kit 支持本地实况窗构建和通过 Push Kit 远程更新两种�
 
 ### 简介
 
-- [Live View Kit简介](references/Live View Kit简介.md) - Live View Kit实况窗服务的功能介绍、场景说明和产品优势
+- [Live View Kit简介](references/Live%20View%20Kit简介.md) - Live View Kit实况窗服务的功能介绍、场景说明和产品优势
 
 ### 准备工作
 
@@ -51,7 +51,7 @@ Live View Kit 支持本地实况窗构建和通过 Push Kit 远程更新两种�
 ### 开发指导
 
 - [构建本地实况窗](references/构建本地实况窗.md) - 本地实况窗的构建开发指导
-- [通过Push Kit更新实况窗](references/通过Push Kit更新实况窗.md) - 使用Push Kit远程更新实况窗内容
+- [通过Push Kit更新实况窗](references/通过Push%20Kit更新实况窗.md) - 使用Push Kit远程更新实况窗内容
 - [开发实况窗须知](references/开发实况窗须知.md) - 实况窗开发的注意事项
 - [接入联调测试](references/接入联调测试.md) - 实况窗接入联调测试方法
 

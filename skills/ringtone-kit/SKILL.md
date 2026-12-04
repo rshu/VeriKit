@@ -33,7 +33,7 @@ Ringtone Kit仅支持在中国境内（香港特别行政区、澳门特别行�
 
 ### 简介
 
-- [Ringtone Kit简介](references/Ringtone Kit简介.md) - 铃声服务简介，介绍支持的铃声类型、双卡铃声、使用限制等基本信息
+- [Ringtone Kit简介](references/Ringtone%20Kit简介.md) - 铃声服务简介，介绍支持的铃声类型、双卡铃声、使用限制等基本信息
 
 ### 铃声设置
 

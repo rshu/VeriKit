@@ -36,13 +36,13 @@ App Linking Kit支持通过聚合链接按指定方式跳转至应用，可引�
 
 ### Kit简介与配置
 
-- [App Linking Kit简介](references/App Linking Kit简介.md) - 介绍App Linking Kit的整体能力范围、核心特性、适用场景和典型案例，帮助开发者了解应用链接服务的功能概览
+- [App Linking Kit简介](references/App%20Linking%20Kit简介.md) - 介绍App Linking Kit的整体能力范围、核心特性、适用场景和典型案例，帮助开发者了解应用链接服务的功能概览
 - [基本准备工作](references/基本准备工作.md) - 详细说明使用App Linking Kit前需要完成的准备工作，包括开发环境配置和基础依赖的集成步骤
-- [开通App Linking服务](references/开通App Linking服务.md) - 介绍在AppGallery Connect中开通App Linking服务的完整步骤和配置方法
+- [开通App Linking服务](references/开通App%20Linking服务.md) - 介绍在AppGallery Connect中开通App Linking服务的完整步骤和配置方法
 
 ### 链接跳转能力
 
-- [通过App Linking应用链接拉起指定应用](references/通过App Linking应用链接拉起指定应用.md) - 详细说明如何创建和使用App Linking链接拉起指定应用，包括链接的构造、验证和跳转实现
+- [通过App Linking应用链接拉起指定应用](references/通过App%20Linking应用链接拉起指定应用.md) - 详细说明如何创建和使用App Linking链接拉起指定应用，包括链接的构造、验证和跳转实现
 - [通过直达应用市场能力跳转至应用市场下载详情页](references/通过直达应用市场能力跳转至应用市场下载详情页.md) - 介绍当应用未安装时，如何通过直达能力引导用户跳转到应用市场下载详情页进行安装
 - [通过延迟链接跳转至应用详情页](references/通过延迟链接跳转至应用详情页.md) - 说明延迟链接的实现方法，在用户安装应用后自动获取原始链接参数并跳转到目标页面
 - [通过聚合链接按指定方式跳转至应用](references/通过聚合链接按指定方式跳转至应用.md) - 介绍聚合链接的创建和使用方法，支持一条链接适配不同平台、不同安装状态的跨平台跳转

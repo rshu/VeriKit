@@ -36,7 +36,7 @@ Pen Kit支持五种核心能力：手写套件（完整的手写界面组件，�
 
 ### 概述
 
-- [Pen Kit简介](references/Pen Kit简介.md) - Pen Kit五种能力的概述、使用场景和约束限制
+- [Pen Kit简介](references/Pen%20Kit简介.md) - Pen Kit五种能力的概述、使用场景和约束限制
 
 ### 功能接入
 
@@ -50,14 +50,14 @@ Pen Kit支持五种核心能力：手写套件（完整的手写界面组件，�
 
 ### 常见问题
 
-- [集成了Pen Kit手写套件，还需要集成报点预测吗？](references/集成了Pen Kit手写套件，还需要集成报点预测吗？.md) - 手写套件已内置报点预测功能说明
-- [集成了Pen Kit手写套件，还需要集成一笔成形吗？](references/集成了Pen Kit手写套件，还需要集成一笔成形吗？.md) - 手写套件已内置一笔成形功能说明
+- [集成了Pen Kit手写套件，还需要集成报点预测吗？](references/集成了Pen%20Kit手写套件，还需要集成报点预测吗？.md) - 手写套件已内置报点预测功能说明
+- [集成了Pen Kit手写套件，还需要集成一笔成形吗？](references/集成了Pen%20Kit手写套件，还需要集成一笔成形吗？.md) - 手写套件已内置一笔成形功能说明
 - [为什么一笔成形识别不出来？](references/为什么一笔成形识别不出来？.md) - 一笔成形触发条件和注意事项
-- [Pen Kit报点预测功能能够调整预测的程度吗？](references/Pen Kit报点预测功能能够调整预测的程度吗？.md) - 报点预测程度调整说明
-- [Pen Kit手写套件的工具栏是否可以单独提供？](references/Pen Kit手写套件的工具栏是否可以单独提供？.md) - 工具栏是否支持单独使用说明
-- [Pen Kit手写套件是否支持自定义颜色？](references/Pen Kit手写套件是否支持自定义颜色？.md) - 颜色自定义支持情况说明
-- [Pen Kit手写套件是否支持自定义笔宽？](references/Pen Kit手写套件是否支持自定义笔宽？.md) - 笔宽自定义支持情况说明
-- [Pen Kit手写套件是否支持自定义笔刷？](references/Pen Kit手写套件是否支持自定义笔刷？.md) - 笔刷自定义支持情况说明
+- [Pen Kit报点预测功能能够调整预测的程度吗？](references/Pen%20Kit报点预测功能能够调整预测的程度吗？.md) - 报点预测程度调整说明
+- [Pen Kit手写套件的工具栏是否可以单独提供？](references/Pen%20Kit手写套件的工具栏是否可以单独提供？.md) - 工具栏是否支持单独使用说明
+- [Pen Kit手写套件是否支持自定义颜色？](references/Pen%20Kit手写套件是否支持自定义颜色？.md) - 颜色自定义支持情况说明
+- [Pen Kit手写套件是否支持自定义笔宽？](references/Pen%20Kit手写套件是否支持自定义笔宽？.md) - 笔宽自定义支持情况说明
+- [Pen Kit手写套件是否支持自定义笔刷？](references/Pen%20Kit手写套件是否支持自定义笔刷？.md) - 笔刷自定义支持情况说明
 
 <!-- verikit:references-index -->
 

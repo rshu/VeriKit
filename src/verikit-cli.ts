@@ -1,0 +1,501 @@
+#!/usr/bin/env node
+/**
+ * `verikit` CLI for Claude Code hooks and local use.
+ *
+ * Commands:
+ *   verikit list-skills [--root <dir>]
+ *     Discover and parse SKILL.md files. Emit one JSON line per skill with
+ *     {name, description, hasContract, useWhenCount}.
+ *
+ *   verikit route --task <text> [--root <dir>] [--project] [--top <n>]
+ *                 [--compose] [--deep] [--refs <k>] [--kit <slug[,slug...]>]
+ *     Rank all skills against the task description. Emit a JSON object with
+ *     {task, top: [{name, combinedScore, triggerScore, bm25Score, disqualified}]}.
+ *     With --compose, also match curated composition recipes and a typed-
+ *     chaining bundle; adds {compositions, chains, bundle, bundle_source,
+ *     recommendation, provenance} and the authoritative routing block
+ *     {routing: {status, top, recipes, top_in_recipe, directive}}.
+ *     `routing.directive` is the authoritative no-silent-pick channel: on
+ *     status:"conflict" it instructs the agent to ask the human to choose
+ *     among recipe[recommended]/top-k/specify-own rather than auto-picking.
+ *     `recommendation` mirrors `routing.directive` verbatim for back-compat.
+ *     With --deep, rank references for the leading Kit and active bundle.
+ *     With --kit, rank references only for the specified Kits.
+ *     The UserPromptSubmit hook and /verikit:verikit-route command both
+ *     invoke route with all three on by default (--top 5 --compose --deep --refs 5).
+ *
+ *   verikit verify --skill <name> --output <text> [--root <dir>]
+ *     Run a skill's postconditions over a captured output. Emit
+ *     {skill, status, pass, results}. Exits 0 on pass, 1 on failure, or 2
+ *     when verification is inconclusive.
+ *
+ * The catalog root contains skills/ and defaults to the plugin directory.
+ */
+
+import { resolve, dirname, join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { readFile } from "node:fs/promises"
+import { existsSync } from "node:fs"
+import {
+  discoverSkillFiles,
+  parseSkillFile,
+  loadSidecarContracts,
+  SkillRanker,
+  verifySkill,
+  matchCompositions,
+  findLinearChains,
+  recipeStatus,
+  type ParsedSkill,
+  type TaskContext,
+  type ReferenceDoc,
+  type Composition,
+} from "@skillcontract/core"
+import { classifyConflict, band, topKits } from "./conflict.js"
+import { analyzeTask } from "./routing-policy.js"
+import { rankTaskReferences } from "./reference-ranking.js"
+
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = dirname(__filename)
+const PLUGIN_ROOT = resolve(__dirname, "..")
+
+interface CatalogPaths {
+  root: string
+  contracts: string
+  manifests: string
+  compositions: string
+}
+
+function resolveCatalog(rootArg?: string): CatalogPaths {
+  const root = resolve(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT)
+  // A catalog carries its own data. Operators can explicitly override paths.
+  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join(root, dir)))
+  const data = flat ? root : join(root, "dist")
+  return {
+    root,
+    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join(data, "contracts"),
+    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join(data, "manifests"),
+    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join(data, "compositions", "recipes.json"),
+  }
+}
+
+interface ReferenceManifest {
+  skill: string
+  references: ReferenceDoc[]
+}
+
+interface CompositionsFile {
+  provenance?: Record<string, unknown>
+  compositions: Composition[]
+}
+
+async function readCatalogJson<T>(path: string): Promise<T | undefined> {
+  try {
+    return JSON.parse(await readFile(path, "utf-8")) as T
+  } catch (err) {
+    if ((err as NodeJS.ErrnoException).code !== "ENOENT") {
+      process.stderr.write(`verikit: unable to load catalog file ${path}: ${(err as Error).message}\n`)
+    }
+  }
+}
+
+async function loadReferenceManifest(kit: string, catalog: CatalogPaths): Promise<ReferenceManifest | undefined> {
+  const manifest = await readCatalogJson<ReferenceManifest>(join(catalog.manifests, `${kit}.json`))
+  if (manifest?.skill === kit && Array.isArray(manifest.references)
+    && manifest.references.every((ref) =>
+      typeof ref?.path === "string" && typeof ref.title === "string" && typeof ref.snippet === "string")) {
+    return manifest
+  }
+}
+
+async function loadCompositions(catalog: CatalogPaths): Promise<CompositionsFile> {
+  const file = await readCatalogJson<CompositionsFile>(catalog.compositions)
+  return Array.isArray(file?.compositions) ? file : { compositions: [] }
+}
+
+// ---------------------------------------------------------------- args
+
+interface ParsedArgs {
+  command: string
+  flags: Map<string, string>
+  positional: string[]
+}
+
+const VALUE_FLAGS = new Set(["task", "root", "top", "top-k", "refs", "kit", "skill", "output"])
+
+function parseArgs(argv: string[]): ParsedArgs {
+  const args = argv.slice(2)
+  const command = args[0] ?? ""
+  const flags = new Map<string, string>()
+  const positional: string[] = []
+  for (let i = 1; i < args.length; i++) {
+    const a = args[i]
+    if (!a.startsWith("--")) {
+      positional.push(a)
+      continue
+    }
+    const equals = a.indexOf("=")
+    if (equals !== -1) {
+      flags.set(a.slice(2, equals), a.slice(equals + 1))
+      continue
+    }
+    const key = a.slice(2)
+    if (VALUE_FLAGS.has(key)) {
+      const next = args[i + 1]
+      if (next === undefined || next.startsWith("--")) fail(`--${key} requires a value`)
+      flags.set(key, next)
+      i++
+    } else {
+      flags.set(key, "true")
+    }
+  }
+  return { command, flags, positional }
+}
+
+function fail(msg: string, code = 1): never {
+  process.stderr.write(`verikit: ${msg}\n`)
+  process.exit(code)
+}
+
+function positiveInteger(flags: Map<string, string>, name: string, defaultValue: number, max = Number.MAX_SAFE_INTEGER): number {
+  const raw = flags.get(name)
+  if (raw === undefined) return defaultValue
+  const value = Number(raw)
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1 || value > max) {
+    const range = max === Number.MAX_SAFE_INTEGER ? "a positive integer" : `an integer from 1 to ${max}`
+    fail(`--${name} must be ${range}`)
+  }
+  return value
+}
+
+// ---------------------------------------------------------------- skill discovery
+
+async function loadSkills(catalog: CatalogPaths): Promise<ParsedSkill[]> {
+  const files = await discoverSkillFiles([catalog.root])
+  const skills: ParsedSkill[] = []
+  const seenNames = new Set<string>()
+  for (const file of files) {
+    try {
+      const skill = await parseSkillFile(file)
+      if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name) || seenNames.has(skill.name)) {
+        process.stderr.write(`verikit: invalid or duplicate skill name in ${file}\n`)
+        continue
+      }
+      skills.push(skill)
+      seenNames.add(skill.name)
+    } catch (err) {
+      process.stderr.write(`verikit: failed to parse ${file}: ${(err as Error).message}\n`)
+    }
+  }
+  if (skills.length === 0) fail(`no skills found under ${join(catalog.root, "skills")}`)
+  process.stderr.write(`verikit: discovered ${skills.length} skill(s) under ${catalog.root}\n`)
+
+  try {
+    const stats = await loadSidecarContracts(skills, catalog.contracts)
+    if (stats.scanned > 0) {
+      process.stderr.write(
+        `verikit: loaded ${stats.attached}/${stats.scanned} sidecar contract(s) from ${catalog.contracts}` +
+          (stats.orphaned.length > 0 ? ` (${stats.orphaned.length} orphaned)` : "") +
+          (stats.errors.length > 0 ? ` (${stats.errors.length} rejected: ${stats.errors[0]?.error})` : "") +
+          "\n",
+      )
+    }
+  } catch (err) {
+    process.stderr.write(`verikit: sidecar load failed for ${catalog.contracts}: ${(err as Error).message}\n`)
+  }
+  return skills
+}
+
+// ---------------------------------------------------------------- commands
+
+async function cmdListSkills(args: ParsedArgs) {
+  const skills = await loadSkills(resolveCatalog(args.flags.get("root")))
+  for (const s of skills) {
+    const out = {
+      name: s.name,
+      description: s.description.slice(0, 200),
+      hasContract: !!s.contract,
+      useWhenCount: s.contract?.use_when.length ?? 0,
+    }
+    process.stdout.write(JSON.stringify(out) + "\n")
+  }
+}
+
+async function addReferences(
+  out: Record<string, unknown>,
+  catalog: CatalogPaths,
+  task: string,
+  kits: string[],
+  limit: number,
+) {
+  const references: Record<string, ReturnType<typeof rankTaskReferences>> = Object.create(null)
+  const missing: string[] = []
+  const unmatched: string[] = []
+  for (const kit of new Set(kits)) {
+    const manifest = await loadReferenceManifest(kit, catalog)
+    if (!manifest) {
+      missing.push(kit)
+      continue
+    }
+    const ranked = rankTaskReferences(task, manifest.references, limit)
+    references[kit] = ranked
+    if (!ranked.length) unmatched.push(kit)
+  }
+  out.deep_references = references
+  if (missing.length) out.deep_references_no_manifest = missing
+  if (unmatched.length) out.deep_references_unmatched = unmatched
+}
+
+async function cmdRoute(args: ParsedArgs) {
+  const task = args.flags.get("task") ?? ""
+  if (!task.trim()) fail("--task is required")
+  const top = positiveInteger(args.flags, "top", 5)
+  const refsK = positiveInteger(args.flags, "refs", 5)
+  const topK = positiveInteger(args.flags, "top-k", 3, 5)
+  const deep = args.flags.has("deep")
+  const compose = args.flags.has("compose")
+  const selection = args.flags.get("kit")
+  if (selection !== undefined && !deep) fail("--kit requires --deep")
+
+  const catalog = resolveCatalog(args.flags.get("root"))
+  const skills = await loadSkills(catalog)
+  const skillNames = new Set(skills.map((skill) => skill.name))
+  const out: Record<string, unknown> = { task, skill_count: skills.length }
+  const intent = analyzeTask(task, skillNames)
+
+  if (selection !== undefined) {
+    const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))]
+    for (const kit of kits) if (!skillNames.has(kit)) fail(`unknown Kit: ${kit || "(empty)"}`)
+    out.selected_kits = kits
+    await addReferences(out, catalog, intent.positiveTask, kits, refsK)
+    process.stdout.write(JSON.stringify(out) + "\n")
+    return
+  }
+
+  const ranker = new SkillRanker(skills)
+  const ctx: TaskContext = { instruction: intent.searchTask, files: [] }
+  const project = args.flags.get("project") === "true" && !intent.otherPlatform
+  const trustedContext = intent.explicitPlatform || project
+  const directKits = new Set(trustedContext ? intent.directKits : [])
+  const rankedAll = ranker.rank(ctx).map((kit) => {
+    const directMatch = directKits.has(kit.name) && !kit.disqualified && !intent.excludedKits.has(kit.name)
+    return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit
+  }).sort((a, b) => b.combinedScore - a.combinedScore)
+  const disallowedKits = new Set(intent.excludedKits)
+  for (const kit of rankedAll) if (kit.disqualified) disallowedKits.add(kit.name)
+  const eligible = rankedAll.filter((kit) => !disallowedKits.has(kit.name))
+  const requiredKits = eligible.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name)
+  const requiredKitSet = new Set(requiredKits)
+  const excluded = rankedAll.filter((kit) => disallowedKits.has(kit.name))
+  out.top = [...eligible, ...excluded].slice(0, top).map((kit) => ({
+    name: kit.name,
+    combinedScore: disallowedKits.has(kit.name) ? 0 : Number(kit.combinedScore.toFixed(4)),
+    triggerScore: Number(kit.triggerScore.toFixed(4)),
+    bm25Score: Number(kit.bm25Score.toFixed(4)),
+    disqualified: disallowedKits.has(kit.name),
+    positiveHits: kit.trigger.positiveHits,
+    totalPositive: kit.trigger.totalPositive,
+    negativeHits: kit.trigger.negativeHits,
+    matchedClauses: kit.trigger.matchedClauses,
+  }))
+
+  const leadingKit = eligible[0]
+  const kitEvidence = !!leadingKit && (
+    requiredKitSet.has(leadingKit.name) || intent.matchesAny(leadingKit.skill.contract?.use_when ?? [], !trustedContext)
+  )
+  // BM25 scores are relative to each query and cannot establish relevance.
+  // Require platform context or several terms from a single catalog clause.
+  const files: CompositionsFile = compose ? await loadCompositions(catalog) : { compositions: [] }
+  const recipes = files.compositions.filter((recipe) =>
+    recipe && recipeStatus(recipe) !== "deprecated"
+    && Array.isArray(recipe?.skills) && recipe.skills.length > 0
+    && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string")
+    && typeof recipe.name === "string" && typeof recipe.id === "string"
+    && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit))
+    && requiredKits.every((kit) => recipe.skills.includes(kit))
+    && intent.allowsRecipe(recipe)
+    && intent.matchesAny([recipe.name, ...recipe.when], !trustedContext),
+  )
+  const relevant = (intent.explicitPlatform && intent.hasEvidence) || (
+    !intent.otherPlatform && (kitEvidence || recipes.length > 0)
+  )
+
+  if (compose) {
+    if (files.provenance) out.provenance = files.provenance
+    const recipeMatches = relevant
+      ? matchCompositions(intent.searchTask, recipes, { minScore: 0.5, maxResults: 3 })
+      : []
+    out.compositions = recipeMatches.map(({ composition, score }) => ({
+      id: composition.id,
+      name: composition.name,
+      skills: composition.skills,
+      notes: composition.notes,
+      lifecycle: recipeStatus(composition),
+      score,
+    }))
+    const chains = relevant ? findLinearChains(eligible, { minScore: 0.3, maxChains: 5 }) : []
+    out.chains = chains.map((chain) => ({
+      skills: chain.skills.map((kit) => kit.name),
+      score: Number(chain.totalScore.toFixed(4)),
+      reason: chain.reason,
+    }))
+
+    const supportedKit = relevant && leadingKit
+      && ((intent.explicitPlatform && leadingKit.trigger.positiveHits > 0) || kitEvidence || recipeMatches.length > 0)
+    const cls = classifyConflict(supportedKit ? eligible : [], recipeMatches, 0.4)
+    const maturity = recipeMatches[0] ? recipeStatus(recipeMatches[0].composition) : null
+    const kitOpts = relevant ? topKits(eligible, 0.6, topK) : []
+    const routing = {
+      status: cls.status,
+      relevant,
+      top: cls.top ? {
+        ...cls.top,
+        combinedScore: Number(cls.top.combinedScore.toFixed(4)),
+        band: band(cls.top.combinedScore),
+      } : null,
+      top_k: kitOpts.map((kit) => ({
+        ...kit,
+        combinedScore: Number(kit.combinedScore.toFixed(4)),
+        band: band(kit.combinedScore),
+      })),
+      recipes: cls.recipe ? [{
+        ...cls.recipe,
+        score: Number(cls.recipe.score.toFixed(4)),
+        band: band(cls.recipe.score),
+        maturity,
+      }] : [],
+      top_in_recipe: cls.top_in_recipe,
+      directive: "",
+    }
+
+    let bundle: string[] = []
+    let bundleSource = "none"
+    if (cls.status === "conflict" && cls.recipe) {
+      const alternative = kitOpts.map((kit) => `${kit.name} (${kit.combinedScore.toFixed(2)})`).join(", ")
+      routing.directive =
+        "The recipe and top-ranked Kit disagree. Ask the user to choose:\n" +
+        `1. Recipe "${cls.recipe.id}" [${cls.recipe.skills.join(", ")}] (${maturity}).\n` +
+        (alternative ? `2. One of these high-confidence single Kits: ${alternative}.\n` : "") +
+        "3. Their own Kit list."
+      bundleSource = "ask-human"
+    } else if (cls.status === "agree" && cls.recipe) {
+      routing.directive = `Use the "${cls.recipe.id}" recipe [${cls.recipe.skills.join(", ")}] (${maturity}).`
+      bundle = cls.recipe.skills
+      bundleSource = "recipe"
+    } else if (cls.status === "single_kit" && cls.top) {
+      routing.directive = `Use ${cls.top.name} and consult the relevant references.`
+      bundle = [cls.top.name]
+      bundleSource = "top-kit"
+    } else {
+      routing.directive = "No supported Kit recommendation. Consult harmonyos-sdk-skill for available Kits if the task targets HarmonyOS."
+    }
+    out.bundle = bundle
+    out.bundle_source = bundleSource
+    out.routing = routing
+    out.recommendation = routing.directive
+  }
+
+  if (deep) {
+    const targets = relevant && leadingKit ? [leadingKit.name] : []
+    if (Array.isArray(out.bundle)) targets.push(...out.bundle as string[])
+    await addReferences(out, catalog, intent.positiveTask, targets, refsK)
+  }
+
+  process.stdout.write(JSON.stringify(out) + "\n")
+}
+
+async function cmdVerify(args: ParsedArgs) {
+  const skillName = args.flags.get("skill")
+  if (!skillName) fail("--skill is required")
+
+  // --output text from flag, OR @-prefix means read from file, OR if "-" read stdin
+  let output = args.flags.get("output") ?? ""
+  if (output === "-") {
+    output = await readStdin()
+  } else if (output.startsWith("@")) {
+    output = await readFile(output.slice(1), "utf-8")
+  }
+  if (!output) fail("--output is required (use '-' for stdin or @path for a file)")
+
+  const skills = await loadSkills(resolveCatalog(args.flags.get("root")))
+  const skill = skills.find((s) => s.name === skillName)
+  if (!skill) fail(`unknown skill: ${skillName}`)
+
+  const result = await verifySkill(
+    skill.name,
+    skill.contract?.postconditions ?? [],
+    {
+      text: output,
+      safetyTier: skill.contract?.safety_tier,
+    },
+    { mode: "gated" },
+  )
+  let status: "pass" | "fail" | "inconclusive" = "inconclusive"
+  if (result.results.some(check => check.status === "fail")) {
+    status = "fail"
+  } else if (result.results.length > 0 && result.results.every(check => check.status === "pass")) {
+    status = "pass"
+  }
+  const pass = status === "pass"
+  const note = result.results.length === 0 ? "no postconditions declared" : undefined
+  process.stdout.write(JSON.stringify({ skill: skill.name, ...result, status, pass, satisfied: pass, note }) + "\n")
+  process.exitCode = { pass: 0, fail: 1, inconclusive: 2 }[status]
+}
+
+function readStdin(): Promise<string> {
+  return new Promise((resolveP, rejectP) => {
+    let buf = ""
+    process.stdin.setEncoding("utf-8")
+    process.stdin.on("data", (chunk) => (buf += chunk))
+    process.stdin.on("end", () => resolveP(buf))
+    process.stdin.on("error", rejectP)
+  })
+}
+
+// ---------------------------------------------------------------- entry
+
+function printHelp() {
+  process.stdout.write(`verikit — VeriKit CLI for Claude Code
+
+Commands:
+  verikit list-skills [--root <dir>]
+  verikit route --task <text> [--root <dir>] [--project] [--top <n>]
+                [--compose] [--deep] [--refs <k>] [--kit <slug[,slug...]>]
+  verikit verify --skill <name> --output <text>|@file|- [--root <dir>]
+
+The hook and slash command rank up to five Kits and five references per Kit.
+Use --deep --kit to rank references for an explicit Kit selection.
+Use --project when the task comes from a HarmonyOS workspace.
+Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
+
+Environment:
+  VERIKIT_SKILL_ROOT     Override the catalog root (must contain skills/).
+  VERIKIT_CONTRACTS_DIR  Override sidecar-contracts directory.
+  VERIKIT_MANIFESTS_DIR  Override reference-manifests directory.
+  VERIKIT_COMPOSITIONS_FILE  Override the composition recipes file.
+`)
+}
+
+async function main() {
+  const args = parseArgs(process.argv)
+  switch (args.command) {
+    case "list-skills":
+      return cmdListSkills(args)
+    case "route":
+      return cmdRoute(args)
+    case "verify":
+      return cmdVerify(args)
+    case "":
+    case "help":
+    case "--help":
+    case "-h":
+      printHelp()
+      return
+    default:
+      fail(`unknown command: ${args.command}`)
+  }
+}
+
+main().catch((err) => {
+  process.stderr.write(`verikit: ${(err as Error).message}\n`)
+  process.exit(1)
+})

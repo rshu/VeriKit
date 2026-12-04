@@ -36,7 +36,7 @@ Kit支持多种访问控制机制：基于属主的访问控制（默认开启�
 
 ### Kit简介与场景
 
-- [Asset Store Kit简介](references/Asset Store Kit简介.md) - 介绍关键资产存储服务的基本概念、访问控制类型和约束限制
+- [Asset Store Kit简介](references/Asset%20Store%20Kit简介.md) - 介绍关键资产存储服务的基本概念、访问控制类型和约束限制
 - [保护密码类数据](references/保护密码类数据.md) - 说明密码类数据保护场景，如记住密码和自动填充登录
 - [保护需要用户认证的密码类数据](references/保护需要用户认证的密码类数据.md) - 说明需要用户身份认证后才能访问的关键资产保护场景
 

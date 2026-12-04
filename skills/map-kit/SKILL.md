@@ -40,7 +40,7 @@ Map Kit提供多种搜索与路径规划能力：POI关键字搜索、周边搜�
 
 ### 概述与准备
 
-- [Map Kit简介](references/Map Kit简介.md) - Map Kit地图服务的功能介绍、场景说明和支持能力列表
+- [Map Kit简介](references/Map%20Kit简介.md) - Map Kit地图服务的功能介绍、场景说明和支持能力列表
 - [开发准备](references/开发准备.md) - Map Kit开发环境配置和地图服务开通方法
 - [支持的语言](references/支持的语言.md) - Map Kit支持的语言列表
 - [支持的国家/地区](references/支持的国家_地区.md) - Map Kit支持的国家和地区列表

@@ -40,8 +40,8 @@ NFC模块提供标签读写、HCE（基于主机的卡模拟）和安全单元�
 
 ### 服务概述
 
-- [Connectivity Kit简介](references/Connectivity Kit简介.md) - 短距通信服务总览，包含蓝牙、WLAN、NFC各模块能力介绍
-- [Connectivity Kit术语](references/Connectivity Kit术语.md) - 蓝牙、WLAN、NFC相关术语解释
+- [Connectivity Kit简介](references/Connectivity%20Kit简介.md) - 短距通信服务总览，包含蓝牙、WLAN、NFC各模块能力介绍
+- [Connectivity Kit术语](references/Connectivity%20Kit术语.md) - 蓝牙、WLAN、NFC相关术语解释
 
 ### 蓝牙开发
 

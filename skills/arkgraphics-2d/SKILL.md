@@ -37,7 +37,7 @@ ArkGraphics 2D还提供了丰富的Native图形能力，包括NativeWindow（窗
 
 ### Kit简介与术语
 
-- [ArkGraphics 2D简介](references/ArkGraphics 2D简介.md) - 介绍ArkGraphics 2D的能力范围、使用场景和亮点特征
+- [ArkGraphics 2D简介](references/ArkGraphics%202D简介.md) - 介绍ArkGraphics 2D的能力范围、使用场景和亮点特征
 - [图形开发术语](references/图形开发术语.md) - 解释图形开发中涉及的专业术语
 
 ### 图形绘制与显示概述
@@ -101,17 +101,17 @@ ArkGraphics 2D还提供了丰富的Native图形能力，包括NativeWindow（窗
 
 ### Native图形能力
 
-- [NativeWindow开发指导 (C_C++)](references/NativeWindow开发指导 (C_C++).md) - 介绍NativeWindow的C/C++开发指导
-- [NativeBuffer开发指导 (C_C++)](references/NativeBuffer开发指导 (C_C++).md) - 介绍NativeBuffer的C/C++开发指导
-- [NativeImage开发指导 (C_C++)](references/NativeImage开发指导 (C_C++).md) - 介绍NativeImage的C/C++开发指导
-- [NativeVSync开发指导 (C_C++)](references/NativeVSync开发指导 (C_C++).md) - 介绍NativeVSync的C/C++开发指导
-- [NativeDisplaySoloist开发指导 (C_C++)](references/NativeDisplaySoloist开发指导 (C_C++).md) - 介绍NativeDisplaySoloist的C/C++开发指导
-- [GPU_CPU内存访问同步操作开发指南 (C_C++)](references/GPU_CPU内存访问同步操作开发指南 (C_C++).md) - 说明如何使用C/C++进行GPU与CPU之间的内存访问同步操作
+- [NativeWindow开发指导 (C_C++)](references/NativeWindow开发指导%20(C_C++).md) - 介绍NativeWindow的C/C++开发指导
+- [NativeBuffer开发指导 (C_C++)](references/NativeBuffer开发指导%20(C_C++).md) - 介绍NativeBuffer的C/C++开发指导
+- [NativeImage开发指导 (C_C++)](references/NativeImage开发指导%20(C_C++).md) - 介绍NativeImage的C/C++开发指导
+- [NativeVSync开发指导 (C_C++)](references/NativeVSync开发指导%20(C_C++).md) - 介绍NativeVSync的C/C++开发指导
+- [NativeDisplaySoloist开发指导 (C_C++)](references/NativeDisplaySoloist开发指导%20(C_C++).md) - 介绍NativeDisplaySoloist的C/C++开发指导
+- [GPU_CPU内存访问同步操作开发指南 (C_C++)](references/GPU_CPU内存访问同步操作开发指南%20(C_C++).md) - 说明如何使用C/C++进行GPU与CPU之间的内存访问同步操作
 
 ### 调试与问题排查
 
 - [过度绘制调试使用指导](references/过度绘制调试使用指导.md) - 介绍过度绘制调试工具的使用方法
-- [图形缓冲区常见稳定性问题 (C_C++)](references/图形缓冲区常见稳定性问题 (C_C++).md) - 汇总图形缓冲区开发中常见的稳定性问题及解决方案
+- [图形缓冲区常见稳定性问题 (C_C++)](references/图形缓冲区常见稳定性问题%20(C_C++).md) - 汇总图形缓冲区开发中常见的稳定性问题及解决方案
 
 <!-- verikit:references-index -->
 

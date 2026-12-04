@@ -34,7 +34,7 @@ Service Collaboration Kit（协同服务）提供了同账号下多端设备协�
 
 ### 入门与概述
 
-- [Service Collaboration Kit简介](references/Service Collaboration Kit简介.md) - 协同服务简介，介绍跨设备互通场景、基本概念、约束与限制
+- [Service Collaboration Kit简介](references/Service%20Collaboration%20Kit简介.md) - 协同服务简介，介绍跨设备互通场景、基本概念、约束与限制
 - [跨设备互通特性简介](references/跨设备互通特性简介.md) - 跨设备互通特性的功能介绍
 
 ### ArkTS开发

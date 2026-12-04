@@ -38,7 +38,7 @@ Core File Kit还提供应用数据备份恢复能力（基于BackupExtensionAbil
 
 ### 服务概述
 
-- [Core File Kit简介](references/Core File Kit简介.md) - 文件基础服务能力范围、文件分类模型与使用场景总览
+- [Core File Kit简介](references/Core%20File%20Kit简介.md) - 文件基础服务能力范围、文件分类模型与使用场景总览
 
 ### 应用文件
 

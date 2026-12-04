@@ -36,9 +36,9 @@ NearLink Kit适用于Phone、PC/2in1、TV、Tablet和Wearable设备。使用前�
 
 ### 简介
 
-- [NearLink Kit简介](references/NearLink Kit简介.md) - NearLink Kit的场景介绍与约束限制
-- [NearLink Kit术语](references/NearLink Kit术语.md) - SSAP、Data Transfer等核心术语的解释
-- [NearLink Kit常见问题](references/NearLink Kit常见问题.md) - 数据传输失败和UUID格式等常见问题的解答
+- [NearLink Kit简介](references/NearLink%20Kit简介.md) - NearLink Kit的场景介绍与约束限制
+- [NearLink Kit术语](references/NearLink%20Kit术语.md) - SSAP、Data Transfer等核心术语的解释
+- [NearLink Kit常见问题](references/NearLink%20Kit常见问题.md) - 数据传输失败和UUID格式等常见问题的解答
 
 ### 开发准备
 

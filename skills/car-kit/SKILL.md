@@ -36,7 +36,7 @@ Car Kit支持监听和主动获取HiCar连接状态，应用可根据连接状�
 
 ### 服务概述与准备
 
-- [Car Kit简介](references/Car Kit简介.md) - 车服务能力总览、场景介绍与实现原理说明
+- [Car Kit简介](references/Car%20Kit简介.md) - 车服务能力总览、场景介绍与实现原理说明
 - [开发准备](references/开发准备.md) - 编译模式配置、权限配置与能力配置
 
 ### HiCar互联

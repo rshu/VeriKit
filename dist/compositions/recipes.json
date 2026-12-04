@@ -2,10 +2,10 @@
   "format": "skill-compositions/v1",
   "description": "Hand-vetted multi-Kit composition recipes for common HarmonyOS app features. A feature-shaped task typically needs several Kits in a defined order; the typed-chaining algorithm can't infer these because the catalog's I/O fields aren't clean type names. The 'when' phrasings are bilingual so the router matches both Chinese and English prompts. 'skills' is ordered: the first is the headline Kit, the rest are supporting.",
   "provenance": {
-    "authored_by": "Claude (LLM-authored from training knowledge + the in-session HarmonyOS work). Several recipes are now lifecycle.status=validated — their Kit bundle is corroborated by a building HarmonyOS sample app under DemoApp/HarmonyOS_NEXT/ that uses exactly those APIs (see each recipe's lifecycle.validated.exemplar); the rest are still draft (LLM-authored, unverified).",
+    "authored_by": "Claude (LLM-authored from training knowledge and in-session HarmonyOS work). A validated recipe records the HarmonyOS sample app used at the time in lifecycle.validated.exemplar. Those DemoApp/HarmonyOS_NEXT/ paths refer to sample projects outside this plugin export. Draft recipes have no recorded validation.",
     "default_status": "draft",
-    "catalog_sdk": "HarmonyOS SDK as shipped in skill.zip (API ~12+); reference docs in each Kit's references/ are the source of truth for current API names. The DemoApp exemplars' build-profiles declare HarmonyOS 4.0.0(10) — older than the catalog, but the corroborated APIs (AVPlayer, notificationManager, formProvider, distributedKVStore, ...) are stable through HarmonyOS NEXT.",
-    "policy": "Recipes are advisory. The `skills` bundle is curated cross-Kit judgment and is usually right; the API names in `notes` can go stale — always cross-check the headline Kit's current reference docs (run `route --deep` on it) before relying on a recipe's prose. A `validated` recipe has a known good exemplar; bump it to draft if a catalog refresh breaks it (`npm run lint-recipes` catches a removed/renamed Kit). See compositions/RECIPES.md."
+    "catalog_sdk": "The catalog was exported from skill.zip (approximately API 12 and later). The recorded DemoApp exemplars used HarmonyOS 4.0.0(10). Check current HarmonyOS developer documentation for API names and requirements in your target SDK.",
+    "policy": "Recipes are advisory. Check the relevant Kit references and current SDK requirements before using the notes. A validated recipe records a sample and SDK at the time of validation. If a catalog refresh invalidates the sample or its Kit selection, move the recipe to draft until it is validated again."
   },
   "compositions": [
     {
@@ -266,6 +266,7 @@
       "name": "地图与定位 / Map and location",
       "when": [
         "在界面上显示一张地图并标出当前位置 / Show a map in the UI and mark the current location",
+        "获取定位权限后在地图上显示用户当前位置 / Display the user's current location on a map after obtaining location permission",
         "获取用户的经纬度并做地理编码/逆地理编码 / Get the user's lat/long and do geocoding / reverse geocoding",
         "在地图上添加标记、画路线或做路径规划 / Add markers, draw routes, or do route planning on a map",
         "实现附近搜索、POI 检索或定位打卡 / Implement nearby search, POI lookup, or a location check-in",
@@ -408,6 +409,7 @@
       "name": "音视频播放 / Audio & video playback",
       "when": [
         "在应用里播放一段视频或音频，带播放/暂停/进度条 / Play a video or audio clip in-app with play/pause/seek controls",
+        "播放本地 MP4 文件，允许暂停并跳转到指定位置 / Play a local MP4 file with pause and seek controls",
         "用 AVPlayer 播放本地文件或网络流 / Use AVPlayer to play a local file or a network stream",
         "做一个简单的视频播放器界面 / Build a simple video-player screen",
         "实现播放进度、倍速、音量和全屏控制 / Implement playback progress, speed, volume, and full-screen controls"

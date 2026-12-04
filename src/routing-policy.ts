@@ -1,0 +1,120 @@
+import { tokenize, type Composition } from "@skillcontract/core"
+
+const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i
+const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i
+const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)[^.!?;,:\n。！？；，：])*)/giu
+const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
+
+// These cues distinguish capabilities whose general vocabulary overlaps
+// other Kits, such as display controls versus media controls.
+const DIRECT_CAPABILITIES = [
+  {
+    kits: ["arkui"],
+    cues: [/\b(?:screen|layout|page|arkui)\b|界面|布局|页面/i, /\b(?:titles?|headings?|labels?)\b|标题/i, /\bbuttons?\b|按钮/i],
+  },
+  {
+    kits: ["map-kit", "location-kit"],
+    cues: [/\b(?:on|in)\s+(?:(?:a|the)\s+)?map\b|在地图上|地图中/i, /\b(?:current|user(?:'s)?|device)\s+(?:geographical\s+)?location\b|当前位置|用户位置|设备位置/i],
+  },
+  {
+    kits: ["media-kit"],
+    cues: [/\b(?:mp4|avplayer)\b|本地视频/i, /\b(?:play(?:ing|back)?|seek(?:ing)?|pause)\b|播放|暂停/i],
+  },
+  {
+    kits: ["connectivity-kit"],
+    cues: [/\b(?:bluetooth\s+low\s+energy|ble|蓝牙)\b|蓝牙/i, /\bgatt\b|特征值/i],
+  },
+  {
+    kits: ["notification-kit"],
+    cues: [/\blocal\s+(?:reminders?|notifications?)\b|本地通知|本地提醒/i],
+  },
+]
+
+const CAPABILITIES = [
+  {
+    terms: /\b(?:networks?|networking|http|websockets?|internet)\b|网络|联网/i,
+    kits: ["network-kit", "network-boost-kit", "remote-communication-kit"],
+    recipe: /\b(?:network|http|websocket)\b|网络请求/i,
+  },
+  {
+    terms: /\b(?:local\s+(?:storage|persistence|database)|preferences|persist(?:ence)?)\b|本地存储|本地持久化|本地数据持久化|首选项/i,
+    kits: ["arkdata", "core-file-kit", "asset-store-kit"],
+    recipe: /\blocal[- ]persistence\b|本地(?:数据)?持久化/i,
+  },
+  {
+    terms: /\b(?:sync(?:ing|hroniz\w*|hronis\w*)?|cross[- ]device|distributed)\b|同步|跨设备|分布式/i,
+    kits: ["distributed-service-kit", "cloud-foundation-kit"],
+    recipe: /\b(?:sync|distributed|cross[- ]device)\b|同步|跨设备|分布式/i,
+  },
+  {
+    terms: /\bnotifications?\b|通知/i,
+    kits: ["notification-kit", "push-kit", "live-view-kit"],
+    recipe: /\bnotification\b|通知/i,
+  },
+]
+
+const GENERIC_WORDS = new Set([
+  "about", "add", "app", "basic", "build", "can", "could", "current", "does", "function", "how",
+  "implement", "just", "make", "need", "page", "please", "project", "simple", "some", "there",
+  "through", "today", "want", "what", "you", "your", "harmonyos", "openharmony", "deveco", "ohpm",
+])
+
+function evidenceTokens(text: string): Set<string> {
+  const words = tokenize(text.replaceAll(/([a-z])-(?=[a-z])/gi, "$1 "), { dropStructuralCjk: true })
+  const acronyms = (text.match(/\b[A-Z]{2}\b/g) ?? []).map((word) => word.toLowerCase())
+  return new Set([...words, ...acronyms]
+    .filter((word) => !GENERIC_WORDS.has(word))
+    .map((word) => word.replace(/^scan(?:ner|ners|ning|ned)$/, "scan").replace(/(?<=[a-z]{3}[^s])s$/, "")))
+}
+
+function phraseMatches(query: Set<string>, clause: string, strict: boolean): boolean {
+  return clause.split(/\s+\/\s+/).some((translation) => {
+    const terms = evidenceTokens(translation)
+    const overlap = [...terms].filter((term) => query.has(term)).length
+    const cjk = /\p{Script=Han}/u.test(translation)
+    if (cjk) return overlap >= (strict ? 4 : 3) && overlap / terms.size >= 0.2
+    return overlap >= (strict ? 3 : 2) && overlap / terms.size >= (strict ? 0.4 : 0.5)
+  })
+}
+
+export function analyzeTask(task: string, skillNames: Set<string>) {
+  const exclusions: string[] = []
+  const positiveTask = task.replace(NEGATION, (...args) => {
+    const scope = (args.at(-1) as { scope: string }).scope
+    if (scope.trim()) exclusions.push(scope)
+    return " "
+  }).trim()
+  const query = evidenceTokens(positiveTask)
+  const rawTokens = new Set(tokenize(positiveTask))
+  const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token))
+  const namedKits = (text: string) => (text.toLowerCase().match(/\b[a-z][a-z0-9-]*\b/g) ?? [])
+    .filter((word) => skillNames.has(word))
+  const excludedKits = new Set(exclusions.flatMap(namedKits))
+  const genericExclusions = exclusions.map((scope) => scope.replace(PUSH_ONLY, () => {
+    excludedKits.add("push-kit")
+    return " "
+  }))
+  const exclusiveCapabilities = CAPABILITIES.filter(({ terms }) => genericExclusions.some((scope) => terms.test(scope)))
+  for (const { kits } of exclusiveCapabilities) {
+    for (const kit of kits) excludedKits.add(kit)
+  }
+
+  return {
+    positiveTask,
+    searchTask: [positiveTask, ...variantTokens].join(" "),
+    explicitPlatform: PLATFORM.test(positiveTask) || namedKits(positiveTask).length > 0,
+    otherPlatform: OTHER_PLATFORM.test(positiveTask),
+    hasEvidence: query.size > 0,
+    excludedKits,
+    directKits: DIRECT_CAPABILITIES.flatMap(({ kits, cues }) =>
+      cues.every((cue) => cue.test(positiveTask)) ? kits : [],
+    ),
+    matchesAny(clauses: string[], strict: boolean): boolean {
+      return clauses.some((clause) => phraseMatches(query, clause, strict))
+    },
+    allowsRecipe(composition: Composition): boolean {
+      return composition.skills.every((kit) => !excludedKits.has(kit))
+        && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`))
+    },
+  }
+}

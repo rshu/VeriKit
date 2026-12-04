@@ -33,7 +33,7 @@ Agent Framework Kit的核心组件是Function组件，它提供了一种标准�
 
 ### Kit简介与开发
 
-- [Agent Framework Kit简介](references/Agent Framework Kit简介.md) - 介绍Agent Framework Kit的核心能力、应用场景、约束限制以及与小艺开放平台的协作关系
+- [Agent Framework Kit简介](references/Agent%20Framework%20Kit简介.md) - 介绍Agent Framework Kit的核心能力、应用场景、约束限制以及与小艺开放平台的协作关系
 - [通过Function组件拉起智能体](references/通过Function组件拉起智能体.md) - 详细说明如何使用Function组件实现智能体拉起功能，包括组件集成、智能体绑定、参数传递和开发步骤
 
 <!-- verikit:references-index -->

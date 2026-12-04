@@ -40,14 +40,14 @@ Push Kit支持Phone、Tablet、PC/2in1、Wearable、TV设备，采用智能推�
 
 ### 简介
 
-- [Push Kit简介](references/Push Kit简介.md) - 介绍Push Kit的产品优势、消息类型、业务流程和约束限制
+- [Push Kit简介](references/Push%20Kit简介.md) - 介绍Push Kit的产品优势、消息类型、业务流程和约束限制
 - [使用入门](references/使用入门.md) - 推送服务接入的完整开发流程说明
-- [学习Push Kit接入规范](references/学习Push Kit接入规范.md) - Push Kit使用的基本原则和通知样式规范
+- [学习Push Kit接入规范](references/学习Push%20Kit接入规范.md) - Push Kit使用的基本原则和通知样式规范
 
 ### 开发准备
 
 - [开通推送服务](references/开通推送服务.md) - 在AppGallery Connect开通推送服务的操作步骤
-- [获取Push Token](references/获取Push Token.md) - 获取和管理Push Token的方法及Token变化场景
+- [获取Push Token](references/获取Push%20Token.md) - 获取和管理Push Token的方法及Token变化场景
 - [获取AAID](references/获取AAID.md) - 获取应用匿名标识符AAID的方法
 - [申请推送场景化消息权益](references/申请推送场景化消息权益.md) - 各类场景化消息权益的申请说明
 - [基于服务账号生成鉴权令牌](references/基于服务账号生成鉴权令牌.md) - 服务账号JWT鉴权令牌的生成方法

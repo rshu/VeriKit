@@ -38,7 +38,7 @@ Cloud Foundation Kit具有低运维成本、弹性伸缩按量计费、安全可
 
 ### 服务概述
 
-- [Cloud Foundation Kit简介](references/Cloud Foundation Kit简介.md) - 云开发服务优势、典型场景与能力总览
+- [Cloud Foundation Kit简介](references/Cloud%20Foundation%20Kit简介.md) - 云开发服务优势、典型场景与能力总览
 - [基本准备工作](references/基本准备工作.md) - 应用开发基本准备事项
 - [支持的国家_地区](references/支持的国家_地区.md) - 各服务支持的国家和地区列表
 - [使用模拟器调试](references/使用模拟器调试.md) - 模拟器调试凭据注册方法
@@ -98,11 +98,11 @@ Cloud Foundation Kit具有低运维成本、弹性伸缩按量计费、安全可
 
 ### 常见问题
 
-- [调用云存储业务接口失败，app日志提示"_state__65"，upload进程日志提示"404 Not Found"](references/调用云存储业务接口失败，app日志提示"_state__65"，upload进程日志提示"404 Not Found".md) - 云存储404错误排查
-- [使用云存储上传文件失败，提示"404_Product does not exist"](references/使用云存储上传文件失败，提示"404_Product does not exist".md) - 云存储产品不存在错误排查
-- [使用云存储上传文件失败，app日志提示"_state__65"，upload进程日志提示"403 Forbidden"](references/使用云存储上传文件失败，app日志提示"_state__65"，upload进程日志提示"403 Forbidden".md) - 云存储403权限错误排查
-- [运行应用时报"XXX Read timed out"异常](references/运行应用时报"XXX Read timed out"异常.md) - 应用运行超时异常排查
-- [运行应用时提示"appid ____ is not in white list, to skip"](references/运行应用时提示"appid ____ is not in white list, to skip".md) - 白名单错误排查
+- [调用云存储业务接口失败，app日志提示"_state__65"，upload进程日志提示"404 Not Found"](references/调用云存储业务接口失败，app日志提示“_state__65”，upload进程日志提示“404%20Not%20Found”.md) - 云存储404错误排查
+- [使用云存储上传文件失败，提示"404_Product does not exist"](references/使用云存储上传文件失败，提示“404_Product%20does%20not%20exist”.md) - 云存储产品不存在错误排查
+- [使用云存储上传文件失败，app日志提示"_state__65"，upload进程日志提示"403 Forbidden"](references/使用云存储上传文件失败，app日志提示“_state__65”，upload进程日志提示“403%20Forbidden”.md) - 云存储403权限错误排查
+- [运行应用时报"XXX Read timed out"异常](references/运行应用时报“XXX%20Read%20timed%20out”异常.md) - 应用运行超时异常排查
+- [运行应用时提示"appid ____ is not in white list, to skip"](references/运行应用时提示“appid%20____%20is%20not%20in%20white%20list,%20to%20skip”.md) - 白名单错误排查
 
 <!-- verikit:references-index -->
 

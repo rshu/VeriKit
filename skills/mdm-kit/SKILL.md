@@ -38,12 +38,12 @@ MDM Kit（企业设备管理服务）为企业移动设备管理（Mobile Device
 
 ### 简介
 
-- [MDM Kit简介](references/MDM Kit简介.md) - 介绍MDM Kit的业务背景、适用场景（COPE/BYOD）、实现原理与约束限制
-- [MDM Kit术语](references/MDM Kit术语.md) - 解释EDM、BYOD、Admin角色（SDA/DA/BDA）、MDM应用、EMM厂商等核心术语
+- [MDM Kit简介](references/MDM%20Kit简介.md) - 介绍MDM Kit的业务背景、适用场景（COPE/BYOD）、实现原理与约束限制
+- [MDM Kit术语](references/MDM%20Kit术语.md) - 解释EDM、BYOD、Admin角色（SDA/DA/BDA）、MDM应用、EMM厂商等核心术语
 
 ### 开发指南
 
-- [MDM Kit开发指南](references/MDM Kit开发指南.md) - MDM应用开发的完整步骤，包括申请资质、声明权限和功能开发
+- [MDM Kit开发指南](references/MDM%20Kit开发指南.md) - MDM应用开发的完整步骤，包括申请资质、声明权限和功能开发
 - [EnterpriseAdminExtensionAbility开发指南](references/EnterpriseAdminExtensionAbility开发指南.md) - 企业设备管理扩展能力组件的创建方法与回调接口使用说明
 
 ### 架构与模型

@@ -38,15 +38,15 @@ Health Service Kit 支持应用生态开放能力和设备接入开放能力，�
 
 ### Kit 简介与接入
 
-- [Health Service Kit简介](references/Health Service Kit简介.md) - Kit的整体介绍、业务架构、数据开放能力及约束限制
+- [Health Service Kit简介](references/Health%20Service%20Kit简介.md) - Kit的整体介绍、业务架构、数据开放能力及约束限制
 - [接入流程](references/接入流程.md) - 从开发准备到正式商用的完整接入流程
 - [申请运动健康服务](references/申请运动健康服务.md) - 申请Health Service Kit服务及数据权限
-- [配置Client ID](references/配置Client ID.md) - 配置Client ID的操作步骤
+- [配置Client ID](references/配置Client%20ID.md) - 配置Client ID的操作步骤
 - [权限说明](references/权限说明.md) - 各数据类型对应的权限说明
 - [申请验证获取正式权限](references/申请验证获取正式权限.md) - 测试完成后申请验证获取正式权限
 - [应用开发者申请资质说明](references/应用开发者申请资质说明.md) - 应用开发者申请资质的自评要求
 - [如何获取帮助](references/如何获取帮助.md) - 获取帮助和技术支持的途径
-- [Health Service Kit常见问题](references/Health Service Kit常见问题.md) - 常见问题及解答
+- [Health Service Kit常见问题](references/Health%20Service%20Kit常见问题.md) - 常见问题及解答
 - [个人数据处理说明](references/个人数据处理说明.md) - 个人数据处理与隐私合规说明
 - [标志使用规范](references/标志使用规范.md) - 运动健康服务标志的使用规范
 

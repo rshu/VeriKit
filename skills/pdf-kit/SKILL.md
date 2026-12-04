@@ -38,7 +38,7 @@ PDF Kit还提供文档转换能力，支持将整个PDF文档、指定页面或�
 
 ### 概述
 
-- [PDF Kit简介](references/PDF Kit简介.md) - pdfService和PdfView的能力比较、约束限制和设备支持说明
+- [PDF Kit简介](references/PDF%20Kit简介.md) - pdfService和PdfView的能力比较、约束限制和设备支持说明
 
 ### 文档打开与保存
 
@@ -76,7 +76,7 @@ PDF Kit还提供文档转换能力，支持将整个PDF文档、指定页面或�
 ### 常见问题
 
 - [PDF文档支持在线预览吗？](references/PDF文档支持在线预览吗？.md) - 在线预览支持情况说明
-- [PDF Kit可以移除具体页面的页眉页脚、水印、背景吗？](references/PDF Kit可以移除具体页面的页眉页脚、水印、背景吗？.md) - 页面级别移除操作说明
+- [PDF Kit可以移除具体页面的页眉页脚、水印、背景吗？](references/PDF%20Kit可以移除具体页面的页眉页脚、水印、背景吗？.md) - 页面级别移除操作说明
 
 <!-- verikit:references-index -->
 

@@ -36,7 +36,7 @@ Online Authentication Kit（在线认证服务）遵循FIDO、FIDO2、IFAA和SOT
 
 ### 概述
 
-- [Online Authentication Kit简介](references/Online Authentication Kit简介.md) - FIDO、IFAA、SOTER、通行密钥四种认证方式的功能介绍、场景说明和约束限制
+- [Online Authentication Kit简介](references/Online%20Authentication%20Kit简介.md) - FIDO、IFAA、SOTER、通行密钥四种认证方式的功能介绍、场景说明和约束限制
 - [网站链接免责声明](references/网站链接免责声明.md) - 第三方网站链接免责声明信息
 
 ### 通行密钥（Passkey）

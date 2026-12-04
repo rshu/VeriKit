@@ -38,7 +38,7 @@ Camera Kit还支持多摄同开、HDR Vivid高动态范围拍照录像、分段�
 
 ### 服务概述
 
-- [Camera Kit简介](references/Camera Kit简介.md) - 相机服务开发模型与工作流程总览
+- [Camera Kit简介](references/Camera%20Kit简介.md) - 相机服务开发模型与工作流程总览
 - [申请相机开发的权限](references/申请相机开发的权限.md) - 相机、麦克风、媒体位置等权限申请说明
 
 ### C/C++ 开发
@@ -46,7 +46,7 @@ Camera Kit还支持多摄同开、HDR Vivid高动态范围拍照录像、分段�
 - [相机旋转角度的术语-1](references/相机旋转角度的术语-1.md) - C/C++相机旋转角度相关术语说明
 - [适配相机旋转角度(C/C++)](references/适配相机旋转角度(C_C++).md) - C/C++相机旋转角度适配开发指导
 - [设备输入(C/C++)](references/设备输入(C_C++).md) - 相机设备输入管理开发指导
-- [相机管理 (C/C++)](references/相机管理 (C_C++).md) - 相机设备管理开发指导
+- [相机管理 (C/C++)](references/相机管理%20(C_C++).md) - 相机设备管理开发指导
 - [会话管理(C/C++)](references/会话管理(C_C++).md) - 相机会话配置与管理开发指导
 - [预览(C/C++)](references/预览(C_C++).md) - 相机预览流开发指导
 - [预览流二次处理(C/C++)](references/预览流二次处理(C_C++).md) - 预览流数据二次处理开发指导
@@ -88,8 +88,8 @@ Camera Kit还支持多摄同开、HDR Vivid高动态范围拍照录像、分段�
 - [元数据(ArkTS)](references/元数据(ArkTS).md) - 相机元数据获取开发指导
 - [使用相机预配置(ArkTS)](references/使用相机预配置(ArkTS).md) - 相机预配置使用开发指导
 - [YUV拍照(ArkTS)](references/YUV拍照(ArkTS).md) - YUV格式拍照开发指导
-- [HDR Vivid相机拍照(ArkTS)](references/HDR Vivid相机拍照(ArkTS).md) - HDR Vivid高动态范围拍照开发指导
-- [HDR Vivid相机录像(ArkTS)](references/HDR Vivid相机录像(ArkTS).md) - HDR Vivid高动态范围录像开发指导
+- [HDR Vivid相机拍照(ArkTS)](references/HDR%20Vivid相机拍照(ArkTS).md) - HDR Vivid高动态范围拍照开发指导
+- [HDR Vivid相机录像(ArkTS)](references/HDR%20Vivid相机录像(ArkTS).md) - HDR Vivid高动态范围录像开发指导
 - [安全相机(ArkTS)](references/安全相机(ArkTS).md) - 安全相机模式开发指导
 - [双路预览(ArkTS)](references/双路预览(ArkTS).md) - 双路预览流输出开发指导
 - [动态照片拍摄(ArkTS)](references/动态照片拍摄(ArkTS).md) - 动态照片（Motion Photo）拍摄开发指导

@@ -38,8 +38,8 @@ IAP Kit 还支持嵌入式收银台组件（适用于 TV 设备），提供 deve
 
 ### 简介
 
-- [IAP Kit简介](references/IAP Kit简介.md) - IAP Kit应用内支付服务的功能介绍、商品类型说明和设备支持范围
-- [IAP Kit接入规范](references/IAP Kit接入规范.md) - IAP Kit接入开发规范说明
+- [IAP Kit简介](references/IAP%20Kit简介.md) - IAP Kit应用内支付服务的功能介绍、商品类型说明和设备支持范围
+- [IAP Kit接入规范](references/IAP%20Kit接入规范.md) - IAP Kit接入开发规范说明
 - [使用入门](references/使用入门.md) - IAP Kit快速入门指引
 
 ### 准备工作
@@ -87,17 +87,17 @@ IAP Kit 还支持嵌入式收银台组件（适用于 TV 设备），提供 deve
 - [是否必须使用SHA256的证书才能通过验签？](references/是否必须使用SHA256的证书才能通过验签？.md) - 验签证书算法要求说明
 - [如何解决证书链不完整？](references/如何解决证书链不完整？.md) - 证书链不完整问题的解决方案
 - [应用迁移后，JWT密钥验签错误自查方法](references/应用迁移后，JWT密钥验签错误自查方法.md) - 应用迁移后JWT验签错误的自查方法
-- [应用在子窗口中调用createPurchase拉起IAP Kit收银台时，子窗口会被隐藏，此现象正常吗？](references/应用在子窗口中调用createPurchase拉起IAP Kit收银台时，子窗口会被隐藏，此现象正常吗？.md) - 子窗口调用createPurchase时窗口隐藏的问题说明
+- [应用在子窗口中调用createPurchase拉起IAP Kit收银台时，子窗口会被隐藏，此现象正常吗？](references/应用在子窗口中调用createPurchase拉起IAP%20Kit收银台时，子窗口会被隐藏，此现象正常吗？.md) - 子窗口调用createPurchase时窗口隐藏的问题说明
 - [在沙盒环境进行测试，但是实际需要真实支付是为什么？](references/在沙盒环境进行测试，但是实际需要真实支付是为什么？.md) - 沙盒测试出现真实支付的原因分析
-- [在AppGallery Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？](references/在AppGallery Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？.md) - 地区价格与汇率变动的关系说明
+- [在AppGallery Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？](references/在AppGallery%20Connect中单独修改商品在某个地区的价格，以后汇率变动，是否会影响应用内的商品价格？.md) - 地区价格与汇率变动的关系说明
 - [purchaseToken和purchaseOrderId这两个参数的最大长度是多少？](references/purchaseToken和purchaseOrderId这两个参数的最大长度是多少？.md) - purchaseToken和purchaseOrderId参数长度限制
 - [IAP服务器支持的证书范围](references/IAP服务器支持的证书范围.md) - IAP服务器支持的证书类型列表
 - [IAP服务器支持的加密套件范围](references/IAP服务器支持的加密套件范围.md) - IAP服务器支持的加密套件范围
 - [HarmonyOS元服务和HarmonyOS应用是否可以共用同一个API密钥？](references/HarmonyOS元服务和HarmonyOS应用是否可以共用同一个API密钥？.md) - 元服务与应用API密钥共用问题说明
-- [AppGallery Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？](references/AppGallery Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？.md) - IAP公钥长度限制说明
-- [AppGallery Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？](references/AppGallery Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？.md) - 商品默认价格含义说明
-- [AppGallery Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6_9等调整？](references/AppGallery Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6_9等调整？.md) - 价格展示的数字调整规则说明
-- [AppGallery Connect中可以配置多个关键事件通知接收地址吗？](references/AppGallery Connect中可以配置多个关键事件通知接收地址吗？.md) - 关键事件通知地址配置说明
+- [AppGallery Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？](references/AppGallery%20Connect获取的IAP公钥最大长度是多少？便于用户存储设置的最大长度是多少？.md) - IAP公钥长度限制说明
+- [AppGallery Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？](references/AppGallery%20Connect商品管理页面，商品价格编辑界面的默认价格表示什么意思？.md) - 商品默认价格含义说明
+- [AppGallery Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6_9等调整？](references/AppGallery%20Connect商品管理页面中，价格展示是否做了数字调整？比如小数点第二位6_9等调整？.md) - 价格展示的数字调整规则说明
+- [AppGallery Connect中可以配置多个关键事件通知接收地址吗？](references/AppGallery%20Connect中可以配置多个关键事件通知接收地址吗？.md) - 关键事件通知地址配置说明
 
 <!-- verikit:references-index -->
 

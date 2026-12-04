@@ -32,7 +32,7 @@ Input Kit 支持 C/C++ 接口，开发者可以使用事件监听能力在录屏
 
 ### 简介
 
-- [Input Kit简介](references/Input Kit简介.md) - Input Kit多模输入服务的功能介绍和运作机制说明
+- [Input Kit简介](references/Input%20Kit简介.md) - Input Kit多模输入服务的功能介绍和运作机制说明
 
 ### 开发指导
 

@@ -38,7 +38,7 @@ Graphics Accelerate Kit（图形加速服务）是集成了先进的图形渲染
 
 ### Kit 简介
 
-- [Graphics Accelerate Kit简介](references/Graphics Accelerate Kit简介.md) - Kit的整体介绍、三大核心服务说明及约束限制
+- [Graphics Accelerate Kit简介](references/Graphics%20Accelerate%20Kit简介.md) - Kit的整体介绍、三大核心服务说明及约束限制
 - [Kit支持的设备类型有哪些？](references/Kit支持的设备类型有哪些？.md) - Kit支持的设备类型说明
 
 ### 业务概述
@@ -70,10 +70,10 @@ Graphics Accelerate Kit（图形加速服务）是集成了先进的图形渲染
 
 ### OpenGL ES 平台超帧开发
 
-- [OpenGL ES平台](references/OpenGL ES平台.md) - OpenGL ES平台超帧开发概述
-- [OpenGL ES平台-1](references/OpenGL ES平台-1.md) - OpenGL ES平台超帧内插模式开发指导
-- [OpenGL ES平台-2](references/OpenGL ES平台-2.md) - OpenGL ES平台超帧外插模式开发指导
-- [OpenGL ES平台-3](references/OpenGL ES平台-3.md) - OpenGL ES平台系统送显模式开发指导
+- [OpenGL ES平台](references/OpenGL%20ES平台.md) - OpenGL ES平台超帧开发概述
+- [OpenGL ES平台-1](references/OpenGL%20ES平台-1.md) - OpenGL ES平台超帧内插模式开发指导
+- [OpenGL ES平台-2](references/OpenGL%20ES平台-2.md) - OpenGL ES平台超帧外插模式开发指导
+- [OpenGL ES平台-3](references/OpenGL%20ES平台-3.md) - OpenGL ES平台系统送显模式开发指导
 
 ### Vulkan 平台超帧开发
 
@@ -106,14 +106,14 @@ Graphics Accelerate Kit（图形加速服务）是集成了先进的图形渲染
 - [集成了游戏资源加速ExtensionAbility方法，未配置网络权限，导致功能未生效。](references/集成了游戏资源加速ExtensionAbility方法，未配置网络权限，导致功能未生效。.md) - 未配置网络权限导致功能未生效的问题
 - [集成游戏资源加速ExtensionAbility方法，未配置游戏资源加速ExtensionAbility组件类型信息，导致功能未生效。](references/集成游戏资源加速ExtensionAbility方法，未配置游戏资源加速ExtensionAbility组件类型信息，导致功能未生效。.md) - 未配置组件类型信息导致功能未生效的问题
 - [接入资源包后台下载功能后如何使用指定测试设备进行自测？](references/接入资源包后台下载功能后如何使用指定测试设备进行自测？.md) - 资源包后台下载功能自测方法
-- [若开发者在游戏中使用Unity Addressables资源管理框架，如何集成游戏资源包后台下载功能？](references/若开发者在游戏中使用Unity Addressables资源管理框架，如何集成游戏资源包后台下载功能？.md) - Unity Addressables框架集成资源包下载
+- [若开发者在游戏中使用Unity Addressables资源管理框架，如何集成游戏资源包后台下载功能？](references/若开发者在游戏中使用Unity%20Addressables资源管理框架，如何集成游戏资源包后台下载功能？.md) - Unity Addressables框架集成资源包下载
 - [上传至华为CDN的资源包文件支持哪些格式类型？](references/上传至华为CDN的资源包文件支持哪些格式类型？.md) - 华为CDN支持的资源包文件格式
 - [如何解析华为CDN场景下manifestUrl对应的xml文件？](references/如何解析华为CDN场景下manifestUrl对应的xml文件？.md) - 华为CDN manifestUrl xml文件解析方法
 - [是否可以仅接入下载ExtensionAbility，而不改写原先在游戏引擎内部的下载逻辑或下载中间件？](references/是否可以仅接入下载ExtensionAbility，而不改写原先在游戏引擎内部的下载逻辑或下载中间件？.md) - 仅接入下载ExtensionAbility的可行性
 - [是否可以申请长时任务，在游戏前台下载资源包过程中切后台时免冻结并继续下载资源包？](references/是否可以申请长时任务，在游戏前台下载资源包过程中切后台时免冻结并继续下载资源包？.md) - 切后台继续下载资源包的可行性
 - [是否可以终止已发布的下载任务，例如游戏出现问题时是否能够及时关闭？](references/是否可以终止已发布的下载任务，例如游戏出现问题时是否能够及时关闭？.md) - 终止下载任务的可行性
 - [快速启动的游戏存在三方SDK功能异常，应该如何排查？](references/快速启动的游戏存在三方SDK功能异常，应该如何排查？.md) - 快速启动后三方SDK功能异常的排查方法
-- [秒级启动后，游戏出现类似UIContent is nullptr报错导致登录等异常，应该如何排查？](references/秒级启动后，游戏出现类似UIContent is nullptr报错导致登录等异常，应该如何排查？.md) - 秒级启动后UIContent空指针异常排查
+- [秒级启动后，游戏出现类似UIContent is nullptr报错导致登录等异常，应该如何排查？](references/秒级启动后，游戏出现类似UIContent%20is%20nullptr报错导致登录等异常，应该如何排查？.md) - 秒级启动后UIContent空指针异常排查
 - [通过加载内存镜像启动的游戏会全屏显示来电提醒，应该如何避免？](references/通过加载内存镜像启动的游戏会全屏显示来电提醒，应该如何避免？.md) - 内存镜像启动后来电提醒全屏的问题
 - [游戏出现卡死后，应该如何避免下一次秒启后还是卡死场景？](references/游戏出现卡死后，应该如何避免下一次秒启后还是卡死场景？.md) - 游戏卡死后秒启场景的处理方法
 - [游戏调用UnityEngine.Application.Quit侧滑退出时出现黑屏现象，应该如何避免？](references/游戏调用UnityEngine.Application.Quit侧滑退出时出现黑屏现象，应该如何避免？.md) - Unity侧滑退出黑屏问题排查
@@ -122,7 +122,7 @@ Graphics Accelerate Kit（图形加速服务）是集成了先进的图形渲染
 - [游戏上划退出后，场景切换阶段存在振动，应该如何避免？](references/游戏上划退出后，场景切换阶段存在振动，应该如何避免？.md) - 场景切换阶段振动的避免方法
 - [游戏因未实现防沉迷提醒提审被拒，应该如何解决？](references/游戏因未实现防沉迷提醒提审被拒，应该如何解决？.md) - 防沉迷提醒提审被拒的解决方法
 - [游戏资源加速ExtensionAbility方法中使用static静态变量为什么不生效？](references/游戏资源加速ExtensionAbility方法中使用static静态变量为什么不生效？.md) - ExtensionAbility中static变量不生效的原因
-- [日志中频繁打印BusinessError_ The Worker instance is not running, maybe worker is terminated when PostMessage错误信息，应该如何排查？](references/日志中频繁打印BusinessError_ The Worker instance is not running, maybe worker is terminated when PostMessage错误信息，应该如何排查？.md) - Worker实例错误日志排查方法
+- [日志中频繁打印BusinessError_ The Worker instance is not running, maybe worker is terminated when PostMessage错误信息，应该如何排查？](references/日志中频繁打印BusinessError_%20The%20Worker%20instance%20is%20not%20running,%20maybe%20worker%20is%20terminated%20when%20PostMessage错误信息，应该如何排查？.md) - Worker实例错误日志排查方法
 
 <!-- verikit:references-index -->
 

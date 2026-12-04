@@ -1,0 +1,116 @@
+import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+import { test } from "node:test"
+
+const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
+const notification = "Send me a local notification when a todo is due."
+const httpList = "Make an HTTP GET request and render a JSON list."
+
+function invoke(...args) {
+  return spawnSync(process.execPath, [cli, ...args], { encoding: "utf8" })
+}
+
+function route(task, ...args) {
+  const result = invoke("route", `--task=${task}`, "--compose", "--deep", ...args)
+  assert.equal(result.status, 0, result.stderr)
+  return JSON.parse(result.stdout)
+}
+
+test("weak lexical overlap does not qualify ordinary prompts in either project context", () => {
+  for (const task of [
+    "Hello, how are you today?",
+    "Write a Python function that returns the current date.",
+    "Implement a basic settings page in a React web app.",
+    "Walk through this project.",
+  ]) {
+    for (const args of [[], ["--project"]]) {
+      const output = route(task, ...args)
+      assert.equal(output.routing.relevant, false, task)
+      assert.equal(output.routing.status, "uncertain", task)
+      assert.deepEqual(output.bundle, [])
+      assert.deepEqual(output.deep_references, {})
+    }
+  }
+})
+
+test("strong bilingual feature matches produce bundles and omit zero-score references", () => {
+  const notificationRoute = route(notification)
+  assert.equal(notificationRoute.routing.status, "agree")
+  assert.deepEqual(notificationRoute.bundle, ["notification-kit", "ability-kit", "arkts"])
+  assert.ok(notificationRoute.deep_references["notification-kit"].length > 0)
+  assert.ok(notificationRoute.deep_references_unmatched.includes("ability-kit"))
+  for (const refs of Object.values(notificationRoute.deep_references)) {
+    assert.ok(refs.every((ref) => ref.score > 0))
+  }
+
+  const persistence = route("帮我做一个待办事项 App，重启后还能读到之前保存的待办项。")
+  assert.equal(persistence.routing.status, "agree")
+  assert.deepEqual(persistence.bundle, ["arkdata", "arkts"])
+})
+
+test("negated capabilities do not score as needed features", () => {
+  const persistence = route("Only persist local settings using ArkData Preferences. Never sync across devices.")
+  assert.equal(persistence.bundle[0], "arkdata")
+  assert.ok(!persistence.compositions.some(({ skills }) => skills.includes("distributed-service-kit")))
+
+  const staticUi = route("Use ArkUI for a static screen with text and two buttons. There is no network or local storage.")
+  assert.deepEqual(staticUi.bundle, ["arkui"])
+  assert.ok(!staticUi.compositions.some(({ skills }) => skills.includes("network-kit") || skills.includes("arkdata")))
+})
+
+test("recipe conflicts keep choices pending and support exact selected references", () => {
+  const output = route(httpList)
+  assert.equal(output.routing.status, "conflict")
+  assert.equal(output.bundle_source, "ask-human")
+  assert.deepEqual(output.bundle, [])
+  assert.equal(output.routing.recipes[0].id, "http-fetch-and-render")
+  assert.ok(output.routing.top_k.length > 1)
+  const limited = route(httpList, "--top", "1")
+  assert.equal(limited.top.length, 1)
+  assert.deepEqual(limited.routing, output.routing)
+
+  const exact = route(httpList, "--kit", output.routing.recipes[0].skills.join(","))
+  assert.equal(exact.routing, undefined)
+  assert.deepEqual(exact.selected_kits, output.routing.recipes[0].skills)
+  assert.deepEqual(Object.keys(exact.deep_references), exact.selected_kits)
+
+  const unknown = invoke("route", "--deep", "--kit", "made-up-kit", `--task=${httpList}`)
+  assert.equal(unknown.status, 1)
+  assert.match(unknown.stderr, /unknown Kit: made-up-kit/)
+})
+
+test("explicit roots isolate all catalog assets and fail when discovery finds nothing", (t) => {
+  const root = mkdtempSync(join(tmpdir(), "verikit-custom-catalog-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const skill = join(root, "skills", "notification-kit")
+  mkdirSync(skill, { recursive: true })
+  writeFileSync(join(skill, "SKILL.md"), "---\nname: notification-kit\ndescription: Local fixture only\n---\n")
+
+  const listed = invoke("list-skills", "--root", root)
+  assert.equal(listed.status, 0, listed.stderr)
+  assert.deepEqual(JSON.parse(listed.stdout), {
+    name: "notification-kit", description: "Local fixture only", hasContract: false, useWhenCount: 0,
+  })
+  const custom = route(notification, "--root", root)
+  assert.equal(custom.skill_count, 1)
+  assert.deepEqual(custom.compositions, [])
+  const exact = route(notification, "--root", root, "--kit", "notification-kit")
+  assert.deepEqual(exact.deep_references_no_manifest, ["notification-kit"])
+
+  const missing = invoke("list-skills", "--root", join(root, "missing"))
+  assert.equal(missing.status, 1)
+  assert.match(missing.stderr, /no skills found/)
+})
+
+test("CLI rejects invalid limits and accepts text beginning with dashes", () => {
+  for (const args of [["--top", "0"], ["--refs", "2junk"], ["--top-k", "6"], ["--top"]]) {
+    const result = invoke("route", `--task=${notification}`, ...args)
+    assert.equal(result.status, 1)
+    assert.match(result.stderr, /--(?:top(?:-k)?|refs) (?:requires|must)/)
+  }
+  assert.equal(route("--notes from yesterday").task, "--notes from yesterday")
+})

@@ -40,7 +40,7 @@ Reader Kit仅适用于HarmonyOS NEXT 5.0.4及以上版本的Phone、PC/2in1、Ta
 
 ### 简介
 
-- [Reader Kit简介](references/Reader Kit简介.md) - 介绍Reader Kit的能力范围、亮点特征、基本概念和约束限制
+- [Reader Kit简介](references/Reader%20Kit简介.md) - 介绍Reader Kit的能力范围、亮点特征、基本概念和约束限制
 
 ### 阅读器构建
 

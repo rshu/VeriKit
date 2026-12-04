@@ -37,8 +37,8 @@ Network Kit（网络服务）是HarmonyOS网络基础能力的核心服务，主
 
 ### 简介
 
-- [Network Kit简介](references/Network Kit简介.md) - Network Kit的功能概述、模拟器支持与权限说明
-- [Network Kit术语](references/Network Kit术语.md) - DNS、HTTP、HTTPS、MDNS、SSL、TCP、TLS、UDP、VPN等术语解释
+- [Network Kit简介](references/Network%20Kit简介.md) - Network Kit的功能概述、模拟器支持与权限说明
+- [Network Kit术语](references/Network%20Kit术语.md) - DNS、HTTP、HTTPS、MDNS、SSL、TCP、TLS、UDP、VPN等术语解释
 
 ### 网络连接管理
 

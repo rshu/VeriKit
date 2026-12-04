@@ -40,7 +40,7 @@ Remote Communication Kit支持Phone、2in1、Tablet、Wearable设备，从5.1.1(
 
 ### 入门与概述
 
-- [Remote Communication Kit简介](references/Remote Communication Kit简介.md) - 远程通信服务简介，介绍HTTP请求和URPC通信的基本概念与支持场景
+- [Remote Communication Kit简介](references/Remote%20Communication%20Kit简介.md) - 远程通信服务简介，介绍HTTP请求和URPC通信的基本概念与支持场景
 - [开发准备](references/开发准备.md) - 使用Remote Communication Kit前的开发环境配置与准备工作
 
 ### 网络请求（ArkTS）

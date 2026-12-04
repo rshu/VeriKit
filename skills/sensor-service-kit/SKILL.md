@@ -36,7 +36,7 @@ Sensor Service Kit（传感器服务）使应用程序能够从底层硬件传�
 
 ### 入门与概述
 
-- [Sensor Service Kit开发简介](references/Sensor Service Kit开发简介.md) - 传感器服务开发简介，介绍使用场景、约束限制等基本信息
+- [Sensor Service Kit开发简介](references/Sensor%20Service%20Kit开发简介.md) - 传感器服务开发简介，介绍使用场景、约束限制等基本信息
 
 ### 传感器开发
 
