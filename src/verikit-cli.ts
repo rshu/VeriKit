@@ -56,8 +56,9 @@ import { classifyConflict, band, topKits } from "./conflict.js"
 import { analyzeTask } from "./routing-policy.js"
 import { rankTaskReferences } from "./reference-ranking.js"
 import { DocumentationCache } from "./documentation/cache.js"
-import { documentationCacheDirectory, documentationMode, officialDocumentation, type DocumentationMode } from "./documentation/runtime.js"
-import { adaptDocumentation, workspaceSdkSummary } from "./documentation/adaptive.js"
+import { AUTO_ARTICLE_LIMIT, documentationCacheDirectory, documentationMode, officialDocumentation, type DocumentationMode } from "./documentation/runtime.js"
+import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, workspaceSdkSummary } from "./documentation/adaptive.js"
+import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentation/background.js"
 import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 
 const __filename = fileURLToPath(import.meta.url)
@@ -263,6 +264,19 @@ async function addReferences(
   const scoped = sdk && (sdk.status !== "unknown" || sdk.profilePath || sdk.runtimeOS)
   const mayFetch = !scoped || (sdk.status === "resolved" && sdk.runtimeOS !== "OpenHarmony")
   const fallback = { official_references: {}, documentation: { mode: docsMode, bundled_fallback_kits: selectedKits } }
+  if (docsMode === "auto" && sdk?.status === "resolved") {
+    const cached = await readCachedAdaptiveDocumentation({ directory, sdk, task, kits: selectedKits, refs: limit })
+    if (cached) {
+      let remaining = AUTO_ARTICLE_LIMIT
+      for (const job of cached.jobs) {
+        if (!remaining) break
+        const urls = job.urls.slice(0, remaining)
+        if (await queueDocumentationRefresh(__filename, { ...job, urls })) remaining -= urls.length
+      }
+      Object.assign(out, cached.result)
+      return
+    }
+  }
   let fetched: Awaited<ReturnType<typeof officialDocumentation>> = fallback
   if (mayFetch) {
     try {
@@ -522,8 +536,9 @@ Commands:
 
 The hook and slash command rank up to five Kits and five references per Kit.
 Use --deep --kit to rank references for an explicit Kit selection.
-Documentation defaults to auto. Offline uses cached and bundled docs with
-no network. Refresh revalidates the selected docs and indexes immediately.
+Documentation defaults to auto. A matching cached Kit is returned immediately
+and expired references are refreshed in the background. Offline uses cached
+and bundled docs with no network. Refresh waits for revalidation.
 With --deep, VeriKit detects the workspace SDK and builds compatible local Kit
 snapshots. Use --product to select a build-profile product or --api-version
 to supply the SDK version explicitly.
@@ -545,6 +560,8 @@ Environment:
 async function main() {
   const args = parseArgs(process.argv)
   switch (args.command) {
+    case "__refresh-docs":
+      return runDocumentationRefresh(args.positional[0] ?? "", refreshCachedKit)
     case "list-skills":
       return cmdListSkills(args)
     case "route":

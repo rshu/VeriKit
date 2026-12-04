@@ -1,11 +1,16 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { createHash } from "node:crypto"
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import test from "node:test"
-import { fileURLToPath } from "node:url"
+import { setTimeout as delay } from "node:timers/promises"
+import { fileURLToPath, pathToFileURL } from "node:url"
 import { DocumentationCache } from "../src/documentation/cache.ts"
+import { readCachedAdaptiveDocumentation, refreshCachedKit } from "../src/documentation/adaptive.ts"
+import { HUAWEI_INDEX_URL } from "../src/documentation/huawei.ts"
+import { discoverWorkspaceSdk } from "../src/documentation/workspace-sdk.ts"
 
 const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
 const apiUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-references/api/js-apis-data-preferences.md"
@@ -34,6 +39,7 @@ function fixture(t) {
   t.after(() => rmSync(temp, { recursive: true, force: true }))
   const cacheRoot = join(temp, "cache")
   const cache = new DocumentationCache(cacheRoot)
+  const environment = {}
   function createWorkspace(name, products) {
     const root = join(temp, name)
     const nested = join(root, "entry", "src", "main")
@@ -48,12 +54,12 @@ function fixture(t) {
       "--deep", "--kit", "arkdata", "--docs", "offline", "--workspace", workspace, ...options,
     ], {
       encoding: "utf8",
-      env: { ...process.env, VERIKIT_DOCS_CACHE_DIR: cacheRoot, VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "" },
+      env: { ...process.env, VERIKIT_DOCS_CACHE_DIR: cacheRoot, VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "", ...environment },
     })
     assert.equal(result.status, 0, result.stderr)
     return JSON.parse(result.stdout)
   }
-  return { cache, createWorkspace, route }
+  return { cache, createWorkspace, environment, route, temp }
 }
 
 const api12 = { name: "legacy", compileSdkVersion: "5.0.0(12)", compatibleSdkVersion: "5.0.0(12)", runtimeOS: "HarmonyOS" }
@@ -119,4 +125,117 @@ test("an ambiguous product and an unannotated guide preserve the bundled fallbac
   assert.equal(selected.documentation.adaptive_status, "bundled-fallback")
   assert.equal(selected.documentation.unverified_articles.arkdata, 1)
   assert.ok(selected.deep_references.arkdata.length > 0)
+})
+
+test("auto returns the stale exact Kit before a detached worker publishes fresh references", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("old app", [api12])
+  await f.cache.write({
+    url: apiUrl,
+    content: markdown,
+    title: "User Preferences",
+    checkedAt: Date.now() - 48 * 60 * 60 * 1_000,
+  })
+  const stale = f.route(workspace).adaptive_kits.arkdata
+  const log = join(f.temp, "requests.jsonl")
+  const release = join(f.temp, "release")
+  const preload = join(f.temp, "fetch.mjs")
+  const freshBody = markdown.replace("Create the Preferences instance.", "Create a refreshed Preferences instance.")
+  writeFileSync(preload, `
+    import { appendFileSync, existsSync } from "node:fs"
+    import { setTimeout as delay } from "node:timers/promises"
+    globalThis.fetch = async (url, { signal }) => {
+      appendFileSync(${JSON.stringify(log)}, JSON.stringify({ command: process.argv[2], url }) + "\\n")
+      if (process.argv[2] !== "__refresh-docs" || url !== ${JSON.stringify(apiUrl)}) {
+        throw new TypeError("Unexpected request")
+      }
+      while (!existsSync(${JSON.stringify(release)})) await delay(10, undefined, { signal })
+      return new Response(${JSON.stringify(freshBody)}, { headers: { "content-type": "text/markdown" } })
+    }
+  `)
+  f.environment.NODE_OPTIONS = `--import=${pathToFileURL(preload).href}`
+
+  assert.equal(f.route(workspace).adaptive_kits.arkdata.skill_path, stale.skill_path)
+  assert.equal(existsSync(log), false)
+  const immediate = f.route(workspace, "--docs", "auto")
+  assert.equal(immediate.documentation.cache_status, "stale-cache")
+  assert.equal(immediate.adaptive_kits.arkdata.skill_path, stale.skill_path)
+  assert.doesNotMatch(readApi(stale), /refreshed Preferences instance/)
+  writeFileSync(release, "")
+
+  // Observe publication directly. An offline route also knows how to build
+  // from raw docs and would otherwise hide a failure in the detached worker.
+  const generation = dirname(stale.skill_path)
+  const pointer = join(dirname(generation), "current.json")
+  const oldGeneration = basename(generation)
+  const until = Date.now() + 6_000
+  while (Date.now() < until && JSON.parse(readFileSync(pointer, "utf8")).generation === oldGeneration) await delay(20)
+  assert.notEqual(JSON.parse(readFileSync(pointer, "utf8")).generation, oldGeneration)
+  assert.ok(existsSync(log))
+  assert.deepEqual(readFileSync(log, "utf8").trim().split("\n").map(JSON.parse), [{ command: "__refresh-docs", url: apiUrl }])
+
+  const cached = f.route(workspace, "--docs", "auto")
+  assert.equal(cached.documentation.cache_status, "fresh-cache")
+  assert.notEqual(cached.adaptive_kits.arkdata.skill_path, stale.skill_path)
+  assert.match(readApi(cached.adaptive_kits.arkdata), /refreshed Preferences instance/)
+  assert.equal(f.route(workspace).adaptive_kits.arkdata.skill_path, cached.adaptive_kits.arkdata.skill_path)
+  assert.equal(readFileSync(log, "utf8").trim().split("\n").length, 1)
+})
+
+test("a cached topic match does not mask missing topics or a different SDK", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("old app", [api12])
+  await f.cache.write({ url: apiUrl, content: markdown, title: "User Preferences", checkedAt: Date.now() })
+  assert.equal(f.route(workspace).documentation.adaptive_status, "ready")
+  const input = {
+    directory: join(f.temp, "cache"),
+    sdk: await discoverWorkspaceSdk(workspace),
+    task: "Use ArkData Preferences in ArkTS",
+    kits: ["arkdata"],
+    refs: 5,
+  }
+  assert.equal((await readCachedAdaptiveDocumentation(input)).result.documentation.cache_status, "fresh-cache")
+  assert.equal(await readCachedAdaptiveDocumentation({
+    ...input, task: "Use ArkData Preferences for theme settings and a relational database (RDB) to store Todo items.",
+  }), undefined)
+  const other = f.createWorkspace("new app", [api18])
+  assert.equal(await readCachedAdaptiveDocumentation({ ...input, sdk: await discoverWorkspaceSdk(other) }), undefined)
+})
+
+test("a compatible replacement retires a missing reference even after raw cache eviction", async t => {
+  const f = fixture(t)
+  const directory = join(f.temp, "cache")
+  const workspace = f.createWorkspace("old app", [api12])
+  const title = "@ohos.data.preferences (User Preferences)"
+  await f.cache.write({ url: apiUrl, content: markdown, title, checkedAt: Date.now() })
+  const previous = f.route(workspace).adaptive_kits.arkdata
+  const { target } = JSON.parse(readFileSync(previous.manifest_path, "utf8"))
+  const rawFile = `doc-v1-${createHash("sha256").update(apiUrl).digest("hex")}.json`
+  rmSync(join(directory, rawFile))
+
+  const host = "https://developer.huawei.com/consumer/cn"
+  const guides = host + "/llms/docs-capabilities.txt"
+  const refs = host + "/llms/docs-references.txt"
+  const moved = host + "/doc/doccenter-references/api/user-preferences-reference.md"
+  const pages = new Map([
+    [HUAWEI_INDEX_URL, `# Root\n- [Guides](${guides})\n- [API Reference](${refs})\n`],
+    [guides, `# Guides\n- [Guides-ArkData-Preferences](${moved}): Preferences\n`],
+    [refs, `# API Reference\n- [Reference-ArkData-Preferences](${moved}): Preferences\n`],
+    [moved, markdown],
+  ])
+  t.mock.method(globalThis, "fetch", async url => {
+    const text = pages.get(url)
+    return text ? new Response(text, { headers: { "content-type": "text/markdown" } })
+      : new Response(null, { status: 410 })
+  })
+
+  await refreshCachedKit({ directory, kit: "arkdata", target, urls: [apiUrl] })
+  const result = await readCachedAdaptiveDocumentation({
+    directory, sdk: await discoverWorkspaceSdk(workspace), task: "Use ArkData Preferences in ArkTS",
+    kits: ["arkdata"], refs: 5,
+  })
+  const current = result.result.adaptive_kits.arkdata
+  assert.notEqual(current.skill_path, previous.skill_path)
+  assert.deepEqual(current.references.map(ref => ref.url), [moved])
+  assert.ok(existsSync(previous.skill_path))
 })

@@ -71,6 +71,10 @@ const TERM_ALIASES: Readonly<Record<string, string>> = {
   https: "http",
   notifications: "notification",
 }
+const GENERIC_ARTICLE_TERMS = new Set(["data", "apis", "file", "local", "settings"])
+const ARKTS_TASK = /\bArkTS\b/i
+const NATIVE_TASK = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i
+const LEGACY_TASK = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i
 const KIT_ALIASES: Readonly<Record<string, readonly string[]>> = {
   arkui: ["方舟UI框架"],
   arkdata: ["方舟数据管理"],
@@ -87,6 +91,22 @@ function keywords(value: string): Set<string> {
   const text = value.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ")
   return new Set(tokenize(text, { dropStructuralCjk: true })
     .filter(token => !STOP.has(token)).map(token => TERM_ALIASES[token] ?? token))
+}
+
+export function matchesCachedArticle(
+  task: string,
+  kit: string,
+  article: { title: string; url: string },
+): boolean {
+  const variant = articleVariant(article.title, article.url)
+  if ((variant === "legacy-js" && !LEGACY_TASK.test(task))
+    || (variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task))
+    || (variant === "arkts" && NATIVE_TASK.test(task))) return false
+  const kitWords = keywords(kit)
+  const relevant = [...keywords(task)].filter(word => !kitWords.has(word))
+  const slug = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? ""
+  const terms = keywords(article.title + " " + slug)
+  return relevant.some(word => terms.has(word) && !GENERIC_ARTICLE_TERMS.has(word))
 }
 
 interface Page {
@@ -159,9 +179,9 @@ export function selectOfficialArticles(
   }
 
   const requestTerms = keywords(task)
-  const arktsTask = /\bArkTS\b/i.test(task)
-  const nativeTask = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i.test(task)
-  const legacyTask = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i.test(task)
+  const arktsTask = ARKTS_TASK.test(task)
+  const nativeTask = NATIVE_TASK.test(task)
+  const legacyTask = LEGACY_TASK.test(task)
   const compatibility = (page: Page) => {
     if (page.variant === "legacy-js" && !legacyTask) return 0.5
     if (page.variant === "native" && !nativeTask) return 0.6

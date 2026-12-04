@@ -1142,9 +1142,9 @@ var require_lib = __commonJS({
 });
 
 // src/verikit-cli.ts
-import { resolve as resolve6, dirname as dirname2, join as join7 } from "node:path";
+import { resolve as resolve7, dirname as dirname2, join as join8 } from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFile as readFile4 } from "node:fs/promises";
+import { readFile as readFile5 } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
 // vendor/skillcontract-core/contracts/discovery.ts
@@ -1568,8 +1568,8 @@ function require_null() {
   function constructYamlNull() {
     return null;
   }
-  function isNull(object) {
-    return object === null;
+  function isNull(object2) {
+    return object2 === null;
   }
   _null = new Type2("tag:yaml.org,2002:null", {
     kind: "scalar",
@@ -1611,8 +1611,8 @@ function requireBool() {
   function constructYamlBoolean(data) {
     return data === "true" || data === "True" || data === "TRUE";
   }
-  function isBoolean(object) {
-    return Object.prototype.toString.call(object) === "[object Boolean]";
+  function isBoolean(object2) {
+    return Object.prototype.toString.call(object2) === "[object Boolean]";
   }
   bool = new Type2("tag:yaml.org,2002:bool", {
     kind: "scalar",
@@ -1620,14 +1620,14 @@ function requireBool() {
     construct: constructYamlBoolean,
     predicate: isBoolean,
     represent: {
-      lowercase: function(object) {
-        return object ? "true" : "false";
+      lowercase: function(object2) {
+        return object2 ? "true" : "false";
       },
-      uppercase: function(object) {
-        return object ? "TRUE" : "FALSE";
+      uppercase: function(object2) {
+        return object2 ? "TRUE" : "FALSE";
       },
-      camelcase: function(object) {
-        return object ? "True" : "False";
+      camelcase: function(object2) {
+        return object2 ? "True" : "False";
       }
     },
     defaultStyle: "lowercase"
@@ -1718,8 +1718,8 @@ function requireInt() {
   function constructYamlInteger(data) {
     return parseYamlInteger(data);
   }
-  function isInteger(object) {
-    return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 === 0 && !common2.isNegativeZero(object));
+  function isInteger(object2) {
+    return Object.prototype.toString.call(object2) === "[object Number]" && (object2 % 1 === 0 && !common2.isNegativeZero(object2));
   }
   int = new Type2("tag:yaml.org,2002:int", {
     kind: "scalar",
@@ -1788,8 +1788,8 @@ function requireFloat() {
     return sign * parseFloat(value, 10);
   }
   const SCIENTIFIC_WITHOUT_DOT = /^[-+]?[0-9]+e/;
-  function representYamlFloat(object, style) {
-    if (isNaN(object)) {
+  function representYamlFloat(object2, style) {
+    if (isNaN(object2)) {
       switch (style) {
         case "lowercase":
           return ".nan";
@@ -1798,7 +1798,7 @@ function requireFloat() {
         case "camelcase":
           return ".NaN";
       }
-    } else if (Number.POSITIVE_INFINITY === object) {
+    } else if (Number.POSITIVE_INFINITY === object2) {
       switch (style) {
         case "lowercase":
           return ".inf";
@@ -1807,7 +1807,7 @@ function requireFloat() {
         case "camelcase":
           return ".Inf";
       }
-    } else if (Number.NEGATIVE_INFINITY === object) {
+    } else if (Number.NEGATIVE_INFINITY === object2) {
       switch (style) {
         case "lowercase":
           return "-.inf";
@@ -1816,14 +1816,14 @@ function requireFloat() {
         case "camelcase":
           return "-.Inf";
       }
-    } else if (common2.isNegativeZero(object)) {
+    } else if (common2.isNegativeZero(object2)) {
       return "-0.0";
     }
-    const res = object.toString(10);
+    const res = object2.toString(10);
     return SCIENTIFIC_WITHOUT_DOT.test(res) ? res.replace("e", ".e") : res;
   }
-  function isFloat(object) {
-    return Object.prototype.toString.call(object) === "[object Number]" && (object % 1 !== 0 || common2.isNegativeZero(object));
+  function isFloat(object2) {
+    return Object.prototype.toString.call(object2) === "[object Number]" && (object2 % 1 !== 0 || common2.isNegativeZero(object2));
   }
   float = new Type2("tag:yaml.org,2002:float", {
     kind: "scalar",
@@ -1908,8 +1908,8 @@ function requireTimestamp() {
     if (delta) date.setTime(date.getTime() - delta);
     return date;
   }
-  function representYamlTimestamp(object) {
-    return object.toISOString();
+  function representYamlTimestamp(object2) {
+    return object2.toISOString();
   }
   timestamp = new Type2("tag:yaml.org,2002:timestamp", {
     kind: "scalar",
@@ -1982,10 +1982,10 @@ function requireBinary() {
     }
     return new Uint8Array(result);
   }
-  function representYamlBinary(object) {
+  function representYamlBinary(object2) {
     let result = "";
     let bits = 0;
-    const max = object.length;
+    const max = object2.length;
     const map2 = BASE64_MAP;
     for (let idx = 0; idx < max; idx++) {
       if (idx % 3 === 0 && idx) {
@@ -1994,7 +1994,7 @@ function requireBinary() {
         result += map2[bits >> 6 & 63];
         result += map2[bits & 63];
       }
-      bits = (bits << 8) + object[idx];
+      bits = (bits << 8) + object2[idx];
     }
     const tail = max % 3;
     if (tail === 0) {
@@ -2038,9 +2038,9 @@ function requireOmap() {
   function resolveYamlOmap(data) {
     if (data === null) return true;
     const objectKeys = {};
-    const object = data;
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      const pair = object[index];
+    const object2 = data;
+    for (let index = 0, length = object2.length; index < length; index += 1) {
+      const pair = object2[index];
       let pairHasKey = false;
       if (_toString.call(pair) !== "[object Object]") return false;
       let pairKey;
@@ -2075,10 +2075,10 @@ function requirePairs() {
   const _toString = Object.prototype.toString;
   function resolveYamlPairs(data) {
     if (data === null) return true;
-    const object = data;
-    const result = new Array(object.length);
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      const pair = object[index];
+    const object2 = data;
+    const result = new Array(object2.length);
+    for (let index = 0, length = object2.length; index < length; index += 1) {
+      const pair = object2[index];
       if (_toString.call(pair) !== "[object Object]") return false;
       const keys = Object.keys(pair);
       if (keys.length !== 1) return false;
@@ -2088,10 +2088,10 @@ function requirePairs() {
   }
   function constructYamlPairs(data) {
     if (data === null) return [];
-    const object = data;
-    const result = new Array(object.length);
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      const pair = object[index];
+    const object2 = data;
+    const result = new Array(object2.length);
+    for (let index = 0, length = object2.length; index < length; index += 1) {
+      const pair = object2[index];
       const keys = Object.keys(pair);
       result[index] = [keys[0], pair[keys[0]]];
     }
@@ -2113,10 +2113,10 @@ function requireSet() {
   const _hasOwnProperty = Object.prototype.hasOwnProperty;
   function resolveYamlSet(data) {
     if (data === null) return true;
-    const object = data;
-    for (const key in object) {
-      if (_hasOwnProperty.call(object, key)) {
-        if (object[key] !== null) return false;
+    const object2 = data;
+    for (const key in object2) {
+      if (_hasOwnProperty.call(object2, key)) {
+        if (object2[key] !== null) return false;
       }
     }
     return true;
@@ -2265,16 +2265,16 @@ function requireLoader() {
       (c - 65536 & 1023) + 56320
     );
   }
-  function setProperty(object, key, value) {
+  function setProperty(object2, key, value) {
     if (key === "__proto__") {
-      Object.defineProperty(object, key, {
+      Object.defineProperty(object2, key, {
         configurable: true,
         enumerable: true,
         writable: true,
         value
       });
     } else {
-      object[key] = value;
+      object2[key] = value;
     }
   }
   const simpleEscapeCheck = new Array(256);
@@ -3908,13 +3908,13 @@ function requireDumper() {
     }
     return result;
   }
-  function writeFlowSequence(state, level, object) {
+  function writeFlowSequence(state, level, object2) {
     let _result = "";
     const _tag = state.tag;
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      let value = object[index];
+    for (let index = 0, length = object2.length; index < length; index += 1) {
+      let value = object2[index];
       if (state.replacer) {
-        value = state.replacer.call(object, String(index), value);
+        value = state.replacer.call(object2, String(index), value);
       }
       if (writeNode(state, level, value, false, false) || typeof value === "undefined" && writeNode(state, level, null, false, false)) {
         if (_result !== "") _result += "," + (!state.condenseFlow ? " " : "");
@@ -3924,13 +3924,13 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = "[" + _result + "]";
   }
-  function writeBlockSequence(state, level, object, compact) {
+  function writeBlockSequence(state, level, object2, compact) {
     let _result = "";
     const _tag = state.tag;
-    for (let index = 0, length = object.length; index < length; index += 1) {
-      let value = object[index];
+    for (let index = 0, length = object2.length; index < length; index += 1) {
+      let value = object2[index];
       if (state.replacer) {
-        value = state.replacer.call(object, String(index), value);
+        value = state.replacer.call(object2, String(index), value);
       }
       if (writeNode(state, level + 1, value, true, true, false, true) || typeof value === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
         if (!compact || _result !== "") {
@@ -3947,18 +3947,18 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = _result || "[]";
   }
-  function writeFlowMapping(state, level, object) {
+  function writeFlowMapping(state, level, object2) {
     let _result = "";
     const _tag = state.tag;
-    const objectKeyList = Object.keys(object);
+    const objectKeyList = Object.keys(object2);
     for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
       let pairBuffer = "";
       if (_result !== "") pairBuffer += ", ";
       if (state.condenseFlow) pairBuffer += '"';
       const objectKey = objectKeyList[index];
-      let objectValue = object[objectKey];
+      let objectValue = object2[objectKey];
       if (state.replacer) {
-        objectValue = state.replacer.call(object, objectKey, objectValue);
+        objectValue = state.replacer.call(object2, objectKey, objectValue);
       }
       if (!writeNode(state, level, objectKey, false, false)) {
         continue;
@@ -3974,10 +3974,10 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = "{" + _result + "}";
   }
-  function writeBlockMapping(state, level, object, compact) {
+  function writeBlockMapping(state, level, object2, compact) {
     let _result = "";
     const _tag = state.tag;
-    const objectKeyList = Object.keys(object);
+    const objectKeyList = Object.keys(object2);
     if (state.sortKeys === true) {
       objectKeyList.sort();
     } else if (typeof state.sortKeys === "function") {
@@ -3991,9 +3991,9 @@ function requireDumper() {
         pairBuffer += generateNextLine(state, level);
       }
       const objectKey = objectKeyList[index];
-      let objectValue = object[objectKey];
+      let objectValue = object2[objectKey];
       if (state.replacer) {
-        objectValue = state.replacer.call(object, objectKey, objectValue);
+        objectValue = state.replacer.call(object2, objectKey, objectValue);
       }
       if (!writeNode(state, level + 1, objectKey, true, true, true)) {
         continue;
@@ -4024,14 +4024,14 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = _result || "{}";
   }
-  function detectType(state, object, explicit) {
+  function detectType(state, object2, explicit) {
     const typeList = explicit ? state.explicitTypes : state.implicitTypes;
     for (let index = 0, length = typeList.length; index < length; index += 1) {
       const type2 = typeList[index];
-      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object === "object" && object instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object))) {
+      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object2 === "object" && object2 instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object2))) {
         if (explicit) {
           if (type2.multi && type2.representName) {
-            state.tag = type2.representName(object);
+            state.tag = type2.representName(object2);
           } else {
             state.tag = type2.tag;
           }
@@ -4042,9 +4042,9 @@ function requireDumper() {
           const style = state.styleMap[type2.tag] || type2.defaultStyle;
           let _result;
           if (_toString.call(type2.represent) === "[object Function]") {
-            _result = type2.represent(object, style);
+            _result = type2.represent(object2, style);
           } else if (_hasOwnProperty.call(type2.represent, style)) {
-            _result = type2.represent[style](object, style);
+            _result = type2.represent[style](object2, style);
           } else {
             throw new YAMLException2("!<" + type2.tag + '> tag resolver accepts not "' + style + '" style');
           }
@@ -4055,11 +4055,11 @@ function requireDumper() {
     }
     return false;
   }
-  function writeNode(state, level, object, block, compact, iskey, isblockseq) {
+  function writeNode(state, level, object2, block, compact, iskey, isblockseq) {
     state.tag = null;
-    state.dump = object;
-    if (!detectType(state, object, false)) {
-      detectType(state, object, true);
+    state.dump = object2;
+    if (!detectType(state, object2, false)) {
+      detectType(state, object2, true);
     }
     const type2 = _toString.call(state.dump);
     const inblock = block;
@@ -4070,7 +4070,7 @@ function requireDumper() {
     let duplicateIndex;
     let duplicate;
     if (objectOrArray) {
-      duplicateIndex = state.duplicates.indexOf(object);
+      duplicateIndex = state.duplicates.indexOf(object2);
       duplicate = duplicateIndex !== -1;
     }
     if (state.tag !== null && state.tag !== "?" || duplicate || state.indent !== 2 && level > 0) {
@@ -4136,33 +4136,33 @@ function requireDumper() {
     }
     return true;
   }
-  function getDuplicateReferences(object, state) {
+  function getDuplicateReferences(object2, state) {
     const objects = [];
     const duplicatesIndexes = [];
-    inspectNode(object, objects, duplicatesIndexes);
+    inspectNode(object2, objects, duplicatesIndexes);
     const length = duplicatesIndexes.length;
     for (let index = 0; index < length; index += 1) {
       state.duplicates.push(objects[duplicatesIndexes[index]]);
     }
     state.usedDuplicates = new Array(length);
   }
-  function inspectNode(object, objects, duplicatesIndexes) {
-    if (object !== null && typeof object === "object") {
-      const index = objects.indexOf(object);
+  function inspectNode(object2, objects, duplicatesIndexes) {
+    if (object2 !== null && typeof object2 === "object") {
+      const index = objects.indexOf(object2);
       if (index !== -1) {
         if (duplicatesIndexes.indexOf(index) === -1) {
           duplicatesIndexes.push(index);
         }
       } else {
-        objects.push(object);
-        if (Array.isArray(object)) {
-          for (let i = 0, length = object.length; i < length; i += 1) {
-            inspectNode(object[i], objects, duplicatesIndexes);
+        objects.push(object2);
+        if (Array.isArray(object2)) {
+          for (let i = 0, length = object2.length; i < length; i += 1) {
+            inspectNode(object2[i], objects, duplicatesIndexes);
           }
         } else {
-          const objectKeyList = Object.keys(object);
+          const objectKeyList = Object.keys(object2);
           for (let i = 0, length = objectKeyList.length; i < length; i += 1) {
-            inspectNode(object[objectKeyList[i]], objects, duplicatesIndexes);
+            inspectNode(object2[objectKeyList[i]], objects, duplicatesIndexes);
           }
         }
       }
@@ -5699,6 +5699,10 @@ var NATIVE = /c\+\+|\b(?:native|ndk|c api)\b|C语言|NativeModule/i;
 var LOCAL = /\blocal(?:ly)?\b|\boffline\b|本地|离线/i;
 var SYNC = /\b(?:sync|synchroniz\w*|synchronis\w*|cross[- ]device|cloud)\b|同步|端云|跨设备/i;
 var DIAGNOSTIC = /\b(?:debug\w*|troubleshoot\w*|faq)\b|调试|常见问题/i;
+function coversReferenceTopics(task, references) {
+  const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
+  return topics.length < 2 || topics.every(({ title }) => references.some((reference) => title.test(reference.title)));
+}
 function rankTaskReferences(task, refs, limit) {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
   const arkts = ARKTS.test(task);
@@ -6097,6 +6101,10 @@ var TERM_ALIASES = {
   https: "http",
   notifications: "notification"
 };
+var GENERIC_ARTICLE_TERMS = /* @__PURE__ */ new Set(["data", "apis", "file", "local", "settings"]);
+var ARKTS_TASK = /\bArkTS\b/i;
+var NATIVE_TASK = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i;
+var LEGACY_TASK = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i;
 var KIT_ALIASES = {
   arkui: ["\u65B9\u821FUI\u6846\u67B6"],
   arkdata: ["\u65B9\u821F\u6570\u636E\u7BA1\u7406"],
@@ -6110,6 +6118,15 @@ function normalized(value) {
 function keywords(value) {
   const text = value.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ");
   return new Set(tokenize(text, { dropStructuralCjk: true }).filter((token) => !STOP.has(token)).map((token) => TERM_ALIASES[token] ?? token));
+}
+function matchesCachedArticle(task, kit, article) {
+  const variant = articleVariant(article.title, article.url);
+  if (variant === "legacy-js" && !LEGACY_TASK.test(task) || variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task) || variant === "arkts" && NATIVE_TASK.test(task)) return false;
+  const kitWords = keywords(kit);
+  const relevant = [...keywords(task)].filter((word) => !kitWords.has(word));
+  const slug = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "";
+  const terms = keywords(article.title + " " + slug);
+  return relevant.some((word) => terms.has(word) && !GENERIC_ARTICLE_TERMS.has(word));
 }
 function articleVariant(title, url) {
   const path3 = new URL(url).pathname;
@@ -6160,9 +6177,9 @@ function selectOfficialArticles(task, refsByKit, sectionEntries, limit, preferAp
     group.entries.set(url, { kit, title, url, variant: articleVariant(title, url) });
   }
   const requestTerms = keywords(task);
-  const arktsTask = /\bArkTS\b/i.test(task);
-  const nativeTask = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i.test(task);
-  const legacyTask = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i.test(task);
+  const arktsTask = ARKTS_TASK.test(task);
+  const nativeTask = NATIVE_TASK.test(task);
+  const legacyTask = LEGACY_TASK.test(task);
   const compatibility = (page) => {
     if (page.variant === "legacy-js" && !legacyTask) return 0.5;
     if (page.variant === "native" && !nativeTask) return 0.6;
@@ -6234,6 +6251,7 @@ function selectOfficialArticles(task, refsByKit, sectionEntries, limit, preferAp
 var hour = 60 * 60 * 1e3;
 var INDEX_TTL = 7 * 24 * hour;
 var ARTICLE_TTL = 24 * hour;
+var AUTO_ARTICLE_LIMIT = 3;
 var AUTO_BUDGET = 2500;
 var REFRESH_BUDGET = 8e3;
 var MAX_SECTION_INDEXES = 2;
@@ -6243,6 +6261,9 @@ var UPSTREAM_UNAVAILABLE = "unavailable";
 function isFresh(resource, now, lifetime) {
   const age = now - resource.checkedAt;
   return age >= 0 && age < lifetime;
+}
+function isDocumentationArticleFresh(checkedAt, now = Date.now()) {
+  return isFresh({ checkedAt }, now, ARTICLE_TTL);
 }
 function documentationMode(value) {
   if (value === void 0) return "auto";
@@ -6261,16 +6282,17 @@ async function officialDocumentation({
   refsByKit,
   cache,
   sdkScoped = false,
+  refreshArticles,
   fetchResource = fetchHuaweiResource,
   now = Date.now
 }) {
-  const kits = Object.keys(refsByKit);
-  const maximum = mode === "refresh" ? 6 : 3;
+  const kits = refreshArticles ? [refreshArticles.kit] : Object.keys(refsByKit);
+  const maximum = mode === "refresh" ? 6 : AUTO_ARTICLE_LIMIT;
   const official = /* @__PURE__ */ Object.create(null);
   const controller = new AbortController();
   const timer = mode === "offline" ? void 0 : setTimeout(
     () => controller.abort(),
-    mode === "refresh" ? REFRESH_BUDGET : AUTO_BUDGET
+    mode === "refresh" || refreshArticles ? REFRESH_BUDGET : AUTO_BUDGET
   );
   const requests = /* @__PURE__ */ new Map();
   let coolingDown = false;
@@ -6278,10 +6300,11 @@ async function officialDocumentation({
   let attempted = 0;
   let networkFailures = 0;
   let successful = 0;
-  async function load2(url, maxAge) {
+  const missingSelectedArticles = /* @__PURE__ */ new Set();
+  async function load2(url, maxAge, force) {
     const cached = await cache.read(url);
     const fallback = cached ? { resource: cached, source: isFresh(cached, now(), maxAge) ? "cache" : "stale-cache" } : void 0;
-    if (mode === "offline" || coolingDown || controller.signal.aborted || mode === "auto" && fallback?.source === "cache") {
+    if (mode === "offline" || coolingDown || controller.signal.aborted || mode === "auto" && !force && fallback?.source === "cache") {
       return fallback;
     }
     attempted++;
@@ -6314,65 +6337,79 @@ async function officialDocumentation({
       successful++;
       return { resource, source: "live" };
     } catch (error) {
+      if (refreshArticles?.urls.includes(url) && error instanceof HuaweiFetchError && (error.status === 404 || error.status === 410)) {
+        missingSelectedArticles.add(url);
+      }
       if (controller.signal.aborted || error instanceof TypeError || error instanceof HuaweiFetchError && (error.status === 429 || (error.status ?? 0) >= 500)) {
         networkFailures++;
       }
       return fallback;
     }
   }
-  function get(url, maxAge) {
+  function get(url, maxAge, force = false) {
     let pending = requests.get(url);
     if (!pending) {
-      pending = load2(url, maxAge);
+      pending = load2(url, maxAge, force);
       requests.set(url, pending);
     }
     return pending;
   }
+  async function materialize(article) {
+    const result = await get(article.url, ARTICLE_TTL);
+    if (!result) return;
+    const path3 = sdkScoped ? void 0 : await cache.exposeMarkdown(result.resource);
+    if (!sdkScoped && !path3) return;
+    return {
+      kit: article.kit,
+      reference: {
+        title: result.resource.title || article.title,
+        url: article.url,
+        local_path: path3,
+        source: result.source,
+        checked_at: new Date(result.resource.checkedAt).toISOString(),
+        last_modified: result.resource.lastModified,
+        bundled_path: article.bundledPath
+      }
+    };
+  }
+  function collect(materialized) {
+    for (const item of materialized) {
+      if (item) (official[item.kit] ??= []).push(item.reference);
+    }
+  }
+  async function discover(recheckIndexes = false) {
+    const seed = mode === "auto" && !recheckIndexes ? selectOfficialArticles(task, refsByKit, [], 1, sdkScoped)[0] : void 0;
+    if (seed) void get(seed.url, ARTICLE_TTL);
+    const rootRefresh = mode === "auto" && !recheckIndexes ? get(HUAWEI_INDEX_URL, INDEX_TTL) : void 0;
+    const root = mode === "refresh" || recheckIndexes ? (await get(HUAWEI_INDEX_URL, INDEX_TTL, recheckIndexes))?.resource : await cache.read(HUAWEI_INDEX_URL);
+    const rootEntries = root ? parseHuaweiIndex(root.content, HUAWEI_INDEX_URL) : [];
+    const indexes = chooseSectionIndexes(kits, rootEntries).slice(0, MAX_SECTION_INDEXES);
+    const sectionEntries = (await Promise.all(indexes.map(async ({ url }) => {
+      const index = await get(url, INDEX_TTL, recheckIndexes);
+      return index ? parseHuaweiIndex(index.resource.content, url) : [];
+    }))).flat();
+    const lookups = recheckIndexes ? maximum + (refreshArticles?.urls.length ?? 0) : maximum;
+    const discovered = selectOfficialArticles(task, refsByKit, sectionEntries, lookups, sdkScoped);
+    const reserved = seed && !discovered.some((article) => article.url === seed.url) ? 1 : 0;
+    const articles = discovered.filter((article) => !recheckIndexes || !requests.has(article.url)).slice(0, maximum - reserved);
+    const materialized = await Promise.all(articles.map(materialize));
+    if (reserved && seed && !materialized.some((item) => item?.kit === seed.kit)) {
+      materialized.push(await materialize(seed));
+    }
+    collect(materialized);
+    await rootRefresh;
+  }
   try {
-    if (kits.length) {
-      if (mode !== "offline") {
-        previousBackoff = await cache.read(BACKOFF_KEY);
-        coolingDown = mode === "auto" && previousBackoff?.content === UPSTREAM_UNAVAILABLE && isFresh(previousBackoff, now(), BACKOFF_DURATION);
-      }
-      const seed = mode === "auto" ? selectOfficialArticles(task, refsByKit, [], 1, sdkScoped)[0] : void 0;
-      if (seed) void get(seed.url, ARTICLE_TTL);
-      const rootRefresh = mode === "auto" ? get(HUAWEI_INDEX_URL, INDEX_TTL) : void 0;
-      const root = mode === "refresh" ? (await get(HUAWEI_INDEX_URL, INDEX_TTL))?.resource : await cache.read(HUAWEI_INDEX_URL);
-      const rootEntries = root ? parseHuaweiIndex(root.content, HUAWEI_INDEX_URL) : [];
-      const indexes = chooseSectionIndexes(kits, rootEntries).slice(0, MAX_SECTION_INDEXES);
-      const sectionEntries = (await Promise.all(indexes.map(async ({ url }) => {
-        const index = await get(url, INDEX_TTL);
-        return index ? parseHuaweiIndex(index.resource.content, url) : [];
-      }))).flat();
-      const discovered = selectOfficialArticles(task, refsByKit, sectionEntries, maximum, sdkScoped);
-      const reserved = seed && !discovered.some((article) => article.url === seed.url) ? 1 : 0;
-      const articles = discovered.slice(0, maximum - reserved);
-      async function materialize(article) {
-        const result = await get(article.url, ARTICLE_TTL);
-        if (!result) return;
-        const path3 = sdkScoped ? void 0 : await cache.exposeMarkdown(result.resource);
-        if (!sdkScoped && !path3) return;
-        return {
-          kit: article.kit,
-          reference: {
-            title: result.resource.title || article.title,
-            url: article.url,
-            local_path: path3,
-            source: result.source,
-            checked_at: new Date(result.resource.checkedAt).toISOString(),
-            last_modified: result.resource.lastModified,
-            bundled_path: article.bundledPath
-          }
-        };
-      }
-      const materialized = await Promise.all(articles.map(materialize));
-      if (reserved && seed && !materialized.some((item) => item?.kit === seed.kit)) {
-        materialized.push(await materialize(seed));
-      }
-      for (const item of materialized) {
-        if (item) (official[item.kit] ??= []).push(item.reference);
-      }
-      await rootRefresh;
+    if (kits.length && mode !== "offline") {
+      previousBackoff = await cache.read(BACKOFF_KEY);
+      coolingDown = mode === "auto" && previousBackoff?.content === UPSTREAM_UNAVAILABLE && isFresh(previousBackoff, now(), BACKOFF_DURATION);
+    }
+    if (refreshArticles) {
+      const articles = [...new Set(refreshArticles.urls)].filter((url) => huaweiResourceKind(url) === "document").slice(0, maximum);
+      collect(await Promise.all(articles.map((url) => materialize({ kit: refreshArticles.kit, url, title: url }))));
+      if (missingSelectedArticles.size && !controller.signal.aborted) await discover(true);
+    } else if (kits.length) {
+      await discover();
     }
     if (attempted > 0 && attempted === networkFailures) {
       await cache.write({ url: BACKOFF_KEY, content: UPSTREAM_UNAVAILABLE, checkedAt: now() });
@@ -6381,7 +6418,8 @@ async function officialDocumentation({
     }
     return {
       official_references: official,
-      documentation: { mode, bundled_fallback_kits: kits.filter((kit) => !official[kit]?.length) }
+      documentation: { mode, bundled_fallback_kits: kits.filter((kit) => !official[kit]?.length) },
+      ...refreshArticles ? { missing_articles: missingSelectedArticles } : {}
     };
   } finally {
     clearTimeout(timer);
@@ -6709,12 +6747,14 @@ async function findStore(identity, create = false) {
   const scope = join5(store, `${identity.kit}-api-${target.api}-${projectionKey}`);
   return { store, scope, target };
 }
-async function readCurrent(scope, kit, target, touch) {
+async function readCurrent(scope, kit, target, recentOnly = false) {
   if (!await plainDirectory(scope)) return;
   const pointer = await readJson(join5(scope, "current.json"));
   if (!pointer || typeof pointer.generation !== "string" || !HASH.test(pointer.generation)) return;
   const snapshot = join5(scope, pointer.generation);
-  if (!await plainDirectory(snapshot) || !await plainDirectory(join5(snapshot, "references"))) return;
+  const snapshotInfo = await lstat2(snapshot).catch(() => void 0);
+  if (!snapshotInfo?.isDirectory() || !await plainDirectory(join5(snapshot, "references"))) return;
+  if (recentOnly && snapshotInfo.mtimeMs <= Date.now() - (kitBuildLimits.recentDays - 1) * DAY) return;
   const manifestPath = join5(snapshot, "manifest.json");
   const skillPath = join5(snapshot, "SKILL.md");
   const manifest = await readJson(manifestPath);
@@ -6728,21 +6768,21 @@ async function readCurrent(scope, kit, target, touch) {
     const check = pointer.checks?.[ref.path];
     references.push({ ...ref, checkedAt: checkedAtValid(check) ? Math.max(ref.checkedAt, check) : ref.checkedAt, localPath });
   }
-  if (touch) {
-    const now = /* @__PURE__ */ new Date();
-    await utimes(snapshot, now, now).catch(() => {
-    });
-  }
+  const now = /* @__PURE__ */ new Date();
+  await utimes(snapshot, now, now).catch(() => {
+  });
   return { kit, api: target.api, target, skillPath, manifestPath, references };
 }
 async function readRebuiltKit(identity) {
   try {
     const paths = await findStore(identity);
     if (!paths) return;
+    const published = await readCurrent(paths.scope, identity.kit, paths.target, true);
+    if (published) return published;
     const unlock = await lock(paths.store);
     if (!unlock) return;
     try {
-      return await readCurrent(paths.scope, identity.kit, paths.target, true);
+      return await readCurrent(paths.scope, identity.kit, paths.target);
     } finally {
       await unlock();
     }
@@ -6884,7 +6924,7 @@ async function rebuildKit(identity) {
     const unlock = await lock(store);
     if (!unlock) return;
     try {
-      const previous = await readCurrent(scope, identity.kit, target, true);
+      const previous = await readCurrent(scope, identity.kit, target);
       const removed = new Set(identity.removeUrls);
       const invalidate = previous?.references.some((ref) => removed.has(ref.url));
       const retireUnsafe = () => invalidate ? rm2(join5(scope, "current.json"), { force: true }).catch(() => {
@@ -6940,7 +6980,7 @@ async function rebuildKit(identity) {
           return invalidate ? void 0 : previous;
         }
         await writePointer(scope, { generation, checks: Object.fromEntries(references.map((ref) => [ref.path, ref.checkedAt])) });
-        return await readCurrent(scope, identity.kit, target, true);
+        return await readCurrent(scope, identity.kit, target);
       } catch {
         await retireUnsafe();
         return invalidate ? void 0 : previous;
@@ -7154,12 +7194,110 @@ function forTask(kit, task, refs) {
     })
   };
 }
+function targetForSdk(sdk) {
+  if (!sdk.sdkVersion || sdk.status !== "resolved" || sdk.runtimeOS === "OpenHarmony") return;
+  return {
+    api: sdk.sdkVersion,
+    minApi: normalizeApiVersion(sdk.compatibleSdkVersion),
+    runtime: sdk.runtimeOS,
+    product: sdk.product,
+    compileApi: normalizeApiVersion(sdk.compileSdkVersion),
+    targetApi: normalizeApiVersion(sdk.targetSdkVersion)
+  };
+}
+async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, refs }) {
+  const target = targetForSdk(sdk);
+  if (!target || !kits.length) return;
+  const adaptive = /* @__PURE__ */ Object.create(null);
+  const jobs = [];
+  const matched = [];
+  const now = Date.now();
+  for (const kit of kits) {
+    const built = await readRebuiltKit({ directory, kit, target });
+    if (!built) return;
+    const ranked = forTask(built, task, refs);
+    const relevant = ranked.references.filter((ref) => matchesCachedArticle(task, kit, ref));
+    if (!relevant.length) return;
+    matched.push(...relevant);
+    adaptive[kit] = ranked;
+    const urls = relevant.filter((ref) => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now)).slice(0, AUTO_ARTICLE_LIMIT).map((ref) => ref.url);
+    if (urls.length) jobs.push({ directory, kit, target, urls });
+  }
+  if (!coversReferenceTopics(task, matched)) return;
+  return {
+    jobs,
+    result: {
+      official_references: {},
+      adaptive_kits: adaptive,
+      documentation: {
+        mode: "auto",
+        adaptive_status: "ready",
+        cache_status: jobs.length ? "stale-cache" : "fresh-cache",
+        unverified_articles: {},
+        bundled_fallback_kits: []
+      }
+    }
+  };
+}
+async function updateKit({ directory, kit, target, cache }, references, missing) {
+  const documents = [];
+  const removeUrls = [];
+  let unverified = 0;
+  for (const reference of references ?? []) {
+    const source = await cache.read(reference.url);
+    if (!source) continue;
+    const projection = projectHuaweiArticle(source.content, target.api);
+    if (projection.status === "projected" && projection.content) {
+      documents.push({
+        title: reference.title,
+        url: reference.url,
+        markdown: projection.content,
+        compatibility: "projected",
+        minimumApi: projection.minimumApi,
+        checkedAt: source.checkedAt
+      });
+    } else {
+      unverified++;
+      if (projection.status === "incompatible" && reference.source === "live") removeUrls.push(reference.url);
+    }
+  }
+  if (missing) {
+    for (const [url, title] of missing) {
+      if (documents.some((doc) => !missing.has(doc.url) && doc.title === title)) removeUrls.push(url);
+    }
+  }
+  const built = documents.length || removeUrls.length ? await rebuildKit({ directory, kit, target, documents, removeUrls }) : await readRebuiltKit({ directory, kit, target });
+  return { built, unverified };
+}
+async function refreshCachedKit({ directory, kit, target, urls }) {
+  const cache = new DocumentationCache(directory);
+  const published = await readRebuiltKit({ directory, kit, target });
+  const titles = new Map(published?.references.map((ref) => [ref.url, ref.title]));
+  const task = urls.map((url) => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ");
+  const fetched = await officialDocumentation({
+    mode: "auto",
+    task,
+    refsByKit: { [kit]: [] },
+    cache,
+    sdkScoped: true,
+    refreshArticles: { kit, urls }
+  });
+  const references = fetched.official_references[kit];
+  if (references?.length) {
+    const missing = /* @__PURE__ */ new Map();
+    for (const url of fetched.missing_articles ?? []) {
+      const title = titles.get(url) ?? references.find((ref) => ref.url === url)?.title;
+      if (title) missing.set(url, title);
+    }
+    await updateKit({ directory, kit, target, cache }, references, missing);
+  }
+}
 async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fetched }) {
-  const api = sdk.sdkVersion;
   const documentation = fetched.documentation;
   const adaptive = /* @__PURE__ */ Object.create(null);
   const unverified = /* @__PURE__ */ Object.create(null);
-  if (!api || sdk.status !== "resolved" || sdk.runtimeOS === "OpenHarmony") {
+  const target = targetForSdk(sdk);
+  if (!target) {
     return {
       official_references: {},
       adaptive_kits: adaptive,
@@ -7170,36 +7308,10 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
       }
     };
   }
-  const target = {
-    api,
-    minApi: normalizeApiVersion(sdk.compatibleSdkVersion),
-    runtime: sdk.runtimeOS,
-    product: sdk.product,
-    compileApi: normalizeApiVersion(sdk.compileSdkVersion),
-    targetApi: normalizeApiVersion(sdk.targetSdkVersion)
-  };
   for (const kit of kits) {
-    const documents = [];
-    const removeUrls = [];
-    for (const reference of fetched.official_references[kit] ?? []) {
-      const source = await cache.read(reference.url);
-      if (!source) continue;
-      const projection = projectHuaweiArticle(source.content, api);
-      if (projection.status === "projected" && projection.content) {
-        documents.push({
-          title: reference.title,
-          url: reference.url,
-          markdown: projection.content,
-          compatibility: "projected",
-          minimumApi: projection.minimumApi,
-          checkedAt: source.checkedAt
-        });
-      } else {
-        unverified[kit] = (unverified[kit] ?? 0) + 1;
-        if (projection.status === "incompatible" && reference.source === "live") removeUrls.push(reference.url);
-      }
-    }
-    const built = documents.length || removeUrls.length ? await rebuildKit({ directory, kit, target, documents, removeUrls }) : await readRebuiltKit({ directory, kit, target });
+    const refreshed = await updateKit({ directory, kit, target, cache }, fetched.official_references[kit]);
+    const { built } = refreshed;
+    if (refreshed.unverified) unverified[kit] = refreshed.unverified;
     if (built) adaptive[kit] = forTask(built, task, refs);
   }
   return {
@@ -7217,24 +7329,178 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
   };
 }
 
+// src/documentation/background.ts
+import { spawn } from "node:child_process";
+import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
+import { lstat as lstat3, mkdir as mkdir3, mkdtemp as mkdtemp2, readdir as readdir5, readFile as readFile4, rename as rename3, rm as rm3, rmdir as rmdir2, utimes as utimes2, writeFile as writeFile3 } from "node:fs/promises";
+import { join as join7, resolve as resolve6 } from "node:path";
+var KIT2 = /^[a-z0-9][a-z0-9-]{0,63}$/;
+var LABEL2 = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
+var TOKEN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+var MARKER = /^(queued|running|cooldown)-([a-f0-9-]{36})\.json$/;
+var SCOPE2 = /^[a-f0-9]{64}$/;
+var MAX_URLS = 3;
+var MAX_PAYLOAD_BYTES = 8192;
+var WORKER_TIMEOUT_MS = 15e3;
+var QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5e3;
+var REFRESH_QUIET_MS = 6e4;
+function object(value) {
+  return !!value && typeof value === "object" && !Array.isArray(value);
+}
+function normalizeJob(value) {
+  if (!object(value)) return;
+  const { directory, kit, target, urls } = value;
+  if (typeof directory !== "string" || !directory || directory.includes("\0") || typeof kit !== "string" || !KIT2.test(kit) || !object(target) || !Array.isArray(urls) || urls.length < 1 || urls.length > MAX_URLS || !urls.every((url) => typeof url === "string" && huaweiResourceKind(url) === "document")) return;
+  const { runtime, product } = target;
+  if (runtime !== void 0 && (typeof runtime !== "string" || !LABEL2.test(runtime))) return;
+  if (product !== void 0 && (typeof product !== "string" || !LABEL2.test(product))) return;
+  const api = normalizeApiVersion(target.api);
+  const minApi = normalizeApiVersion(target.minApi);
+  const compileApi = normalizeApiVersion(target.compileApi);
+  const targetApi = normalizeApiVersion(target.targetApi);
+  if (!api || target.minApi !== void 0 && !minApi || target.compileApi !== void 0 && !compileApi || target.targetApi !== void 0 && !targetApi) return;
+  return {
+    directory: resolve6(directory),
+    kit,
+    target: { api, minApi, runtime, product, compileApi, targetApi },
+    urls: [...new Set(urls.map((url) => new URL(url).href))]
+  };
+}
+function leasePaths(job) {
+  const store = join7(job.directory, "background-refresh", "v1");
+  const key = createHash3("sha256").update(JSON.stringify([job.kit, job.target])).digest("hex");
+  return { store, scope: join7(store, key) };
+}
+function liveSince(modified, lifetime) {
+  const age = Date.now() - modified;
+  return age >= 0 && age < lifetime;
+}
+async function removeMarker(scope, marker) {
+  await rm3(join7(scope, marker), { force: true }).catch(() => {
+  });
+  await rmdir2(scope).catch(() => {
+  });
+}
+async function leaseAvailable(scope) {
+  const directory = await lstat3(scope).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+  });
+  if (!directory) return true;
+  if (!directory.isDirectory()) return false;
+  const markers = await readdir5(scope).catch((error) => {
+    if (error.code !== "ENOENT") throw error;
+    return [];
+  });
+  for (const marker of markers) {
+    const match = MARKER.exec(marker);
+    if (!match) return false;
+    const info = await lstat3(join7(scope, marker)).catch(() => void 0);
+    if (info?.isFile() && liveSince(info.mtimeMs, match[1] === "queued" ? QUEUE_LIFETIME_MS : REFRESH_QUIET_MS)) return false;
+    await removeMarker(scope, marker);
+  }
+  if (!markers.length) await rmdir2(scope).catch(() => {
+  });
+  return true;
+}
+async function installLease(store, scope, marker, payload) {
+  const stage = await mkdtemp2(join7(store, ".stage-"));
+  try {
+    await writeFile3(join7(stage, marker), payload, { flag: "wx", mode: 384 });
+    await rename3(stage, scope);
+  } finally {
+    await rm3(stage, { recursive: true, force: true }).catch(() => {
+    });
+  }
+}
+async function queueDocumentationRefresh(entrypoint, job) {
+  try {
+    const normalized2 = normalizeJob(job);
+    if (!normalized2) return false;
+    const token = randomUUID3();
+    const payload = JSON.stringify({ ...normalized2, token });
+    if (Buffer.byteLength(payload) > MAX_PAYLOAD_BYTES) return false;
+    const { store, scope } = leasePaths(normalized2);
+    if (!await leaseAvailable(scope)) return false;
+    await mkdir3(store, { recursive: true, mode: 448 });
+    if (!(await lstat3(store)).isDirectory()) return false;
+    const marker = `queued-${token}.json`;
+    await installLease(store, scope, marker, payload);
+    try {
+      const child = spawn(process.execPath, [entrypoint, "__refresh-docs", payload], {
+        detached: true,
+        stdio: "ignore",
+        windowsHide: true
+      });
+      child.unref();
+      const started = await new Promise((done) => {
+        child.once("spawn", () => done(true));
+        child.once("error", () => done(false));
+      });
+      if (started) return true;
+    } catch {
+    }
+    await removeMarker(scope, marker);
+  } catch {
+  }
+  return false;
+}
+async function runDocumentationRefresh(payload, refresh) {
+  let timeout;
+  let started = false;
+  try {
+    if (typeof payload !== "string" || Buffer.byteLength(payload) > MAX_PAYLOAD_BYTES) return;
+    const parsed = JSON.parse(payload);
+    const job = normalizeJob(parsed);
+    if (!job || !object(parsed) || typeof parsed.token !== "string" || !TOKEN.test(parsed.token)) return;
+    timeout = setTimeout(() => process.exit(0), WORKER_TIMEOUT_MS);
+    const { store, scope } = leasePaths(job);
+    if (!(await lstat3(scope)).isDirectory()) return;
+    const queued = join7(scope, `queued-${parsed.token}.json`);
+    const running = join7(scope, `running-${parsed.token}.json`);
+    const info = await lstat3(queued);
+    if (!info.isFile() || info.size !== Buffer.byteLength(payload) || !liveSince(info.mtimeMs, QUEUE_LIFETIME_MS) || await readFile4(queued, "utf8") !== payload) return;
+    await rename3(queued, running);
+    started = true;
+    try {
+      await refresh(job);
+    } finally {
+      const now = /* @__PURE__ */ new Date();
+      await utimes2(running, now, now);
+      await rename3(running, join7(scope, `cooldown-${parsed.token}.json`));
+      const entries = await readdir5(store, { withFileTypes: true });
+      await Promise.allSettled(entries.filter((entry) => entry.isDirectory()).map(async ({ name }) => {
+        const path3 = join7(store, name);
+        if (SCOPE2.test(name) && path3 !== scope) await leaseAvailable(path3);
+        if (/^\.stage-[a-z0-9]{6}$/i.test(name) && !liveSince((await lstat3(path3)).mtimeMs, REFRESH_QUIET_MS)) {
+          await rm3(path3, { recursive: true, force: true });
+        }
+      }));
+    }
+  } catch {
+  } finally {
+    if (started) timeout?.unref();
+    else clearTimeout(timeout);
+  }
+}
+
 // src/verikit-cli.ts
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = dirname2(__filename);
-var PLUGIN_ROOT = resolve6(__dirname, "..");
+var PLUGIN_ROOT = resolve7(__dirname, "..");
 function resolveCatalog(rootArg) {
-  const root = resolve6(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
-  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join7(root, dir)));
-  const data = flat ? root : join7(root, "dist");
+  const root = resolve7(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
+  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join8(root, dir)));
+  const data = flat ? root : join8(root, "dist");
   return {
     root,
-    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join7(data, "contracts"),
-    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join7(data, "manifests"),
-    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join7(data, "compositions", "recipes.json")
+    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join8(data, "contracts"),
+    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join8(data, "manifests"),
+    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join8(data, "compositions", "recipes.json")
   };
 }
 async function readCatalogJson(path3) {
   try {
-    return JSON.parse(await readFile4(path3, "utf-8"));
+    return JSON.parse(await readFile5(path3, "utf-8"));
   } catch (err) {
     if (err.code !== "ENOENT") {
       process.stderr.write(`verikit: unable to load catalog file ${path3}: ${err.message}
@@ -7243,7 +7509,7 @@ async function readCatalogJson(path3) {
   }
 }
 async function loadReferenceManifest(kit, catalog) {
-  const manifest = await readCatalogJson(join7(catalog.manifests, `${kit}.json`));
+  const manifest = await readCatalogJson(join8(catalog.manifests, `${kit}.json`));
   if (manifest?.skill === kit && Array.isArray(manifest.references) && manifest.references.every((ref) => typeof ref?.path === "string" && typeof ref.title === "string" && typeof ref.snippet === "string")) {
     return manifest;
   }
@@ -7328,7 +7594,7 @@ async function loadSkills(catalog) {
 `);
     }
   }
-  if (skills.length === 0) fail(`no skills found under ${join7(catalog.root, "skills")}`);
+  if (skills.length === 0) fail(`no skills found under ${join8(catalog.root, "skills")}`);
   process.stderr.write(`verikit: discovered ${skills.length} skill(s) under ${catalog.root}
 `);
   try {
@@ -7380,6 +7646,19 @@ async function addReferences(out, catalog, task, kits, limit, docsMode, selected
   const scoped = sdk && (sdk.status !== "unknown" || sdk.profilePath || sdk.runtimeOS);
   const mayFetch = !scoped || sdk.status === "resolved" && sdk.runtimeOS !== "OpenHarmony";
   const fallback = { official_references: {}, documentation: { mode: docsMode, bundled_fallback_kits: selectedKits } };
+  if (docsMode === "auto" && sdk?.status === "resolved") {
+    const cached = await readCachedAdaptiveDocumentation({ directory, sdk, task, kits: selectedKits, refs: limit });
+    if (cached) {
+      let remaining = AUTO_ARTICLE_LIMIT;
+      for (const job of cached.jobs) {
+        if (!remaining) break;
+        const urls = job.urls.slice(0, remaining);
+        if (await queueDocumentationRefresh(__filename, { ...job, urls })) remaining -= urls.length;
+      }
+      Object.assign(out, cached.result);
+      return;
+    }
+  }
   let fetched = fallback;
   if (mayFetch) {
     try {
@@ -7552,7 +7831,7 @@ async function cmdVerify(args) {
   if (output === "-") {
     output = await readStdin();
   } else if (output.startsWith("@")) {
-    output = await readFile4(output.slice(1), "utf-8");
+    output = await readFile5(output.slice(1), "utf-8");
   }
   if (!output) fail("--output is required (use '-' for stdin or @path for a file)");
   const skills = await loadSkills(resolveCatalog(args.flags.get("root")));
@@ -7600,8 +7879,9 @@ Commands:
 
 The hook and slash command rank up to five Kits and five references per Kit.
 Use --deep --kit to rank references for an explicit Kit selection.
-Documentation defaults to auto. Offline uses cached and bundled docs with
-no network. Refresh revalidates the selected docs and indexes immediately.
+Documentation defaults to auto. A matching cached Kit is returned immediately
+and expired references are refreshed in the background. Offline uses cached
+and bundled docs with no network. Refresh waits for revalidation.
 With --deep, VeriKit detects the workspace SDK and builds compatible local Kit
 snapshots. Use --product to select a build-profile product or --api-version
 to supply the SDK version explicitly.
@@ -7622,6 +7902,8 @@ Environment:
 async function main() {
   const args = parseArgs(process.argv);
   switch (args.command) {
+    case "__refresh-docs":
+      return runDocumentationRefresh(args.positional[0] ?? "", refreshCachedKit);
     case "list-skills":
       return cmdListSkills(args);
     case "route":

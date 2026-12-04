@@ -201,12 +201,16 @@ async function findStore(identity: KitIdentity, create = false) {
   return { store, scope, target }
 }
 
-async function readCurrent(scope: string, kit: string, target: KitBuildTarget, touch: boolean): Promise<RebuiltKit | undefined> {
+async function readCurrent(scope: string, kit: string, target: KitBuildTarget, recentOnly = false): Promise<RebuiltKit | undefined> {
   if (!await plainDirectory(scope)) return
   const pointer = await readJson<Pointer>(join(scope, "current.json"))
   if (!pointer || typeof pointer.generation !== "string" || !HASH.test(pointer.generation)) return
   const snapshot = join(scope, pointer.generation)
-  if (!await plainDirectory(snapshot) || !await plainDirectory(join(snapshot, "references"))) return
+  const snapshotInfo = await lstat(snapshot).catch(() => undefined)
+  if (!snapshotInfo?.isDirectory() || !await plainDirectory(join(snapshot, "references"))) return
+  // Recent generations cannot be evicted by a concurrent publisher. Leave
+  // older generations to the locked reader, which can safely renew their use.
+  if (recentOnly && snapshotInfo.mtimeMs <= Date.now() - (kitBuildLimits.recentDays - 1) * DAY) return
   const manifestPath = join(snapshot, "manifest.json")
   const skillPath = join(snapshot, "SKILL.md")
   const manifest = await readJson<Manifest>(manifestPath)
@@ -226,10 +230,8 @@ async function readCurrent(scope: string, kit: string, target: KitBuildTarget, t
     const check = pointer.checks?.[ref.path]
     references.push({ ...ref, checkedAt: checkedAtValid(check) ? Math.max(ref.checkedAt, check) : ref.checkedAt, localPath })
   }
-  if (touch) {
-    const now = new Date()
-    await utimes(snapshot, now, now).catch(() => {})
-  }
+  const now = new Date()
+  await utimes(snapshot, now, now).catch(() => {})
   return { kit, api: target.api, target, skillPath, manifestPath, references }
 }
 
@@ -237,10 +239,12 @@ export async function readRebuiltKit(identity: KitIdentity): Promise<RebuiltKit 
   try {
     const paths = await findStore(identity)
     if (!paths) return
+    const published = await readCurrent(paths.scope, identity.kit, paths.target, true)
+    if (published) return published
     const unlock = await lock(paths.store)
     if (!unlock) return
     try {
-      return await readCurrent(paths.scope, identity.kit, paths.target, true)
+      return await readCurrent(paths.scope, identity.kit, paths.target)
     } finally {
       await unlock()
     }
@@ -382,7 +386,7 @@ export async function rebuildKit(identity: KitIdentity & {
     const unlock = await lock(store)
     if (!unlock) return
     try {
-      const previous = await readCurrent(scope, identity.kit, target, true)
+      const previous = await readCurrent(scope, identity.kit, target)
       const removed = new Set(identity.removeUrls)
       const invalidate = previous?.references.some(ref => removed.has(ref.url))
       const retireUnsafe = () => invalidate ? rm(join(scope, "current.json"), { force: true }).catch(() => {}) : undefined
@@ -433,7 +437,7 @@ export async function rebuildKit(identity: KitIdentity & {
           return invalidate ? undefined : previous
         }
         await writePointer(scope, { generation, checks: Object.fromEntries(references.map(ref => [ref.path, ref.checkedAt])) })
-        return await readCurrent(scope, identity.kit, target, true)
+        return await readCurrent(scope, identity.kit, target)
       } catch {
         await retireUnsafe()
         return invalidate ? undefined : previous

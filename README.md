@@ -49,6 +49,7 @@ node dist/verikit-cli.js route --task "用 ArkData 用户首选项持久化本�
 `--deep` 默认使用 `auto` 模式。VeriKit 先用本地 Kit 排序，再通过华为官方
 文档索引为选定的 Kit 查找、下载和缓存少量 Markdown。任务文字只在本地用于
 排序。自动联网的总等待约为 2.5 秒，只查询最多两个分类索引和三篇文章。
+如果已有与当前 SDK 和任务匹配的 Kit，会直接返回该 Kit，并在后台更新过期引用。
 
 - `--docs offline` 完全关闭网络，使用已有缓存及内置参考。
 - `--docs refresh` 立即重新检查选定文档及索引。自动模式下索引缓存保鲜
@@ -146,9 +147,16 @@ and three articles per route.
 
 | Mode | Behavior |
 | --- | --- |
-| `auto` (default) | Reuse fresh cache entries. Refresh expired indexes after seven days and articles after one day. Fall back to stale cached or bundled references if Huawei is unavailable. |
+| `auto` (default) | Return a cached Kit immediately when it matches the workspace SDK and task. Revalidate its expired references in the background. On a cache miss, try online discovery within the 2.5-second network budget and fall back to cached or bundled references. |
 | `offline` | Use cached Markdown and bundled references without a network request. |
 | `refresh` | Recheck indexes and up to six relevant articles immediately, with an eight-second network budget. |
+
+On a matching Kit cache hit, `documentation.cache_status` is `fresh-cache`
+or `stale-cache`. Each reference reports its last check time. Background jobs
+revalidate up to three used articles after one day and publish finished snapshots
+atomically. Indexes expire after seven days and are revalidated on discovery.
+When Huawei removes a cached article, the worker also checks the current index
+for a replacement.
 
 ```bash
 node dist/verikit-cli.js route --task "Persist local settings with ArkData Preferences in ArkTS" --deep --kit arkdata --docs refresh

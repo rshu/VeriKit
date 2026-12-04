@@ -111,6 +111,13 @@ test("concurrent updates publish complete snapshots without losing articles", as
   await assert.rejects(stat(orphan), { code: "ENOENT" })
 })
 
+test("a recent published Kit stays readable while the write lock is held", async t => {
+  const identity = await setup(t)
+  const published = await rebuildKit({ ...identity, documents: [article("preferences")] })
+  await writeFile(join(identity.directory, "kit-builds", "v1", ".lock"), "", { flag: "wx" })
+  assert.equal((await readRebuiltKit(identity)).skillPath, published.skillPath)
+})
+
 test("a damaged snapshot can be rebuilt without modifying its emitted path", async t => {
   const identity = await setup(t)
   const documents = [article("preferences")]

@@ -1,21 +1,26 @@
-import { rankTaskReferences } from "../reference-ranking.js"
+import { coversReferenceTopics, rankTaskReferences } from "../reference-ranking.js"
 import { projectHuaweiArticle } from "./api-compatibility.js"
-import { type DocumentationCache } from "./cache.js"
-import { readRebuiltKit, rebuildKit } from "./kit-build.js"
-import { type officialDocumentation } from "./runtime.js"
+import { type BackgroundRefreshJob } from "./background.js"
+import { DocumentationCache } from "./cache.js"
+import { readRebuiltKit, rebuildKit, type KitBuildTarget } from "./kit-build.js"
+import { AUTO_ARTICLE_LIMIT, isDocumentationArticleFresh, officialDocumentation } from "./runtime.js"
+import { matchesCachedArticle } from "./sources.js"
 import { normalizeApiVersion, type WorkspaceSdk } from "./workspace-sdk.js"
 
 type OfficialDocumentation = Awaited<ReturnType<typeof officialDocumentation>>
 type BuiltKit = NonNullable<Awaited<ReturnType<typeof readRebuiltKit>>>
 type BuildDocument = Parameters<typeof rebuildKit>[0]["documents"][number]
 
-interface AdaptiveOptions {
+interface AdaptiveScope {
   directory: string
-  cache: DocumentationCache
   sdk: WorkspaceSdk
   task: string
   kits: string[]
   refs: number
+}
+
+interface AdaptiveOptions extends AdaptiveScope {
+  cache: DocumentationCache
   fetched: OfficialDocumentation
 }
 
@@ -58,13 +63,124 @@ function forTask(kit: BuiltKit, task: string, refs: number) {
   }
 }
 
+function targetForSdk(sdk: WorkspaceSdk): KitBuildTarget | undefined {
+  if (!sdk.sdkVersion || sdk.status !== "resolved" || sdk.runtimeOS === "OpenHarmony") return
+  return {
+    api: sdk.sdkVersion,
+    minApi: normalizeApiVersion(sdk.compatibleSdkVersion),
+    runtime: sdk.runtimeOS,
+    product: sdk.product,
+    compileApi: normalizeApiVersion(sdk.compileSdkVersion),
+    targetApi: normalizeApiVersion(sdk.targetSdkVersion),
+  }
+}
+
+export async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, refs }: AdaptiveScope) {
+  const target = targetForSdk(sdk)
+  if (!target || !kits.length) return
+  const adaptive: Record<string, ReturnType<typeof forTask>> = Object.create(null)
+  const jobs: BackgroundRefreshJob[] = []
+  const matched: { title: string }[] = []
+  const now = Date.now()
+
+  for (const kit of kits) {
+    const built = await readRebuiltKit({ directory, kit, target })
+    if (!built) return
+    const ranked = forTask(built, task, refs)
+    const relevant = ranked.references.filter(ref => matchesCachedArticle(task, kit, ref))
+    if (!relevant.length) return
+    matched.push(...relevant)
+    adaptive[kit] = ranked
+    const urls = relevant.filter(ref => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now))
+      .slice(0, AUTO_ARTICLE_LIMIT).map(ref => ref.url)
+    if (urls.length) jobs.push({ directory, kit, target, urls })
+  }
+  if (!coversReferenceTopics(task, matched)) return
+
+  return {
+    jobs,
+    result: {
+      official_references: {},
+      adaptive_kits: adaptive,
+      documentation: {
+        mode: "auto",
+        adaptive_status: "ready",
+        cache_status: jobs.length ? "stale-cache" : "fresh-cache",
+        unverified_articles: {},
+        bundled_fallback_kits: [],
+      },
+    },
+  }
+}
+
+async function updateKit({ directory, kit, target, cache }: {
+  directory: string
+  kit: string
+  target: KitBuildTarget
+  cache: DocumentationCache
+}, references: OfficialDocumentation["official_references"][string], missing?: ReadonlyMap<string, string>) {
+  const documents: BuildDocument[] = []
+  const removeUrls: string[] = []
+  let unverified = 0
+  for (const reference of references ?? []) {
+    const source = await cache.read(reference.url)
+    if (!source) continue
+    const projection = projectHuaweiArticle(source.content, target.api)
+    if (projection.status === "projected" && projection.content) {
+      documents.push({
+        title: reference.title,
+        url: reference.url,
+        markdown: projection.content,
+        compatibility: "projected",
+        minimumApi: projection.minimumApi,
+        checkedAt: source.checkedAt,
+      })
+    } else {
+      unverified++
+      if (projection.status === "incompatible" && reference.source === "live") removeUrls.push(reference.url)
+    }
+  }
+  if (missing) {
+    for (const [url, title] of missing) {
+      // Retire a removed URL only after its same-title successor projects
+      // successfully for this workspace's SDK.
+      if (documents.some(doc => !missing.has(doc.url) && doc.title === title)) removeUrls.push(url)
+    }
+  }
+  const built = documents.length || removeUrls.length
+    ? await rebuildKit({ directory, kit, target, documents, removeUrls })
+    : await readRebuiltKit({ directory, kit, target })
+  return { built, unverified }
+}
+
+export async function refreshCachedKit({ directory, kit, target, urls }: BackgroundRefreshJob): Promise<void> {
+  const cache = new DocumentationCache(directory)
+  const published = await readRebuiltKit({ directory, kit, target })
+  const titles = new Map(published?.references.map(ref => [ref.url, ref.title]))
+  // Recover moved pages using public source titles, including when only the
+  // generated Kit still has a copy of the old reference.
+  const task = urls.map(url => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ")
+  const fetched = await officialDocumentation({
+    mode: "auto", task, refsByKit: { [kit]: [] }, cache, sdkScoped: true, refreshArticles: { kit, urls },
+  })
+  const references = fetched.official_references[kit]
+  if (references?.length) {
+    const missing = new Map<string, string>()
+    for (const url of fetched.missing_articles ?? []) {
+      const title = titles.get(url) ?? references.find(ref => ref.url === url)?.title
+      if (title) missing.set(url, title)
+    }
+    await updateKit({ directory, kit, target, cache }, references, missing)
+  }
+}
+
 export async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fetched }: AdaptiveOptions) {
-  const api = sdk.sdkVersion
   const documentation = fetched.documentation
   const adaptive: Record<string, ReturnType<typeof forTask>> = Object.create(null)
   const unverified: Record<string, number> = Object.create(null)
 
-  if (!api || sdk.status !== "resolved" || sdk.runtimeOS === "OpenHarmony") {
+  const target = targetForSdk(sdk)
+  if (!target) {
     return {
       official_references: {},
       adaptive_kits: adaptive,
@@ -76,39 +192,10 @@ export async function adaptDocumentation({ directory, cache, sdk, task, kits, re
     }
   }
 
-  const target = {
-    api,
-    minApi: normalizeApiVersion(sdk.compatibleSdkVersion),
-    runtime: sdk.runtimeOS,
-    product: sdk.product,
-    compileApi: normalizeApiVersion(sdk.compileSdkVersion),
-    targetApi: normalizeApiVersion(sdk.targetSdkVersion),
-  }
-
   for (const kit of kits) {
-    const documents: BuildDocument[] = []
-    const removeUrls: string[] = []
-    for (const reference of fetched.official_references[kit] ?? []) {
-      const source = await cache.read(reference.url)
-      if (!source) continue
-      const projection = projectHuaweiArticle(source.content, api)
-      if (projection.status === "projected" && projection.content) {
-        documents.push({
-          title: reference.title,
-          url: reference.url,
-          markdown: projection.content,
-          compatibility: "projected",
-          minimumApi: projection.minimumApi,
-          checkedAt: source.checkedAt,
-        })
-      } else {
-        unverified[kit] = (unverified[kit] ?? 0) + 1
-        if (projection.status === "incompatible" && reference.source === "live") removeUrls.push(reference.url)
-      }
-    }
-    const built = documents.length || removeUrls.length
-      ? await rebuildKit({ directory, kit, target, documents, removeUrls })
-      : await readRebuiltKit({ directory, kit, target })
+    const refreshed = await updateKit({ directory, kit, target, cache }, fetched.official_references[kit])
+    const { built } = refreshed
+    if (refreshed.unverified) unverified[kit] = refreshed.unverified
     if (built) adaptive[kit] = forTask(built, task, refs)
   }
   return {

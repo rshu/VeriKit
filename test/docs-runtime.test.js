@@ -4,7 +4,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { DocumentationCache } from "../src/documentation/cache.ts"
-import { HUAWEI_INDEX_URL } from "../src/documentation/huawei.ts"
+import { HUAWEI_INDEX_URL, HuaweiFetchError } from "../src/documentation/huawei.ts"
 import { documentationMode, officialDocumentation } from "../src/documentation/runtime.ts"
 
 const host = "https://developer.huawei.com/consumer/cn"
@@ -102,6 +102,46 @@ test("auto reuses stale official Markdown when its refresh fails", async t => {
   })
   assert.equal(official_references["calendar-kit"][0].source, "stale-cache")
   assert.deepEqual(documentation.bundled_fallback_kits, [])
+})
+
+test("background revalidation uses selected article URLs without fetching indexes", async t => {
+  const f = fixture(t)
+  await f.lookup("auto")
+  f.advance(48 * 60 * 60 * 1_000)
+  const count = f.calls.length
+  const result = await f.lookup("auto", {
+    sdkScoped: true,
+    refreshArticles: { kit: "calendar-kit", urls: [newPage, newPage, references, "https://example.com/page.md"] },
+  })
+  assert.deepEqual(f.calls.slice(count), [{ url: newPage, etag: '"sample-v1"' }])
+  assert.equal(result.official_references["calendar-kit"][0].source, "live")
+  assert.equal(result.official_references["calendar-kit"][0].checked_at, "2026-12-03T00:00:00.000Z")
+})
+
+test("a missing cached article refreshes its indexes and finds a replacement", async t => {
+  const f = fixture(t)
+  await f.lookup("auto")
+  f.advance(48 * 60 * 60 * 1_000)
+  const moved = host + "/doc/doccenter-references/api/calendar-resumable-events-overview.md"
+  const requested = []
+  const result = await f.lookup("auto", {
+    sdkScoped: true,
+    refreshArticles: { kit: "calendar-kit", urls: [newPage] },
+    fetchResource: async url => {
+      requested.push(url)
+      if (url === newPage) throw new HuaweiFetchError("Gone", 410)
+      const text = url === references ? bodies.get(references).replace(newPage, moved)
+        : url === moved ? markdown : bodies.get(url)
+      assert.ok(text, `Unexpected request URL: ${url}`)
+      return { status: "ok", url, title: "Resumable Events", text }
+    },
+  })
+  assert.equal(requested.filter(url => url === newPage).length, 1)
+  assert.ok(requested.includes(references))
+  assert.deepEqual([...result.missing_articles], [newPage])
+  assert.deepEqual(result.official_references["calendar-kit"].map(ref => [ref.url, ref.source]), [
+    [newPage, "stale-cache"], [moved, "live"],
+  ])
 })
 
 test("documentation mode validation is explicit", () => {

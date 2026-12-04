@@ -1,7 +1,7 @@
 import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 import { DocumentationCache, type CachedResource } from "./cache.js"
-import { HUAWEI_INDEX_URL, HuaweiFetchError, fetchHuaweiResource, parseHuaweiIndex } from "./huawei.js"
+import { HUAWEI_INDEX_URL, HuaweiFetchError, fetchHuaweiResource, huaweiResourceKind, parseHuaweiIndex } from "./huawei.js"
 import { chooseSectionIndexes, selectOfficialArticles, type RoutedReference } from "./sources.js"
 
 export type DocumentationMode = "auto" | "offline" | "refresh"
@@ -24,6 +24,7 @@ interface DocumentationOptions {
   refsByKit: Readonly<Record<string, readonly RoutedReference[]>>
   cache: DocumentationCache
   sdkScoped?: boolean
+  refreshArticles?: { kit: string; urls: readonly string[] }
   fetchResource?: typeof fetchHuaweiResource
   now?: () => number
 }
@@ -36,6 +37,7 @@ interface LoadedResource {
 const hour = 60 * 60 * 1_000
 const INDEX_TTL = 7 * 24 * hour
 const ARTICLE_TTL = 24 * hour
+export const AUTO_ARTICLE_LIMIT = 3
 const AUTO_BUDGET = 2_500
 const REFRESH_BUDGET = 8_000
 const MAX_SECTION_INDEXES = 2
@@ -43,9 +45,13 @@ const BACKOFF_KEY = "verikit:documentation-network-failure"
 const BACKOFF_DURATION = 60_000
 const UPSTREAM_UNAVAILABLE = "unavailable"
 
-function isFresh(resource: CachedResource, now: number, lifetime: number) {
+function isFresh(resource: Pick<CachedResource, "checkedAt">, now: number, lifetime: number) {
   const age = now - resource.checkedAt
   return age >= 0 && age < lifetime
+}
+
+export function isDocumentationArticleFresh(checkedAt: number, now = Date.now()) {
+  return isFresh({ checkedAt }, now, ARTICLE_TTL)
 }
 
 export function documentationMode(value: string | undefined): DocumentationMode {
@@ -62,14 +68,14 @@ export function documentationCacheDirectory(env: NodeJS.ProcessEnv = process.env
 }
 
 export async function officialDocumentation({
-  mode, task, refsByKit, cache, sdkScoped = false, fetchResource = fetchHuaweiResource, now = Date.now,
+  mode, task, refsByKit, cache, sdkScoped = false, refreshArticles, fetchResource = fetchHuaweiResource, now = Date.now,
 }: DocumentationOptions) {
-  const kits = Object.keys(refsByKit)
-  const maximum = mode === "refresh" ? 6 : 3
+  const kits = refreshArticles ? [refreshArticles.kit] : Object.keys(refsByKit)
+  const maximum = mode === "refresh" ? 6 : AUTO_ARTICLE_LIMIT
   const official: Record<string, OfficialReference[]> = Object.create(null)
   const controller = new AbortController()
   const timer = mode === "offline" ? undefined : setTimeout(
-    () => controller.abort(), mode === "refresh" ? REFRESH_BUDGET : AUTO_BUDGET,
+    () => controller.abort(), mode === "refresh" || refreshArticles ? REFRESH_BUDGET : AUTO_BUDGET,
   )
   const requests = new Map<string, Promise<LoadedResource | undefined>>()
   let coolingDown = false
@@ -77,13 +83,14 @@ export async function officialDocumentation({
   let attempted = 0
   let networkFailures = 0
   let successful = 0
+  const missingSelectedArticles = new Set<string>()
 
-  async function load(url: string, maxAge: number): Promise<LoadedResource | undefined> {
+  async function load(url: string, maxAge: number, force: boolean): Promise<LoadedResource | undefined> {
     const cached = await cache.read(url)
     const fallback: LoadedResource | undefined = cached
       ? { resource: cached, source: isFresh(cached, now(), maxAge) ? "cache" : "stale-cache" }
       : undefined
-    if (mode === "offline" || coolingDown || controller.signal.aborted || (mode === "auto" && fallback?.source === "cache")) {
+    if (mode === "offline" || coolingDown || controller.signal.aborted || (mode === "auto" && !force && fallback?.source === "cache")) {
       return fallback
     }
     attempted++
@@ -116,6 +123,9 @@ export async function officialDocumentation({
       successful++
       return { resource, source: "live" }
     } catch (error) {
+      if (refreshArticles?.urls.includes(url) && error instanceof HuaweiFetchError && (error.status === 404 || error.status === 410)) {
+        missingSelectedArticles.add(url)
+      }
       if (controller.signal.aborted || error instanceof TypeError ||
         (error instanceof HuaweiFetchError && (error.status === 429 || (error.status ?? 0) >= 500))) {
         networkFailures++
@@ -124,70 +134,87 @@ export async function officialDocumentation({
     }
   }
 
-  function get(url: string, maxAge: number) {
+  function get(url: string, maxAge: number, force = false) {
     let pending = requests.get(url)
     if (!pending) {
-      pending = load(url, maxAge)
+      pending = load(url, maxAge, force)
       requests.set(url, pending)
     }
     return pending
   }
 
-  try {
-    if (kits.length) {
-      if (mode !== "offline") {
-        previousBackoff = await cache.read(BACKOFF_KEY)
-        coolingDown = mode === "auto" && previousBackoff?.content === UPSTREAM_UNAVAILABLE &&
-          isFresh(previousBackoff, now(), BACKOFF_DURATION)
-      }
-      // Start one known article alongside discovery to get useful cold-cache
-      // results within the same deadline, even if an index is slow.
-      const seed = mode === "auto" ? selectOfficialArticles(task, refsByKit, [], 1, sdkScoped)[0] : undefined
-      if (seed) void get(seed.url, ARTICLE_TTL)
-      // On an interactive turn, start the known sections immediately from the
-      // previous root or verified defaults. Refresh can wait for the new root.
-      const rootRefresh = mode === "auto" ? get(HUAWEI_INDEX_URL, INDEX_TTL) : undefined
-      const root = mode === "refresh"
-        ? (await get(HUAWEI_INDEX_URL, INDEX_TTL))?.resource
-        : await cache.read(HUAWEI_INDEX_URL)
-      const rootEntries = root ? parseHuaweiIndex(root.content, HUAWEI_INDEX_URL) : []
-      const indexes = chooseSectionIndexes(kits, rootEntries).slice(0, MAX_SECTION_INDEXES)
-      const sectionEntries = (await Promise.all(indexes.map(async ({ url }) => {
-        const index = await get(url, INDEX_TTL)
-        return index ? parseHuaweiIndex(index.resource.content, url) : []
-      }))).flat()
-      const discovered = selectOfficialArticles(task, refsByKit, sectionEntries, maximum, sdkScoped)
-      // The current index can replace a seeded URL. Count any speculative
-      // request toward the same download cap and prefer the current mapping.
-      const reserved = seed && !discovered.some(article => article.url === seed.url) ? 1 : 0
-      const articles = discovered.slice(0, maximum - reserved)
+  async function materialize(article: { kit: string; url: string; title: string; bundledPath?: string }) {
+    const result = await get(article.url, ARTICLE_TTL)
+    if (!result) return
+    const path = sdkScoped ? undefined : await cache.exposeMarkdown(result.resource)
+    if (!sdkScoped && !path) return
+    return {
+      kit: article.kit,
+      reference: {
+        title: result.resource.title || article.title,
+        url: article.url,
+        local_path: path,
+        source: result.source,
+        checked_at: new Date(result.resource.checkedAt).toISOString(),
+        last_modified: result.resource.lastModified,
+        bundled_path: article.bundledPath,
+      } satisfies OfficialReference,
+    }
+  }
 
-      async function materialize(article: typeof articles[number]) {
-        const result = await get(article.url, ARTICLE_TTL)
-        if (!result) return
-        const path = sdkScoped ? undefined : await cache.exposeMarkdown(result.resource)
-        if (!sdkScoped && !path) return
-        return {
-          kit: article.kit,
-          reference: {
-            title: result.resource.title || article.title,
-            url: article.url,
-            local_path: path,
-            source: result.source,
-            checked_at: new Date(result.resource.checkedAt).toISOString(),
-            last_modified: result.resource.lastModified,
-            bundled_path: article.bundledPath,
-          } satisfies OfficialReference,
-        }
-      }
-      const materialized = await Promise.all(articles.map(materialize))
-      if (reserved && seed && !materialized.some(item => item?.kit === seed.kit)) {
-        materialized.push(await materialize(seed))
-      }
-      for (const item of materialized) {
-        if (item) (official[item.kit] ??= []).push(item.reference)
-      }
-      await rootRefresh
+  function collect(materialized: Awaited<ReturnType<typeof materialize>>[]) {
+    for (const item of materialized) {
+      if (item) (official[item.kit] ??= []).push(item.reference)
+    }
+  }
+
+  async function discover(recheckIndexes = false) {
+    // Start one known article alongside discovery to get useful cold-cache
+    // results within the same deadline, even if an index is slow.
+    const seed = mode === "auto" && !recheckIndexes
+      ? selectOfficialArticles(task, refsByKit, [], 1, sdkScoped)[0] : undefined
+    if (seed) void get(seed.url, ARTICLE_TTL)
+    // On an interactive turn, start the known sections immediately from the
+    // previous root or verified defaults. Refresh can wait for the new root.
+    const rootRefresh = mode === "auto" && !recheckIndexes ? get(HUAWEI_INDEX_URL, INDEX_TTL) : undefined
+    const root = mode === "refresh" || recheckIndexes
+      ? (await get(HUAWEI_INDEX_URL, INDEX_TTL, recheckIndexes))?.resource
+      : await cache.read(HUAWEI_INDEX_URL)
+    const rootEntries = root ? parseHuaweiIndex(root.content, HUAWEI_INDEX_URL) : []
+    const indexes = chooseSectionIndexes(kits, rootEntries).slice(0, MAX_SECTION_INDEXES)
+    const sectionEntries = (await Promise.all(indexes.map(async ({ url }) => {
+      const index = await get(url, INDEX_TTL, recheckIndexes)
+      return index ? parseHuaweiIndex(index.resource.content, url) : []
+    }))).flat()
+    const lookups = recheckIndexes ? maximum + (refreshArticles?.urls.length ?? 0) : maximum
+    const discovered = selectOfficialArticles(task, refsByKit, sectionEntries, lookups, sdkScoped)
+    // The current index can replace a seeded URL. Count any speculative
+    // request toward the same download cap and prefer the current mapping.
+    const reserved = seed && !discovered.some(article => article.url === seed.url) ? 1 : 0
+    const articles = discovered.filter(article => !recheckIndexes || !requests.has(article.url)).slice(0, maximum - reserved)
+
+    const materialized = await Promise.all(articles.map(materialize))
+    if (reserved && seed && !materialized.some(item => item?.kit === seed.kit)) {
+      materialized.push(await materialize(seed))
+    }
+    collect(materialized)
+    await rootRefresh
+  }
+
+  try {
+    if (kits.length && mode !== "offline") {
+      previousBackoff = await cache.read(BACKOFF_KEY)
+      coolingDown = mode === "auto" && previousBackoff?.content === UPSTREAM_UNAVAILABLE &&
+        isFresh(previousBackoff, now(), BACKOFF_DURATION)
+    }
+    if (refreshArticles) {
+      const articles = [...new Set(refreshArticles.urls)].filter(url => huaweiResourceKind(url) === "document").slice(0, maximum)
+      collect(await Promise.all(articles.map(url => materialize({ kit: refreshArticles.kit, url, title: url }))))
+      // A removed article can have a successor in Huawei's current index.
+      // Keep the previous snapshot usable throughout the same worker budget.
+      if (missingSelectedArticles.size && !controller.signal.aborted) await discover(true)
+    } else if (kits.length) {
+      await discover()
     }
     if (attempted > 0 && attempted === networkFailures) {
       await cache.write({ url: BACKOFF_KEY, content: UPSTREAM_UNAVAILABLE, checkedAt: now() })
@@ -197,6 +224,7 @@ export async function officialDocumentation({
     return {
       official_references: official,
       documentation: { mode, bundled_fallback_kits: kits.filter(kit => !official[kit]?.length) },
+      ...(refreshArticles ? { missing_articles: missingSelectedArticles } : {}),
     }
   } finally {
     clearTimeout(timer)
