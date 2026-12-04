@@ -1,0 +1,20 @@
+{
+  "name": "verikit-codex",
+  "interface": {
+    "displayName": "VeriKit for Codex"
+  },
+  "plugins": [
+    {
+      "name": "verikit",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Developer Tools"
+    }
+  ]
+}

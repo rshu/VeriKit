@@ -1,0 +1,13 @@
+{
+  "name": "verikit",
+  "version": "0.0.9",
+  "description": "Route HarmonyOS development tasks to SDK Kits, composition recipes, and workspace-compatible references.",
+  "skills": "./codex/skills/",
+  "hooks": "./codex/hooks.json",
+  "interface": {
+    "displayName": "VeriKit",
+    "shortDescription": "Find HarmonyOS Kits and SDK references",
+    "developerName": "VeriKit",
+    "category": "Developer Tools"
+  }
+}

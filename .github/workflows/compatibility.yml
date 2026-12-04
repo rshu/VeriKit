@@ -47,6 +47,25 @@ jobs:
       - run: npm run check:claude
       - run: npm run check:claude-resume
 
+  codex:
+    name: Latest Codex CLI
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm install --global @openai/codex@latest
+      - run: codex --version
+      - name: Test the packaged Codex plugin
+        run: |
+          verikit_package_dir="$(mktemp -d "$RUNNER_TEMP/verikit-codex.XXXXXX")"
+          npm pack --silent --ignore-scripts --pack-destination "$verikit_package_dir"
+          tar -xzf "$verikit_package_dir"/verikit-claude-code-plugin-*.tgz -C "$verikit_package_dir"
+          npm run check:codex -- "$verikit_package_dir/package"
+
   opencode:
     name: Latest OpenCode 2.x
     runs-on: ubuntu-latest
