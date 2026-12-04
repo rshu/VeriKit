@@ -35,6 +35,11 @@ const LOCAL = /\blocal(?:ly)?\b|\boffline\b|本地|离线/i
 const SYNC = /\b(?:sync|synchroniz\w*|synchronis\w*|cross[- ]device|cloud)\b|同步|端云|跨设备/i
 const DIAGNOSTIC = /\b(?:debug\w*|troubleshoot\w*|faq)\b|调试|常见问题/i
 
+export function coversReferenceTopics(task: string, references: readonly { title: string }[]): boolean {
+  const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task))
+  return topics.length < 2 || topics.every(({ title }) => references.some(reference => title.test(reference.title)))
+}
+
 export function rankTaskReferences(task: string, refs: ReferenceDoc[], limit: number) {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task))
   const arkts = ARKTS.test(task)

@@ -10,6 +10,7 @@ const tests = readdirSync(directory)
 const classifier = fileURLToPath(new URL("src/conflict.test.ts", root))
 const result = spawnSync(process.execPath, ["--import", "tsx", "--test", classifier, ...tests], {
   cwd: fileURLToPath(root),
+  env: { ...process.env, VERIKIT_DOCS_MODE: "offline", VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "" },
   stdio: "inherit",
 })
 

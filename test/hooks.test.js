@@ -33,12 +33,13 @@ function hookFixture(t) {
   writeFileSync(join(root, 'dist', 'verikit-cli.js'), [
     'const args = process.argv.slice(2)',
     'const task = args.find(arg => arg.startsWith("--task=")).slice(7)',
+    'const workspace = args.find(arg => arg.startsWith("--workspace="))?.slice(12)',
     'const exact = args.indexOf("--kit")',
     'let result = { task, routing: { status: "single_kit", relevant: false } }',
     'if (exact !== -1) {',
     '  const selected_kits = args[exact + 1].split(",")',
     '  const deep_references = Object.fromEntries(selected_kits.map(name => [name, [{path: "references/" + name + ".md"}]]))',
-    '  result = { task, selected_kits, deep_references }',
+    '  result = { task, workspace, selected_kits, deep_references }',
     '} else if (task.includes("notification reminder")) {',
     '  const recipe = { id: "notification-with-action", skills: ["notification-kit", "ability-kit", "arkts"] }',
     '  const top_k = [{name:"ringtone-kit"},{name:"share-kit"}]',
@@ -46,6 +47,7 @@ function hookFixture(t) {
     '} else if (task.includes("ArkData")) {',
     '  result.routing = { status: "agree", relevant: true, directive: "Proceed with arkdata." }',
     '  result.bundle = ["arkdata"]',
+    '  result.official_references = { arkdata: [{ local_path: "official-arkdata.md", source: "cache" }] }',
     '} else if (task === "Use the recommended recipe.") {',
     '  result.routing = { status: "single_kit", relevant: true }',
     '}',
@@ -83,16 +85,17 @@ function context(output) {
 }
 
 test('confirmed menu answer ranks the exact Kits against the original task', t => {
-  const { invoke } = hookFixture(t)
+  const { invoke, root } = hookFixture(t)
   const first = context(invoke('UserPromptSubmit', { prompt: initialTask }))
   assert.equal(first.route.routing.status, 'conflict')
   assert.match(first.guidance, /Use the numbered conflict menu/)
   assert.match(first.guidance, /End the turn/)
   assert.deepEqual(invoke('Stop', { last_assistant_message: recipeMenu }), { continue: true })
 
-  const next = context(invoke('UserPromptSubmit', { prompt: 'Use notification-kit, ability-kit, and arkts.' }))
+  const next = context(invoke('UserPromptSubmit', { prompt: 'Use notification-kit, ability-kit, and arkts.', cwd: join(root, 'other') }))
   assert.equal(next.route.routing.status, 'confirmed')
   assert.equal(next.route.task, initialTask)
+  assert.equal(next.route.workspace, root)
   assert.deepEqual(next.route.bundle, recipeKits)
   assert.deepEqual(Object.keys(next.route.deep_references), recipeKits)
   assert.match(next.guidance, /Proceed with the confirmed Kits/)
@@ -136,6 +139,9 @@ test('automatic routes abstain on unrelated prompts and proceed directly on agre
   assert.deepEqual(invoke('UserPromptSubmit', {}, '{invalid'), { continue: true })
   const { route, guidance } = context(invoke('UserPromptSubmit', { prompt: 'Add ArkData Preferences.' }))
   assert.equal(route.routing.status, 'agree')
+  assert.equal(route.official_references.arkdata[0].local_path, 'official-arkdata.md')
+  assert.match(guidance, /adaptive_kits/)
+  assert.match(guidance, /official_references/)
   assert.doesNotMatch(guidance, /menu|wait for/i)
 })
 

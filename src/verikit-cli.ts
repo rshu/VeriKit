@@ -55,6 +55,11 @@ import {
 import { classifyConflict, band, topKits } from "./conflict.js"
 import { analyzeTask } from "./routing-policy.js"
 import { rankTaskReferences } from "./reference-ranking.js"
+import { DocumentationCache } from "./documentation/cache.js"
+import { AUTO_ARTICLE_LIMIT, documentationCacheDirectory, documentationMode, officialDocumentation, type DocumentationMode } from "./documentation/runtime.js"
+import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, workspaceSdkSummary } from "./documentation/adaptive.js"
+import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentation/background.js"
+import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -122,7 +127,10 @@ interface ParsedArgs {
   positional: string[]
 }
 
-const VALUE_FLAGS = new Set(["task", "root", "top", "top-k", "refs", "kit", "skill", "output"])
+const VALUE_FLAGS = new Set([
+  "task", "root", "top", "top-k", "refs", "kit", "skill", "output", "docs",
+  "workspace", "api-version", "product",
+])
 
 function parseArgs(argv: string[]): ParsedArgs {
   const args = argv.slice(2)
@@ -228,6 +236,9 @@ async function addReferences(
   task: string,
   kits: string[],
   limit: number,
+  docsMode: DocumentationMode,
+  selectedKits: string[],
+  sdk: WorkspaceSdk | undefined,
 ) {
   const references: Record<string, ReturnType<typeof rankTaskReferences>> = Object.create(null)
   const missing: string[] = []
@@ -245,6 +256,42 @@ async function addReferences(
   out.deep_references = references
   if (missing.length) out.deep_references_no_manifest = missing
   if (unmatched.length) out.deep_references_unmatched = unmatched
+
+  if (!selectedKits.length || catalog.root !== PLUGIN_ROOT || process.env.VERIKIT_MANIFESTS_DIR) return
+  const refsByKit = Object.fromEntries(selectedKits.map(kit => [kit, references[kit] ?? []]))
+  const directory = documentationCacheDirectory()
+  const cache = new DocumentationCache(directory)
+  const scoped = sdk && (sdk.status !== "unknown" || sdk.profilePath || sdk.runtimeOS)
+  const mayFetch = !scoped || (sdk.status === "resolved" && sdk.runtimeOS !== "OpenHarmony")
+  const fallback = { official_references: {}, documentation: { mode: docsMode, bundled_fallback_kits: selectedKits } }
+  if (docsMode === "auto" && sdk?.status === "resolved") {
+    const cached = await readCachedAdaptiveDocumentation({ directory, sdk, task, kits: selectedKits, refs: limit })
+    if (cached) {
+      let remaining = AUTO_ARTICLE_LIMIT
+      for (const job of cached.jobs) {
+        if (!remaining) break
+        const urls = job.urls.slice(0, remaining)
+        if (await queueDocumentationRefresh(__filename, { ...job, urls })) remaining -= urls.length
+      }
+      Object.assign(out, cached.result)
+      return
+    }
+  }
+  let fetched: Awaited<ReturnType<typeof officialDocumentation>> = fallback
+  if (mayFetch) {
+    try {
+      fetched = await officialDocumentation({ mode: docsMode, task, refsByKit, cache, sdkScoped: !!scoped })
+    } catch {
+      // Local fallback and the last completed Kit still work when upstream fails.
+    }
+  }
+  try {
+    Object.assign(out, scoped
+      ? await adaptDocumentation({ directory, cache, sdk, task, kits: selectedKits, refs: limit, fetched })
+      : fetched)
+  } catch {
+    Object.assign(out, fallback)
+  }
 }
 
 async function cmdRoute(args: ParsedArgs) {
@@ -257,25 +304,40 @@ async function cmdRoute(args: ParsedArgs) {
   const compose = args.flags.has("compose")
   const selection = args.flags.get("kit")
   if (selection !== undefined && !deep) fail("--kit requires --deep")
+  if (args.flags.has("docs") && !deep) fail("--docs requires --deep")
+  if (!deep && (args.flags.has("api-version") || args.flags.has("product"))) {
+    fail("--api-version and --product require --deep")
+  }
+  const docsMode = deep ? documentationMode(args.flags.get("docs") ?? process.env.VERIKIT_DOCS_MODE) : "offline"
+  const product = args.flags.get("product") ?? (process.env.VERIKIT_SDK_PRODUCT || undefined)
+  const sdk = deep ? await discoverWorkspaceSdk(args.flags.get("workspace") ?? process.cwd(), {
+    apiVersion: args.flags.get("api-version") ?? (process.env.VERIKIT_API_VERSION || undefined),
+    product,
+  }) : undefined
+  if (sdk?.reason === "invalid-override") fail("invalid SDK version: use --api-version with a supported HarmonyOS version format")
+  if (product && sdk?.reason === "unknown-product") fail(`unknown workspace product: ${product}`)
 
   const catalog = resolveCatalog(args.flags.get("root"))
   const skills = await loadSkills(catalog)
   const skillNames = new Set(skills.map((skill) => skill.name))
   const out: Record<string, unknown> = { task, skill_count: skills.length }
+  if (sdk && (sdk.status !== "unknown" || sdk.profilePath || product)) {
+    out.workspace_sdk = workspaceSdkSummary(sdk)
+  }
   const intent = analyzeTask(task, skillNames)
 
   if (selection !== undefined) {
     const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))]
     for (const kit of kits) if (!skillNames.has(kit)) fail(`unknown Kit: ${kit || "(empty)"}`)
     out.selected_kits = kits
-    await addReferences(out, catalog, intent.positiveTask, kits, refsK)
+    await addReferences(out, catalog, intent.positiveTask, kits, refsK, docsMode, kits, sdk)
     process.stdout.write(JSON.stringify(out) + "\n")
     return
   }
 
   const ranker = new SkillRanker(skills)
   const ctx: TaskContext = { instruction: intent.searchTask, files: [] }
-  const project = args.flags.get("project") === "true" && !intent.otherPlatform
+  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform
   const trustedContext = intent.explicitPlatform || project
   const directKits = new Set(trustedContext ? intent.directKits : [])
   const rankedAll = ranker.rank(ctx).map((kit) => {
@@ -404,7 +466,8 @@ async function cmdRoute(args: ParsedArgs) {
   if (deep) {
     const targets = relevant && leadingKit ? [leadingKit.name] : []
     if (Array.isArray(out.bundle)) targets.push(...out.bundle as string[])
-    await addReferences(out, catalog, intent.positiveTask, targets, refsK)
+    const selected = Array.isArray(out.bundle) ? out.bundle as string[] : targets
+    await addReferences(out, catalog, intent.positiveTask, targets, refsK, docsMode, selected, sdk)
   }
 
   process.stdout.write(JSON.stringify(out) + "\n")
@@ -467,10 +530,18 @@ Commands:
   verikit list-skills [--root <dir>]
   verikit route --task <text> [--root <dir>] [--project] [--top <n>]
                 [--compose] [--deep] [--refs <k>] [--kit <slug[,slug...]>]
+                [--docs <auto|offline|refresh>]
+                [--workspace <dir>] [--product <name>] [--api-version <version>]
   verikit verify --skill <name> --output <text>|@file|- [--root <dir>]
 
 The hook and slash command rank up to five Kits and five references per Kit.
 Use --deep --kit to rank references for an explicit Kit selection.
+Documentation defaults to auto. A matching cached Kit is returned immediately
+and expired references are refreshed in the background. Offline uses cached
+and bundled docs with no network. Refresh waits for revalidation.
+With --deep, VeriKit detects the workspace SDK and builds compatible local Kit
+snapshots. Use --product to select a build-profile product or --api-version
+to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
 
@@ -479,12 +550,18 @@ Environment:
   VERIKIT_CONTRACTS_DIR  Override sidecar-contracts directory.
   VERIKIT_MANIFESTS_DIR  Override reference-manifests directory.
   VERIKIT_COMPOSITIONS_FILE  Override the composition recipes file.
+  VERIKIT_DOCS_MODE      Default documentation mode for --deep.
+  VERIKIT_DOCS_CACHE_DIR Override the local documentation cache directory.
+  VERIKIT_API_VERSION   Override the workspace SDK version.
+  VERIKIT_SDK_PRODUCT   Select a workspace build-profile product.
 `)
 }
 
 async function main() {
   const args = parseArgs(process.argv)
   switch (args.command) {
+    case "__refresh-docs":
+      return runDocumentationRefresh(args.positional[0] ?? "", refreshCachedKit)
     case "list-skills":
       return cmdListSkills(args)
     case "route":

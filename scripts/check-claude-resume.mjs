@@ -78,6 +78,7 @@ async function turn(prompt, resume) {
     env: {
       ...inherited, CLAUDE_CONFIG_DIR: join(scratch, "config"),
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1",
+      VERIKIT_DOCS_MODE: "offline",
       ANTHROPIC_API_KEY: "verikit-offline-resume",
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: "*",
     },

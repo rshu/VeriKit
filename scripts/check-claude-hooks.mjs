@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawn } from "node:child_process"
 import { once } from "node:events"
-import { mkdtemp, rm } from "node:fs/promises"
+import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { createInterface } from "node:readline"
@@ -12,20 +12,21 @@ const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) 
   /^(path|pathext|systemroot|windir|comspec|tmpdir|temp|tmp|lang)$/i.test(key),
 ))
 
-async function submit(prompt) {
+async function submit(prompt, cwd = root) {
   const config = await mkdtemp(join(tmpdir(), "verikit-claude-"))
   const child = spawn("claude", [
     "-p", "--verbose", "--plugin-dir", root, "--setting-sources", "",
     "--no-session-persistence", "--strict-mcp-config", "--tools", "",
     "--output-format", "stream-json", "--include-hook-events", "--model", "sonnet", prompt,
   ], {
-    cwd: root,
+    cwd,
     stdio: ["ignore", "pipe", "pipe"],
     env: {
       ...inherited,
       CLAUDE_CONFIG_DIR: config,
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
       DISABLE_AUTOUPDATER: "1",
+      VERIKIT_DOCS_MODE: "offline",
       ANTHROPIC_API_KEY: "verikit-offline-smoke",
       ANTHROPIC_BASE_URL: "http://127.0.0.1:9",
       NO_PROXY: "*",
@@ -76,4 +77,20 @@ for (const prefix of ["", "/verikit:verikit-route "]) {
   if (prefix) assert.match(context, /manual route/)
 }
 
-console.log("Claude Code ran the VeriKit hook for automatic and manual routing plus unrelated input.")
+const workspace = await mkdtemp(join(tmpdir(), "verikit-claude-sdk-"))
+try {
+  await writeFile(join(workspace, "build-profile.json5"), `{
+    app: { products: [{
+      name: "default", compileSdkVersion: "5.0.0(12)", runtimeOS: "HarmonyOS",
+    }] },
+  }`)
+  const reply = await submit(task, workspace)
+  const route = JSON.parse(reply.hookSpecificOutput.additionalContext.split("\n")[1])
+  assert.equal(route.workspace_sdk.api_version, "12")
+  assert.equal(route.documentation.adaptive_status, "bundled-fallback")
+  assert.deepEqual(route.official_references, {})
+} finally {
+  await rm(workspace, { recursive: true, force: true })
+}
+
+console.log("Claude Code ran the VeriKit hook for automatic and manual routing, SDK detection, and unrelated input.")

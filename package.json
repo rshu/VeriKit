@@ -20,6 +20,7 @@
   "devDependencies": {
     "@skillcontract/core": "file:vendor/skillcontract-core",
     "esbuild": "0.28.2",
+    "json5": "2.2.3",
     "tsx": "4.21.0"
   },
   "files": [

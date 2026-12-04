@@ -13,3 +13,8 @@ If the task is empty, ask what HarmonyOS feature the user wants to plan. The Ver
 - For **agree**, **single_kit**, or **multi_kit**, summarize the Kit bundle, any matched recipe, and the most relevant SDK references.
 - For **conflict**, use the numbered choices in routing.directive. Keep the recipe ID and its Kit slugs on the option 1 line, then wait for the user to choose by option number or by naming the Kits. The next prompt hook provides references for the confirmed Kits against the original task.
 - For **uncertain**, explain the evidence available in the result and ask for the target platform or a more specific feature if needed.
+
+When `adaptive_kits` contains a Kit, use its `skill_path` and the
+references built for the detected workspace SDK. With an unresolved SDK,
+explain any ambiguity before using general guidance. Use `official_references`
+for unscoped official snapshots and `deep_references` for bundled fallback.

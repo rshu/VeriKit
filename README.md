@@ -44,6 +44,35 @@ node dist/verikit-cli.js route --task "用 ArkData 用户首选项持久化本�
 发布版未配置模型评审，因此依赖模型评审的检查返回未判定结果。
 编辑诊断需要可读取的 Claude Code 会话记录。
 
+### 文档更新与离线使用
+
+`--deep` 默认使用 `auto` 模式。VeriKit 先用本地 Kit 排序，再通过华为官方
+文档索引为选定的 Kit 查找、下载和缓存少量 Markdown。任务文字只在本地用于
+排序。自动联网的总等待约为 2.5 秒，只查询最多两个分类索引和三篇文章。
+如果已有与当前 SDK 和任务匹配的 Kit，会直接返回该 Kit，并在后台更新过期引用。
+
+- `--docs offline` 完全关闭网络，使用已有缓存及内置参考。
+- `--docs refresh` 立即重新检查选定文档及索引。自动模式下索引缓存保鲜
+  七天，文章缓存保鲜一天。网络或站点不可用时，可以继续读取过期缓存或内置文档。
+
+`official_references` 包含官方 URL、本地 Markdown 路径、来源状态和最近检查
+时间。`VERIKIT_DOCS_MODE=offline` 可为 Claude Code 设置离线默认值，
+`VERIKIT_DOCS_CACHE_DIR` 可指定缓存位置。请根据项目 SDK 核对具体 API 的
+最低版本要求。[华为文档索引说明](https://developer.huawei.com/consumer/cn/doc/start/llms-0000002670606713)
+
+### 按工作区 SDK 重建 Kit
+
+VeriKit 从项目级 `build-profile.json5` 选择当前模块适用的产品。优先使用
+`compileSdkVersion`，缺失时依次参考目标和最低兼容 SDK，并标明来源。
+多个产品的配置冲突时，可以用 `--product` 明确选择，或用
+`--api-version` 指定版本。
+
+华为从 API 15 起维护统一文档。VeriKit 根据官方 API 版本标注过滤较新的接口，
+清理页面内容，并将兼容引用、`SKILL.md` 和清单重建到独立的版本缓存。
+`adaptive_kits` 返回可供 Claude 使用的 Kit 路径。缺少兼容性证据时，结果
+标记为内置参考回退。已有缓存可用于离线重建。
+[华为文档维护策略](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/doc-updates/)
+
 ### 开发与检查
 
 运行 `npm ci`、`npm run build` 和 `npm test`。
@@ -107,6 +136,76 @@ The `verify` command accepts text, `@file`, or `-` for stdin. It returns
 The release has no model judge configured, so checks that require one are
 reported as deferred and cannot produce a passing result.
 Edit diagnostics require a readable Claude Code session transcript.
+
+### Documentation freshness and offline use
+
+With `--deep`, VeriKit ranks the bundled Kits and references locally, then
+uses Huawei’s public index to find Markdown for the selected Kits. Only
+official document URLs are requested. Task text stays local. Automatic
+lookup gives the network 2.5 seconds and fetches at most two section indexes
+and three articles per route.
+
+| Mode | Behavior |
+| --- | --- |
+| `auto` (default) | Return a cached Kit immediately when it matches the workspace SDK and task. Revalidate its expired references in the background. On a cache miss, try online discovery within the 2.5-second network budget and fall back to cached or bundled references. |
+| `offline` | Use cached Markdown and bundled references without a network request. |
+| `refresh` | Recheck indexes and up to six relevant articles immediately, with an eight-second network budget. |
+
+On a matching Kit cache hit, `documentation.cache_status` is `fresh-cache`
+or `stale-cache`. Each reference reports its last check time. Background jobs
+revalidate up to three used articles after one day and publish finished snapshots
+atomically. Indexes expire after seven days and are revalidated on discovery.
+When Huawei removes a cached article, the worker also checks the current index
+for a replacement.
+
+```bash
+node dist/verikit-cli.js route --task "Persist local settings with ArkData Preferences in ArkTS" --deep --kit arkdata --docs refresh
+```
+
+`official_references` reports the source URL, local Markdown path, freshness
+status, and last check time. `deep_references` continues to provide the bundled
+paths. Set `VERIKIT_DOCS_MODE=offline` before starting Claude Code for fully
+offline routing. Set `VERIKIT_DOCS_CACHE_DIR` to choose where the cache is kept.
+The default is Claude Code’s plugin data directory or your local user cache.
+The cache is bounded to 128 resources and 48 MiB, including local Markdown.
+Check each API’s minimum version against your project’s SDK.
+[Huawei documentation index](https://developer.huawei.com/consumer/cn/doc/start/llms-0000002670606713)
+
+### Rebuild a Kit for the workspace SDK
+
+With `--deep`, VeriKit finds the project-level `build-profile.json5`, including
+when Claude starts in a nested module. It chooses the product applicable to
+that module and uses the compile SDK as the documentation ceiling. With no
+compile SDK in the profile, it records whether it used the target SDK or the
+minimum compatible SDK as a conservative fallback. If products disagree,
+choose one with `--product` or supply an explicit `--api-version`. Claude Code
+can use `VERIKIT_SDK_PRODUCT` and `VERIKIT_API_VERSION` for the same overrides.
+[Huawei build-profile reference](https://developer.huawei.com/consumer/en/doc/harmonyos-guides/ide-hvigor-build-profile-app/)
+
+Use `--product` when the applicable products specify different runtimes.
+
+```bash
+node dist/verikit-cli.js route --workspace /path/to/app --product default \
+  --task "Persist settings with ArkData Preferences in ArkTS" \
+  --deep --kit arkdata --docs refresh
+```
+
+Huawei maintains one evolving documentation set from API 15 onward. VeriKit
+uses published API introduction markers to filter newer sections and entries
+and update field lists that refer to those entries. It then builds a local Kit with
+clean references, a `SKILL.md`, and a reference manifest. The
+`adaptive_kits.<kit>.skill_path` is the entry point Claude reads. An unchanged
+source reuses its snapshot. Changes create a new snapshot while older paths
+remain available during their retention window.
+[Huawei documentation maintenance policy](https://developer.huawei.com/consumer/cn/doc/harmonyos-releases/doc-updates/)
+
+The output labels these snapshots as projections of the unified documentation.
+Without explicit compatibility evidence, a page stays outside the generated
+Kit and the bundled fallback is marked as unverified for that SDK. An offline
+run can reuse or rebuild a versioned Kit from cached official pages. When the
+projection rules change, VeriKit rebuilds from the cached source. If that
+source is unavailable, it uses the bundled fallback. APIs introduced above
+the minimum deployment SDK may require runtime guards.
 
 ### Develop and check compatibility
 
