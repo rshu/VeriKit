@@ -1,4 +1,4 @@
-# VeriKit — HarmonyOS Kit selection for Claude Code, Codex CLI, and OpenCode
+# VeriKit — HarmonyOS Kit selection
 
 [![Verify VeriKit](https://github.com/rshu/VeriKit/actions/workflows/compatibility.yml/badge.svg)](https://github.com/rshu/VeriKit/actions/workflows/compatibility.yml)
 [![MIT license](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
