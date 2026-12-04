@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
+import { spawnSync } from "node:child_process"
 import { lstat, mkdtemp, readFile, readdir, rm, truncate, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import test from "node:test"
+import { setTimeout as delay } from "node:timers/promises"
 import { DocumentationCache, documentationCacheLimits } from "../src/documentation/cache.ts"
 
 async function fixture(t) {
@@ -58,6 +60,70 @@ test("new content gets its own Markdown path and old versions are bounded", asyn
   await cache.write(first)
   assert.deepEqual(await cache.read(first.url), third)
   assert.equal(await cache.exposeMarkdown(first), undefined)
+})
+
+test("concurrent writers compare freshness inside the lock and leave reads available", async t => {
+  const { cache, directory } = await fixture(t)
+  const initial = resource(1, "# Initial")
+  const older = { ...initial, content: "# Older response", checkedAt: 2 }
+  const newer = { ...initial, content: "# Newer response", checkedAt: 3 }
+  await cache.write(initial)
+
+  let pause
+  let resume
+  const captured = new Promise(done => { pause = done })
+  const release = new Promise(done => { resume = done })
+  class PausedWriter extends DocumentationCache {
+    async read(url) {
+      const existing = await super.read(url)
+      pause()
+      await release
+      return existing
+    }
+  }
+
+  let observed
+  class ObservingWriter extends DocumentationCache {
+    async read(url) {
+      observed = await super.read(url)
+      return observed
+    }
+  }
+
+  const first = new PausedWriter(directory).write(older)
+  let second
+  try {
+    await captured
+    assert.deepEqual(await Promise.race([cache.read(initial.url), delay(100)]), initial)
+    second = new ObservingWriter(directory).write(newer)
+    await Promise.race([second, delay(50)])
+  } finally {
+    resume()
+    await Promise.all([first, second])
+  }
+  assert.deepEqual(observed, older)
+  assert.deepEqual(await cache.read(initial.url), newer)
+})
+
+test("an expired lock from an exited cache writer can be recovered", async t => {
+  const { cache, directory } = await fixture(t)
+  const lock = join(directory, ".cache-writer")
+  const result = spawnSync(process.execPath, ["-e", [
+    'const { mkdirSync, writeFileSync } = require("node:fs")',
+    'const { randomUUID } = require("node:crypto")',
+    'const { join } = require("node:path")',
+    'mkdirSync(process.argv[1])',
+    'writeFileSync(join(process.argv[1], process.pid + "-" + randomUUID()), "")',
+  ].join("\n"), lock], { encoding: "utf8" })
+  assert.equal(result.status, 0, result.stderr)
+  const [owner] = await readdir(lock)
+  const expired = new Date(Date.now() - 120_000)
+  await utimes(join(lock, owner), expired, expired)
+
+  const article = resource(1)
+  await cache.write(article)
+  assert.deepEqual(await cache.read(article.url), article)
+  await assert.rejects(lstat(lock), { code: "ENOENT" })
 })
 
 test("corrupt, oversized, and inaccessible cache files behave as cache misses", async t => {

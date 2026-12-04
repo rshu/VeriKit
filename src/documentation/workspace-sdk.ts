@@ -198,12 +198,12 @@ export async function discoverWorkspaceSdk(start: string, options: WorkspaceSdkO
   const agrees = eligible.every(product => signature(product) === signature(first))
   const products = eligible.length > 1 ? eligible.flatMap(product => product.name ? [product.name] : []) : undefined
   if (!agrees) {
-    if (!override || options.product !== undefined) {
+    const sameRuntime = eligible.every(product => product.runtimeOS === first.runtimeOS)
+    if (!override || options.product !== undefined || !sameRuntime) {
       return { ...location, status: "ambiguous", products, reason: "conflicting-products" }
     }
-    const runtimeOS = eligible.every(product => product.runtimeOS === first.runtimeOS) ? first.runtimeOS : undefined
     return { ...location, status: "resolved", apiVersion: override.level, sdkVersion: override.version,
-      source: "override", products, runtimeOS }
+      source: "override", products, runtimeOS: first.runtimeOS }
   }
 
   const { compile, target, compatible, runtimeOS } = first
