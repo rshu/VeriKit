@@ -301,5 +301,6 @@ try {
   await server?.close()
   fixture.closeAllConnections()
   await new Promise(done => fixture.close(done))
-  await rm(scratch, { recursive: true, force: true })
+  // A marketplace subprocess can still be writing after the app-server exits.
+  await rm(scratch, { recursive: true, force: true, maxRetries: 8, retryDelay: 100 })
 }
