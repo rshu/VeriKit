@@ -202,6 +202,18 @@ test('manual slash routing takes task text directly and shares the confirmation 
   assert.deepEqual(route.bundle, recipeKits)
 })
 
+test('another slash command retires a previously displayed Kit menu', t => {
+  const { invoke, pendingFile } = hookFixture(t)
+  invoke('UserPromptSubmit', { prompt: initialTask })
+  invoke('Stop', { last_assistant_message: recipeMenu })
+  assert.equal(existsSync(pendingFile()), true)
+
+  assert.deepEqual(invoke('UserPromptSubmit', { prompt: '/review-options summarize the JavaScript options' }), { continue: true })
+  assert.equal(existsSync(pendingFile()), false)
+  invoke('Stop', { last_assistant_message: 'Choose how to proceed.\n1. Review lint errors.\n2. Review build errors.' })
+  assert.deepEqual(invoke('UserPromptSubmit', { prompt: 'Option 1' }), { continue: true })
+})
+
 test('the edit monitor ignores comments and remains log-only for a different Kit', t => {
   const { root, logDir, invoke } = hookFixture(t)
   const transcript = join(root, 'transcript.jsonl')

@@ -18,6 +18,8 @@
  *     `routing.directive` is the authoritative no-silent-pick channel: on
  *     status:"conflict" it instructs the agent to ask the human to choose
  *     among recipe[recommended]/top-k/specify-own rather than auto-picking.
+ *     status:"multi_kit" bundles directly matched Kits when no recipe covers
+ *     all recognized capabilities.
  *     `recommendation` mirrors `routing.directive` verbatim for back-compat.
  *     With --deep, rank references for the leading Kit and active bundle.
  *     With --kit, rank references only for the specified Kits.
@@ -344,8 +346,9 @@ async function cmdRoute(args: ParsedArgs) {
     const cls = classifyConflict(supportedKit ? eligible : [], recipeMatches, 0.4)
     const maturity = recipeMatches[0] ? recipeStatus(recipeMatches[0].composition) : null
     const kitOpts = relevant ? topKits(eligible, 0.6, topK) : []
+    const status = relevant && !cls.recipe && requiredKits.length > 1 ? "multi_kit" : cls.status
     const routing = {
-      status: cls.status,
+      status,
       relevant,
       top: cls.top ? {
         ...cls.top,
@@ -381,6 +384,10 @@ async function cmdRoute(args: ParsedArgs) {
       routing.directive = `Use the "${cls.recipe.id}" recipe [${cls.recipe.skills.join(", ")}] (${maturity}).`
       bundle = cls.recipe.skills
       bundleSource = "recipe"
+    } else if (status === "multi_kit") {
+      routing.directive = `Use [${requiredKits.join(", ")}] for the matched capabilities and consult their references.`
+      bundle = requiredKits
+      bundleSource = "direct-kits"
     } else if (cls.status === "single_kit" && cls.top) {
       routing.directive = `Use ${cls.top.name} and consult the relevant references.`
       bundle = [cls.top.name]

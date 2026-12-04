@@ -4801,8 +4801,9 @@ async function cmdRoute(args) {
     const cls = classifyConflict(supportedKit ? eligible : [], recipeMatches, 0.4);
     const maturity = recipeMatches[0] ? recipeStatus(recipeMatches[0].composition) : null;
     const kitOpts = relevant ? topKits(eligible, 0.6, topK) : [];
+    const status = relevant && !cls.recipe && requiredKits.length > 1 ? "multi_kit" : cls.status;
     const routing = {
-      status: cls.status,
+      status,
       relevant,
       top: cls.top ? {
         ...cls.top,
@@ -4836,6 +4837,10 @@ async function cmdRoute(args) {
       routing.directive = `Use the "${cls.recipe.id}" recipe [${cls.recipe.skills.join(", ")}] (${maturity}).`;
       bundle = cls.recipe.skills;
       bundleSource = "recipe";
+    } else if (status === "multi_kit") {
+      routing.directive = `Use [${requiredKits.join(", ")}] for the matched capabilities and consult their references.`;
+      bundle = requiredKits;
+      bundleSource = "direct-kits";
     } else if (cls.status === "single_kit" && cls.top) {
       routing.directive = `Use ${cls.top.name} and consult the relevant references.`;
       bundle = [cls.top.name];

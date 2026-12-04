@@ -53,3 +53,18 @@ test("real-world Kit routing and abstention", async (t) => {
     })
   }
 })
+
+test("direct multi-feature routing preserves every recognized Kit and its references", () => {
+  const task = "In my HarmonyOS app, play a local MP4 with pause and seek, and display the current user location on a map."
+  const kits = new Set(["media-kit", "map-kit", "location-kit"])
+  const result = spawnSync(process.execPath, [cli, "route", `--task=${task}`, "--compose", "--deep"], { encoding: "utf8" })
+  assert.equal(result.status, 0, result.stderr)
+  const route = JSON.parse(result.stdout)
+  assert.equal(route.routing.status, "multi_kit")
+  assert.deepEqual(route.routing.recipes, [])
+  assert.equal(route.bundle_source, "direct-kits")
+  assert.deepEqual(new Set(route.bundle), kits)
+  for (const kit of kits) {
+    assert.ok(Object.hasOwn(route.deep_references, kit), `Missing reference results for ${kit}`)
+  }
+})

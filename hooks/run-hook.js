@@ -161,8 +161,11 @@ function submitPrompt(input, path) {
   const trimmed = input.prompt.trim()
   const command = commandPrefix.exec(trimmed)
   const task = Array.from(command ? trimmed.slice(command[0].length).trim() : trimmed).slice(0, 4000).join('')
-  if (command && !task) clearPending(path)
-  if (!task || (trimmed.startsWith('/') && !command)) return proceed
+  if ((trimmed.startsWith('/') && !command) || (command && !task)) {
+    clearPending(path)
+    return proceed
+  }
+  if (!task) return proceed
 
   const pending = readPending(path)
   const selectedKits = command ? undefined : resolveSelection(task, pending)
