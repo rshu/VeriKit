@@ -30,12 +30,15 @@ export function parseRememberPrompt(prompt) {
   return { task, kits }
 }
 
-export async function runRoute(task, workspace, { manual = false, kits = [], remember = false, refs = 5, signal, env, nodePath = "node" } = {}) {
+export async function runRoute(task, workspace, {
+  manual = false, kits = [], remember = false, decodeFeedbackTask = false, refs = 5, signal, env, nodePath = "node",
+} = {}) {
   if (!task) return
   const args = [cli, "route", "--task=" + task, "--workspace=" + workspace, "--deep", "--refs=" + refs]
   if (kits.length) args.push("--kit=" + kits.join(","))
   else args.push("--compose", "--top=5")
   if (remember) args.push("--remember")
+  if (decodeFeedbackTask) args.push("--decode-feedback-task")
   if (manual) args.push("--project")
   try {
     const { stdout } = await exec(nodePath, args, {

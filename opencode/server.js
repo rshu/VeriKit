@@ -81,7 +81,12 @@ export default {
 
       const workspace = await workspaceFor(event.sessionID)
       const key = JSON.stringify([workspace, message.id, task, manual, remember?.kits])
-      const route = await cachedRoute(event.sessionID, key, () => runRoute(task, workspace, { manual, nodePath, kits: remember?.kits }))
+      // Older OpenCode CLI runs add a JSON string layer to positional prompts.
+      // Let the router look up that spelling without changing the user message.
+      const decodeFeedbackTask = !manual && task.startsWith('"') && task.endsWith('"')
+      const route = await cachedRoute(event.sessionID, key, () => runRoute(task, workspace, {
+        manual, nodePath, kits: remember?.kits, decodeFeedbackTask,
+      }))
       if (remember && !route) {
         event.system.push({ type: "text", text: "VeriKit could not save the Kit choice. Tell the user to check the Kit slugs and workspace." })
       } else if ((remember && route?.selected_kits) || (route?.routing && (manual || hasRecommendation(route)))) {

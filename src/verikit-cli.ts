@@ -61,7 +61,7 @@ import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, 
 import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentation/background.js"
 import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 import { compileReviewedRecipes, extractRecipes } from "./recipes/pipeline.js"
-import { feedbackLocation, forgetFeedback, recallFeedback, recordFeedback } from "./feedback.js"
+import { decodeFeedbackTask, feedbackLocation, forgetFeedback, recallFeedback, recordFeedback, type FeedbackMatch } from "./feedback.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -376,8 +376,8 @@ async function cmdRoute(args: ParsedArgs) {
   }
   const intent = analyzeTask(task, skillNames)
   const ctx: TaskContext = { instruction: intent.searchTask, files: [] }
-  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform
-  const trustedContext = intent.explicitPlatform || project
+  const project = args.flags.get("project") === "true" || !!sdk?.profilePath
+  const trustedContext = intent.explicitPlatform || (project && !intent.otherPlatform)
   const location = (remember || compose) && sdk && trustedContext && !intent.otherPlatform
     ? await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation)
     : undefined
@@ -399,17 +399,44 @@ async function cmdRoute(args: ParsedArgs) {
   }
 
   const ranker = new SkillRanker(skills)
-  const directKits = new Set(trustedContext ? intent.directKits : [])
-  const rankedAll = ranker.rank(ctx).map((kit) => {
-    const directMatch = directKits.has(kit.name) && !kit.disqualified && !intent.excludedKits.has(kit.name)
-    return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit
-  }).sort((a, b) => b.combinedScore - a.combinedScore)
-  const disallowedKits = new Set(intent.excludedKits)
-  for (const kit of rankedAll) if (kit.disqualified) disallowedKits.add(kit.name)
-  const eligible = rankedAll.filter((kit) => !disallowedKits.has(kit.name))
-  const requiredKits = eligible.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name)
-  const requiredKitSet = new Set(requiredKits)
-  const excluded = rankedAll.filter((kit) => disallowedKits.has(kit.name))
+  const files: CompositionsFile = compose ? await loadCompositions(catalog) : { compositions: [] }
+  const assessIntent = (candidate: typeof intent) => {
+    const trusted = candidate.explicitPlatform || (project && !candidate.otherPlatform)
+    const directKits = new Set(trusted ? candidate.directKits : [])
+    const ranked = ranker.rank({ instruction: candidate.searchTask, files: [] }).map((kit) => {
+      const directMatch = directKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name)
+      return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit
+    }).sort((a, b) => b.combinedScore - a.combinedScore)
+    const disallowedKits = new Set(candidate.excludedKits)
+    for (const kit of ranked) if (kit.disqualified) disallowedKits.add(kit.name)
+    const eligible = ranked.filter((kit) => !disallowedKits.has(kit.name))
+    const excluded = ranked.filter((kit) => disallowedKits.has(kit.name))
+    const requiredKits = eligible.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name)
+    const leadingKit = eligible[0]
+    const kitEvidence = !!leadingKit && (
+      requiredKits.includes(leadingKit.name) || candidate.matchesAny(leadingKit.skill.contract?.use_when ?? [], !trusted)
+    )
+    // BM25 scores are relative to each query and cannot establish relevance.
+    // Require platform context or several terms from a single catalog clause.
+    const recipes = files.compositions.filter((recipe) =>
+      recipe && recipeStatus(recipe) !== "deprecated"
+      && Array.isArray(recipe?.skills) && recipe.skills.length > 0
+      && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string")
+      && typeof recipe.name === "string" && typeof recipe.id === "string"
+      && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit))
+      && requiredKits.every((kit) => recipe.skills.includes(kit))
+      && candidate.allowsRecipe(recipe)
+      && candidate.matchesAny([recipe.name, ...recipe.when], !trusted),
+    )
+    const relevant = (candidate.explicitPlatform && candidate.hasEvidence) || (
+      !candidate.otherPlatform && (kitEvidence || recipes.length > 0)
+    )
+    const acceptsFeedback = (kits: string[], match: FeedbackMatch) =>
+      kits.every(kit => skillNames.has(kit) && !disallowedKits.has(kit)) && candidate.namedKits.every(kit => kits.includes(kit)) &&
+      (match === "exact" || (relevant && requiredKits.every(kit => kits.includes(kit))))
+    return { eligible, excluded, disallowedKits, requiredKits, leadingKit, kitEvidence, recipes, relevant, acceptsFeedback }
+  }
+  const { eligible, excluded, disallowedKits, requiredKits, leadingKit, kitEvidence, recipes, relevant, acceptsFeedback } = assessIntent(intent)
   out.top = [...eligible, ...excluded].slice(0, top).map((kit) => ({
     name: kit.name,
     combinedScore: disallowedKits.has(kit.name) ? 0 : Number(kit.combinedScore.toFixed(4)),
@@ -422,30 +449,27 @@ async function cmdRoute(args: ParsedArgs) {
     matchedClauses: kit.trigger.matchedClauses,
   }))
 
-  const leadingKit = eligible[0]
-  const kitEvidence = !!leadingKit && (
-    requiredKitSet.has(leadingKit.name) || intent.matchesAny(leadingKit.skill.contract?.use_when ?? [], !trustedContext)
-  )
-  // BM25 scores are relative to each query and cannot establish relevance.
-  // Require platform context or several terms from a single catalog clause.
-  const files: CompositionsFile = compose ? await loadCompositions(catalog) : { compositions: [] }
-  const recipes = files.compositions.filter((recipe) =>
-    recipe && recipeStatus(recipe) !== "deprecated"
-    && Array.isArray(recipe?.skills) && recipe.skills.length > 0
-    && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string")
-    && typeof recipe.name === "string" && typeof recipe.id === "string"
-    && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit))
-    && requiredKits.every((kit) => recipe.skills.includes(kit))
-    && intent.allowsRecipe(recipe)
-    && intent.matchesAny([recipe.name, ...recipe.when], !trustedContext),
-  )
-  const relevant = (intent.explicitPlatform && intent.hasEvidence) || (
-    !intent.otherPlatform && (kitEvidence || recipes.length > 0)
-  )
-
-  const saved = compose && location ? await recallFeedback(location, (kits, match) =>
-    kits.every(kit => skillNames.has(kit) && !disallowedKits.has(kit)) && intent.namedKits.every(kit => kits.includes(kit)) &&
-    (match === "exact" || (relevant && requiredKits.every(kit => kits.includes(kit))))) : undefined
+  const alternateTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : undefined
+  let referenceTask = intent.positiveTask
+  const lookupAlternate = alternateTask && sdk ? async () => {
+    const alternateIntent = analyzeTask(alternateTask, skillNames)
+    if (alternateIntent.otherPlatform || (!project && !alternateIntent.explicitPlatform)) return
+    const alternate = await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), alternateTask,
+      alternateIntent.feedbackTerms, alternateIntent.hasNegation)
+    if (!alternate) return
+    // An escaped newline can change which clause a negation applies to.
+    // Apply the same Kit restrictions to the decoded task before reusing its choice.
+    let assessment: ReturnType<typeof assessIntent> | undefined
+    const alternateChoice = await recallFeedback(alternate, (kits, match) => {
+      assessment ??= assessIntent(alternateIntent)
+      return assessment.acceptsFeedback(kits, match)
+    })
+    if (alternateChoice) referenceTask = alternateIntent.positiveTask
+    return alternateChoice
+  } : undefined
+  const saved = compose
+    ? await (location ? recallFeedback(location, acceptsFeedback, lookupAlternate) : lookupAlternate?.())
+    : undefined
   if (saved) {
     const directive = `Use [${saved.kits.join(", ")}] from the user's saved workspace choice and consult the matching references.`
     out.routing = { status: "remembered", relevant: true, directive }
@@ -453,7 +477,7 @@ async function cmdRoute(args: ParsedArgs) {
     out.bundle_source = "feedback"
     out.feedback = { status: "reused", match: saved.match }
     out.recommendation = directive
-    await addReferences(out, catalog, intent.positiveTask, saved.kits, refsK, docsMode, saved.kits, sdk)
+    await addReferences(out, catalog, referenceTask, saved.kits, refsK, docsMode, saved.kits, sdk)
     process.stdout.write(JSON.stringify(out) + "\n")
     return
   }

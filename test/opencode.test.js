@@ -1,8 +1,10 @@
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
+import { fileURLToPath } from "node:url"
 import plugin from "../opencode/server.js"
 import { DocumentationCache } from "../src/documentation/cache.ts"
 
@@ -59,7 +61,7 @@ async function fixture(t, options) {
   })
 
   return {
-    tools, commands, admissions, temp,
+    tools, commands, admissions, temp, directory12,
     async admit(message, sessionID = "default-session") {
       const prompt = hooks.get("prompt")
       assert.equal(typeof prompt, "function")
@@ -240,4 +242,68 @@ test("OpenCode remembers an explicit user choice and keeps model tool picks temp
   await f.modelRequest([userChoice])
   const [afterReplay] = await f.modelRequest([userMessage("after-replay", task)], "same-workspace")
   assert.deepEqual(routeData(afterReplay.text).bundle, replacement)
+})
+
+test("OpenCode reuses slash-command feedback for a JSON-encoded CLI prompt without replacing quoted choices", async t => {
+  const f = await fixture(t)
+  const task = 'Make an HTTP GET request and render a JSON list.\nUse the label "待办".'
+  const encoded = JSON.stringify(task)
+  const kits = ["network-kit", "arkui"]
+  const sessionID = "default-session"
+  await f.commands.get("verikit-remember").execute({
+    sessionID, prompt: { text: `${kits.join(",")} | ${task}` }, delivery: "queue",
+  })
+  const admission = f.admissions.at(-1)
+  const choice = await f.admit({ ...userMessage("choose", admission.text), metadata: admission.metadata })
+  const [recorded] = await f.modelRequest([choice])
+  assert.equal(routeData(recorded.text).feedback.status, "recorded")
+
+  const message = userMessage("encoded-task", encoded)
+  const [exact] = await f.modelRequest([message], "same-workspace")
+  assert.deepEqual(routeData(exact.text).bundle, kits)
+  assert.deepEqual(routeData(exact.text).feedback, { status: "reused", match: "exact" })
+  assert.deepEqual(message, userMessage("encoded-task", encoded))
+  const elsewhere = await f.modelRequest([message], "newer-session")
+  assert.notEqual(elsewhere[0] && routeData(elsewhere[0].text).routing.status, "remembered")
+
+  const quotedKits = ["network-kit", "arkts"]
+  const quotedChoice = await f.admit(userMessage("choose-quoted", `verikit remember ${quotedKits.join(",")} | ${encoded}`))
+  const [quotedSaved] = await f.modelRequest([quotedChoice])
+  assert.equal(routeData(quotedSaved.text).feedback.status, "recorded")
+  const [raw] = await f.modelRequest([userMessage("encoded-again", encoded)], "same-workspace")
+  assert.deepEqual(routeData(raw.text).bundle, quotedKits)
+
+  const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
+  const forgotten = execFileSync(process.execPath, [cli, "forget-feedback", "--workspace", f.directory12, "--task", encoded],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] })
+  assert.equal(JSON.parse(forgotten).status, "forgotten")
+  const afterForget = await f.modelRequest([userMessage("forgotten-quoted", encoded)], "same-workspace")
+  assert.notEqual(afterForget[0] && routeData(afterForget[0].text).routing.status, "remembered")
+  const [plain] = await f.modelRequest([userMessage("unchanged-plain", task)], "same-workspace")
+  assert.deepEqual(routeData(plain.text).bundle, kits)
+})
+
+test("OpenCode evaluates a recalled multiline choice against the decoded task", async t => {
+  const f = await fixture(t)
+  const task = "HarmonyOS task. Do not edit styles\nUse network-kit to make an HTTP GET request and render a JSON list."
+  const kits = ["network-kit", "arkui"]
+  const sessionID = "default-session"
+  await f.commands.get("verikit-remember").execute({
+    sessionID, prompt: { text: `${kits.join(",")} | ${task}` }, delivery: "queue",
+  })
+  const admission = f.admissions.at(-1)
+  const choice = await f.admit({ ...userMessage("choose-multiline", admission.text), metadata: admission.metadata })
+  const [recorded] = await f.modelRequest([choice])
+  assert.equal(routeData(recorded.text).feedback.status, "recorded")
+
+  const [plain] = await f.modelRequest([userMessage("plain-multiline", task)], "same-workspace")
+  const encoded = JSON.stringify(task)
+  const message = userMessage("encoded-multiline", encoded)
+  const [wrapped] = await f.modelRequest([message], "same-workspace")
+  const route = routeData(wrapped.text)
+  assert.deepEqual(message, userMessage("encoded-multiline", encoded))
+  assert.deepEqual(route.bundle, kits)
+  assert.deepEqual(route.feedback, { status: "reused", match: "exact" })
+  assert.deepEqual(route.deep_references, routeData(plain.text).deep_references)
+  assert.ok(route.deep_references["network-kit"]?.length > 0)
 })

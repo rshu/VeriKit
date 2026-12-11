@@ -5,6 +5,11 @@ const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@
 const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i
 const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)[^.!?;,:\n。！？；，：])*)/giu
 const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
+const GEOLOCATION_CUES = [
+  /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
+  /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
+  /\b(?:user|device)(?:['’]s)?\s+(?:(?:current|live)\s+)?position\b|\b(?:current|live)\s+position\s+(?:on|in)\s+(?:(?:a|the)\s+)?map\b|(?:获取|读取|请求|开启|持续|实时|记录|订阅|接入)定位/i,
+]
 
 // These cues distinguish capabilities whose general vocabulary overlaps
 // other Kits, such as display controls versus media controls.
@@ -119,6 +124,9 @@ export function analyzeTask(task: string, skillNames: Set<string>) {
       return clauses.some((clause) => phraseMatches(query, clause, strict))
     },
     allowsRecipe(composition: Composition): boolean {
+      // The location UI recipe shares ordinary display and update phrases with ArkUI tasks.
+      // Require a geographic cue from the task outside any explicitly excluded requirement.
+      if (composition.id === "location" && !GEOLOCATION_CUES.some(cue => cue.test(positiveTask))) return false
       return composition.skills.every((kit) => !excludedKits.has(kit))
         && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`))
     },

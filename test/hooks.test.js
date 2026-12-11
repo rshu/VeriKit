@@ -341,9 +341,109 @@ test('the edit monitor ignores comments and remains log-only for a different Kit
   assert.deepEqual(invoke('PreToolUse', input), { continue: true })
   assert.equal(existsSync(join(logDir, 'gate.log')), false)
   input.tool_input.content = "import { preferences } from '@kit.ArkData'"
-  assert.deepEqual(invoke('PreToolUse', { ...input, transcript_path: join(root, 'missing-transcript.jsonl') }), { continue: true })
-  assert.equal(existsSync(join(logDir, 'gate.log')), false)
   assert.deepEqual(invoke('PreToolUse', input), { continue: true })
   const record = JSON.parse(readFileSync(join(logDir, 'gate.log'), 'utf8'))
+  assert.deepEqual(record.kits, ['arkdata'])
+})
+
+test('an early ArkTS edit is checked once its own transcript entry is available', t => {
+  const { root, logDir, invoke } = hookFixture(t)
+  const transcript = join(root, 'late-transcript.jsonl')
+  const log = join(logDir, 'gate.log')
+  const edit = {
+    transcript_path: transcript,
+    tool_name: 'Write',
+    tool_use_id: 'this-edit',
+    tool_input: { file_path: 'settings.ets', content: "import { preferences } from '@kit.ArkData'" },
+  }
+  assert.deepEqual(invoke('PreToolUse', edit), { continue: true })
+  assert.equal(existsSync(log), false)
+  const messages = [
+    { role: 'user', content: 'Use arkdata.' },
+    { role: 'assistant', content: 'Will do.' },
+  ]
+  writeFileSync(transcript, messages.map(message => JSON.stringify({ message })).join('\n') + '\n')
+  // An already readable transcript can still belong to the previous turn.
+  assert.deepEqual(invoke('PreToolUse', { ...edit, tool_use_id: 'second-edit' }), { continue: true })
+  assert.equal(existsSync(log), false)
+  messages.push(
+    { role: 'user', content: 'Persist the settings.' },
+    { role: 'assistant', content: [{ type: 'tool_use', id: 'this-edit' }, { type: 'tool_use', id: 'second-edit' }] },
+    { role: 'assistant', content: 'Completed using ArkData.' },
+  )
+  writeFileSync(transcript, messages.map(message => JSON.stringify({ message })).join('\n') + '\n')
+  invoke('Stop', { session_id: 'different-session', transcript_path: transcript })
+  assert.equal(existsSync(log), false)
+  assert.deepEqual(invoke('Stop', { transcript_path: transcript }), { continue: true })
+  invoke('SessionEnd', { transcript_path: transcript, reason: 'other' })
+  const entries = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+  assert.equal(entries.length, 2)
+  for (const entry of entries) {
+    assert.deepEqual(entry.kits, ['arkdata'])
+    assert.equal(entry.file, join(root, 'settings.ets'))
+    assert.equal(entry.status, undefined)
+  }
+})
+
+test('deferred edits still honor a selected Kit and the no-kit marker', t => {
+  const { root, logDir, invoke } = hookFixture(t)
+  const transcript = join(root, 'late-transcript.jsonl')
+  for (const [index, userText, assistantText] of [
+    [0, 'Use arkdata.', 'I will proceed.'],
+    [1, 'Persist the settings.', 'I will use ArkData.'],
+    [2, 'Persist the settings.', '<verikit-no-kit>'],
+  ]) {
+    const toolUseId = `edit-${index}`
+    invoke('PreToolUse', {
+      transcript_path: undefined,
+      tool_name: 'Edit',
+      tool_use_id: toolUseId,
+      tool_input: { file_path: 'settings.ets', new_string: "import { preferences } from '@kit.ArkData'" },
+    })
+    const messages = [
+      { role: 'user', content: userText },
+      { role: 'assistant', content: [{ type: 'text', text: assistantText }, { type: 'tool_use', id: toolUseId }] },
+    ]
+    writeFileSync(transcript, messages.map(message => JSON.stringify({ message })).join('\n') + '\n')
+    assert.deepEqual(invoke('Stop', { transcript_path: transcript }), { continue: true })
+    assert.equal(existsSync(join(logDir, 'gate.log')), false)
+  }
+})
+
+test('an edit without a saved transcript stays advisory and records the verification gap', t => {
+  const { root, logDir, invoke } = hookFixture(t)
+  const transcript = join(root, 'never-written.jsonl')
+  const log = join(logDir, 'gate.log')
+  const edit = {
+    transcript_path: transcript,
+    tool_name: 'Edit',
+    tool_use_id: 'edited-settings',
+    tool_input: { file_path: 'settings.ets', new_string: "import { preferences } from '@kit.ArkData'" },
+  }
+  invoke('PreToolUse', { ...edit, tool_use_id: 'explicit-skip' })
+  invoke('Stop', { transcript_path: transcript, last_assistant_message: '<verikit-no-kit>' })
+  assert.equal(existsSync(log), false)
+  assert.deepEqual(invoke('PreToolUse', edit), { continue: true })
+  assert.deepEqual(invoke('SessionEnd', { transcript_path: transcript, reason: 'other' }), { continue: true })
+  const record = JSON.parse(readFileSync(log, 'utf8'))
+  assert.equal(record.status, 'unverified')
+  assert.deepEqual(record.kits, ['arkdata'])
+})
+
+test('a Kit named only in the completion summary does not hide an unverified edit', t => {
+  const { root, logDir, invoke } = hookFixture(t)
+  const transcript = join(root, 'never-written.jsonl')
+  invoke('PreToolUse', {
+    transcript_path: transcript,
+    tool_name: 'Edit',
+    tool_use_id: 'edited-settings',
+    tool_input: { file_path: 'settings.ets', new_string: "import { preferences } from '@kit.ArkData'" },
+  })
+  assert.deepEqual(invoke('Stop', {
+    transcript_path: transcript,
+    last_assistant_message: 'I added ArkData persistence.',
+  }), { continue: true })
+  const record = JSON.parse(readFileSync(join(logDir, 'gate.log'), 'utf8'))
+  assert.equal(record.status, 'unverified')
   assert.deepEqual(record.kits, ['arkdata'])
 })
