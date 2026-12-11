@@ -5710,6 +5710,13 @@ function digest(value2) {
 function normalizeFeedbackTask(task) {
   return task.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ").replace(/[.!?。！？]+$/u, "").trimEnd();
 }
+function decodeFeedbackTask(task) {
+  try {
+    const decoded = JSON.parse(task);
+    if (typeof decoded === "string" && JSON.stringify(decoded) === task) return decoded.trim() || void 0;
+  } catch {
+  }
+}
 function feedbackTokens(task) {
   const text = task.replace(/(?:^|\s)please,?(?=\s|$)/gu, " ");
   return text.match(/[\p{L}\p{M}\p{N}]+|[^\s]/gu) ?? [];
@@ -5774,10 +5781,10 @@ async function readKits(path3) {
   } catch {
   }
 }
-async function recallFeedback(location, accepts) {
+async function recallFeedback(location, accepts, alternate) {
   const exact = await readKits(location.path);
   if (exact) return exact.length && accepts(exact, "exact") ? { kits: exact, match: "exact" } : void 0;
-  if (!location.similar) return;
+  if (!location.similar) return alternate?.();
   const directory = dirname2(location.path);
   const entries = await readdir3(directory, { withFileTypes: true }).catch(() => []);
   const files = entries.filter((entry) => entry.isFile() && RECORD_NAME.test(entry.name));
@@ -5786,7 +5793,8 @@ async function recallFeedback(location, accepts) {
   if (candidates.some((kits) => kits === void 0)) return;
   const active = candidates.filter((kits) => !!kits?.length);
   const first = active[0];
-  if (first && active.every((kits) => kits.join(",") === first.join(",")) && accepts(first, "similar")) {
+  if (!first) return alternate?.();
+  if (active.every((kits) => kits.join(",") === first.join(",")) && accepts(first, "similar")) {
     return { kits: first, match: "similar" };
   }
 }
@@ -5801,6 +5809,11 @@ var PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?
 var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i;
 var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)[^.!?;,:\n。！？；，：])*)/giu;
 var PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu;
+var GEOLOCATION_CUES = [
+  /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
+  /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
+  /\b(?:user|device)(?:['’]s)?\s+(?:(?:current|live)\s+)?position\b|\b(?:current|live)\s+position\s+(?:on|in)\s+(?:(?:a|the)\s+)?map\b|(?:获取|读取|请求|开启|持续|实时|记录|订阅|接入)定位/i
+];
 var DIRECT_CAPABILITIES = [
   {
     kits: ["arkui"],
@@ -5931,6 +5944,7 @@ function analyzeTask(task, skillNames) {
       return clauses.some((clause) => phraseMatches(query, clause, strict));
     },
     allowsRecipe(composition) {
+      if (composition.id === "location" && !GEOLOCATION_CUES.some((cue) => cue.test(positiveTask))) return false;
       return composition.skills.every((kit) => !excludedKits.has(kit)) && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`));
     }
   };
@@ -9276,8 +9290,8 @@ async function cmdRoute(args) {
   }
   const intent = analyzeTask(task, skillNames);
   const ctx = { instruction: intent.searchTask, files: [] };
-  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform;
-  const trustedContext = intent.explicitPlatform || project;
+  const project = args.flags.get("project") === "true" || !!sdk?.profilePath;
+  const trustedContext = intent.explicitPlatform || project && !intent.otherPlatform;
   const location = (remember || compose) && sdk && trustedContext && !intent.otherPlatform ? await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation) : void 0;
   if (selection !== void 0) {
     const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))];
@@ -9294,17 +9308,29 @@ async function cmdRoute(args) {
     return;
   }
   const ranker = new SkillRanker(skills);
-  const directKits = new Set(trustedContext ? intent.directKits : []);
-  const rankedAll = ranker.rank(ctx).map((kit) => {
-    const directMatch = directKits.has(kit.name) && !kit.disqualified && !intent.excludedKits.has(kit.name);
-    return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit;
-  }).sort((a, b) => b.combinedScore - a.combinedScore);
-  const disallowedKits = new Set(intent.excludedKits);
-  for (const kit of rankedAll) if (kit.disqualified) disallowedKits.add(kit.name);
-  const eligible = rankedAll.filter((kit) => !disallowedKits.has(kit.name));
-  const requiredKits = eligible.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name);
-  const requiredKitSet = new Set(requiredKits);
-  const excluded = rankedAll.filter((kit) => disallowedKits.has(kit.name));
+  const files = compose ? await loadCompositions(catalog) : { compositions: [] };
+  const assessIntent = (candidate) => {
+    const trusted = candidate.explicitPlatform || project && !candidate.otherPlatform;
+    const directKits = new Set(trusted ? candidate.directKits : []);
+    const ranked = ranker.rank({ instruction: candidate.searchTask, files: [] }).map((kit) => {
+      const directMatch = directKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name);
+      return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit;
+    }).sort((a, b) => b.combinedScore - a.combinedScore);
+    const disallowedKits2 = new Set(candidate.excludedKits);
+    for (const kit of ranked) if (kit.disqualified) disallowedKits2.add(kit.name);
+    const eligible2 = ranked.filter((kit) => !disallowedKits2.has(kit.name));
+    const excluded2 = ranked.filter((kit) => disallowedKits2.has(kit.name));
+    const requiredKits2 = eligible2.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name);
+    const leadingKit2 = eligible2[0];
+    const kitEvidence2 = !!leadingKit2 && (requiredKits2.includes(leadingKit2.name) || candidate.matchesAny(leadingKit2.skill.contract?.use_when ?? [], !trusted));
+    const recipes2 = files.compositions.filter(
+      (recipe) => recipe && recipeStatus(recipe) !== "deprecated" && Array.isArray(recipe?.skills) && recipe.skills.length > 0 && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string") && typeof recipe.name === "string" && typeof recipe.id === "string" && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && requiredKits2.every((kit) => recipe.skills.includes(kit)) && candidate.allowsRecipe(recipe) && candidate.matchesAny([recipe.name, ...recipe.when], !trusted)
+    );
+    const relevant2 = candidate.explicitPlatform && candidate.hasEvidence || !candidate.otherPlatform && (kitEvidence2 || recipes2.length > 0);
+    const acceptsFeedback2 = (kits, match) => kits.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && candidate.namedKits.every((kit) => kits.includes(kit)) && (match === "exact" || relevant2 && requiredKits2.every((kit) => kits.includes(kit)));
+    return { eligible: eligible2, excluded: excluded2, disallowedKits: disallowedKits2, requiredKits: requiredKits2, leadingKit: leadingKit2, kitEvidence: kitEvidence2, recipes: recipes2, relevant: relevant2, acceptsFeedback: acceptsFeedback2 };
+  };
+  const { eligible, excluded, disallowedKits, requiredKits, leadingKit, kitEvidence, recipes, relevant, acceptsFeedback } = assessIntent(intent);
   out.top = [...eligible, ...excluded].slice(0, top).map((kit) => ({
     name: kit.name,
     combinedScore: disallowedKits.has(kit.name) ? 0 : Number(kit.combinedScore.toFixed(4)),
@@ -9316,14 +9342,29 @@ async function cmdRoute(args) {
     negativeHits: kit.trigger.negativeHits,
     matchedClauses: kit.trigger.matchedClauses
   }));
-  const leadingKit = eligible[0];
-  const kitEvidence = !!leadingKit && (requiredKitSet.has(leadingKit.name) || intent.matchesAny(leadingKit.skill.contract?.use_when ?? [], !trustedContext));
-  const files = compose ? await loadCompositions(catalog) : { compositions: [] };
-  const recipes = files.compositions.filter(
-    (recipe) => recipe && recipeStatus(recipe) !== "deprecated" && Array.isArray(recipe?.skills) && recipe.skills.length > 0 && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string") && typeof recipe.name === "string" && typeof recipe.id === "string" && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit)) && requiredKits.every((kit) => recipe.skills.includes(kit)) && intent.allowsRecipe(recipe) && intent.matchesAny([recipe.name, ...recipe.when], !trustedContext)
-  );
-  const relevant = intent.explicitPlatform && intent.hasEvidence || !intent.otherPlatform && (kitEvidence || recipes.length > 0);
-  const saved = compose && location ? await recallFeedback(location, (kits, match) => kits.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit)) && intent.namedKits.every((kit) => kits.includes(kit)) && (match === "exact" || relevant && requiredKits.every((kit) => kits.includes(kit)))) : void 0;
+  const alternateTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : void 0;
+  let referenceTask = intent.positiveTask;
+  const lookupAlternate = alternateTask && sdk ? async () => {
+    const alternateIntent = analyzeTask(alternateTask, skillNames);
+    if (alternateIntent.otherPlatform || !project && !alternateIntent.explicitPlatform) return;
+    const alternate = await feedbackLocation(
+      workspace,
+      sdk,
+      catalogForFeedback(catalog),
+      alternateTask,
+      alternateIntent.feedbackTerms,
+      alternateIntent.hasNegation
+    );
+    if (!alternate) return;
+    let assessment;
+    const alternateChoice = await recallFeedback(alternate, (kits, match) => {
+      assessment ??= assessIntent(alternateIntent);
+      return assessment.acceptsFeedback(kits, match);
+    });
+    if (alternateChoice) referenceTask = alternateIntent.positiveTask;
+    return alternateChoice;
+  } : void 0;
+  const saved = compose ? await (location ? recallFeedback(location, acceptsFeedback, lookupAlternate) : lookupAlternate?.()) : void 0;
   if (saved) {
     const directive = `Use [${saved.kits.join(", ")}] from the user's saved workspace choice and consult the matching references.`;
     out.routing = { status: "remembered", relevant: true, directive };
@@ -9331,7 +9372,7 @@ async function cmdRoute(args) {
     out.bundle_source = "feedback";
     out.feedback = { status: "reused", match: saved.match };
     out.recommendation = directive;
-    await addReferences(out, catalog, intent.positiveTask, saved.kits, refsK, docsMode, saved.kits, sdk);
+    await addReferences(out, catalog, referenceTask, saved.kits, refsK, docsMode, saved.kits, sdk);
     process.stdout.write(JSON.stringify(out) + "\n");
     return;
   }

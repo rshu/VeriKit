@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { parseRememberPrompt } from '../integrations/routing.js'
-import { catalogKits, kitReply, monitorEdit, transcriptFile } from './monitor.js'
+import { catalogKits, flushEditAdvisories, kitReply, monitorEdit, transcriptFile } from './monitor.js'
 
 const pluginRoot = fileURLToPath(new URL('../', import.meta.url))
 const cli = join(pluginRoot, 'dist', 'verikit-cli.js')
@@ -263,6 +263,7 @@ try {
       break
     case 'Stop':
       markMenuShown(input, path)
+      flushEditAdvisories(input, pluginRoot)
       break
     case 'SessionEnd': {
       const transcript = transcriptFile(input.transcript_path)
@@ -270,6 +271,7 @@ try {
       if (input.reason === 'clear' || input.reason === 'logout' ||
           !transcript || !existsSync(transcript) || !readPending(path)?.shown) clearPending(path)
       pruneExpiredPending(path)
+      flushEditAdvisories(input, pluginRoot)
       break
     }
     case 'PreToolUse':

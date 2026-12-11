@@ -68,3 +68,38 @@ test("direct multi-feature routing preserves every recognized Kit and its refere
     assert.ok(Object.hasOwn(route.deep_references, kit), `Missing reference results for ${kit}`)
   }
 })
+
+test("the location UI recipe requires positive geographic intent", () => {
+  function route(task) {
+    const result = spawnSync(process.execPath, [cli, "route", `--task=${task}`, "--project", "--compose", "--deep", "--docs", "offline"], { encoding: "utf8" })
+    assert.equal(result.status, 0, result.stderr)
+    return JSON.parse(result.stdout)
+  }
+
+  for (const task of [
+    "Show the count in an ArkUI toast. Keep the original tasks.",
+    "Use a local static collection to display an ArkUI list in HarmonyOS",
+  ]) {
+    const result = route(task)
+    assert.deepEqual(result.bundle, ["arkui"], task)
+    assert.ok(result.compositions.every(recipe => recipe.id !== "location"), task)
+  }
+  for (const task of [
+    "Add an ArkUI button that shows the current location of the settings file.",
+    "Add an ArkUI button to display the location selected in a local folder picker.",
+    "Show the count in an ArkUI toast. Keep the original tasks without getting the user's current location.",
+  ]) {
+    const result = route(task)
+    assert.ok(result.compositions.every(recipe => recipe.id !== "location"), task)
+  }
+  for (const task of [
+    "In a HarmonyOS app, show the user's current location on an ArkUI page and keep it updated.",
+    "In a HarmonyOS app, show the user's position on an ArkUI page and keep it updated.",
+    "Show the current position on a map and keep it updated in ArkUI.",
+    "在鸿蒙 ArkUI 页面获取用户当前位置，并持续刷新经纬度。",
+  ]) {
+    const result = route(task)
+    assert.equal(result.routing.recipes[0]?.id, "location", task)
+    assert.ok(result.routing.recipes[0].skills.includes("location-kit"), task)
+  }
+})

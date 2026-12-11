@@ -11,6 +11,7 @@ const MAX_BYTES = 2048
 const MAX_SIMILAR_RECORDS = 64
 
 export type FeedbackMatch = "exact" | "similar"
+interface FeedbackChoice { kits: string[]; match: FeedbackMatch }
 interface FeedbackLocation { path: string; scope: string; similar: boolean }
 
 function digest(value: string): string {
@@ -19,6 +20,15 @@ function digest(value: string): string {
 
 export function normalizeFeedbackTask(task: string): string {
   return task.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ").replace(/[.!?。！？]+$/u, "").trimEnd()
+}
+
+export function decodeFeedbackTask(task: string): string | undefined {
+  try {
+    const decoded = JSON.parse(task)
+    if (typeof decoded === "string" && JSON.stringify(decoded) === task) return decoded.trim() || undefined
+  } catch {
+    // Ordinary quoted prose and incomplete strings have no alternate spelling.
+  }
 }
 
 export function feedbackTokens(task: string): string[] {
@@ -83,11 +93,11 @@ async function readKits(path: string): Promise<string[] | undefined> {
   }
 }
 
-export async function recallFeedback(location: FeedbackLocation, accepts: (kits: string[], match: FeedbackMatch) => boolean):
-Promise<{ kits: string[]; match: FeedbackMatch } | undefined> {
+export async function recallFeedback(location: FeedbackLocation, accepts: (kits: string[], match: FeedbackMatch) => boolean,
+  alternate?: () => Promise<FeedbackChoice | undefined>): Promise<FeedbackChoice | undefined> {
   const exact = await readKits(location.path)
   if (exact) return exact.length && accepts(exact, "exact") ? { kits: exact, match: "exact" } : undefined
-  if (!location.similar) return
+  if (!location.similar) return alternate?.()
   const directory = dirname(location.path)
   const entries = await readdir(directory, { withFileTypes: true }).catch(() => [])
   const files = entries.filter(entry => entry.isFile() && RECORD_NAME.test(entry.name))
@@ -96,7 +106,8 @@ Promise<{ kits: string[]; match: FeedbackMatch } | undefined> {
   if (candidates.some(kits => kits === undefined)) return
   const active = candidates.filter((kits): kits is string[] => !!kits?.length)
   const first = active[0]
-  if (first && active.every(kits => kits.join(",") === first.join(",")) && accepts(first, "similar")) {
+  if (!first) return alternate?.()
+  if (active.every(kits => kits.join(",") === first.join(",")) && accepts(first, "similar")) {
     return { kits: first, match: "similar" }
   }
 }
