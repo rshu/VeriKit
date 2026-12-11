@@ -10,7 +10,7 @@ import { fileURLToPath } from "node:url"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const task = "Make an HTTP GET request and render a JSON list."
-const kits = ["network-kit", "arkui", "arkts"]
+const kits = ["network-kit", "arkui"]
 const menu = "Which Kits should I use?\n1. Recipe http-fetch-and-render [network-kit, arkui, arkts].\n3. Your own Kit list."
 const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   /^(path|pathext|systemroot|windir|comspec|tmpdir|temp|tmp|lang)$/i.test(key),
@@ -79,6 +79,7 @@ async function turn(prompt, resume) {
       ...inherited, CLAUDE_CONFIG_DIR: join(scratch, "config"),
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1",
       VERIKIT_DOCS_MODE: "offline",
+      VERIKIT_FEEDBACK_DIR: join(scratch, "feedback"),
       ANTHROPIC_API_KEY: "verikit-offline-resume",
       ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`, NO_PROXY: "*",
     },
@@ -124,18 +125,28 @@ async function turn(prompt, resume) {
 
 try {
   await writeFile(join(scratch, "oh-package.json5"), '{"name":"verikit-resume-check","version":"1.0.0"}\n')
+  await writeFile(join(scratch, "build-profile.json5"), JSON.stringify({
+    app: { products: [{ name: "default", runtimeOS: "HarmonyOS", compileSdkVersion: 22 }] }, modules: [],
+  }))
   server.listen(0, "127.0.0.1")
   await once(server, "listening")
   const first = await turn(task)
   assert.equal(first.route?.routing.status, "conflict")
-  const second = await turn("Option 1", first.session)
+  const second = await turn("Use network-kit and arkui.", first.session)
   assert.equal(second.session, first.session)
   assert.equal(second.route?.routing.status, "confirmed")
   assert.equal(second.route.task, task)
   assert.deepEqual(second.route.bundle, kits)
+  assert.equal(second.route.feedback?.status, "recorded")
   assert.ok(Object.hasOwn(second.route.deep_references, "network-kit"))
-  assert.deepEqual(seenRoutes, ["conflict", "confirmed"])
-  console.log("Claude Code preserved and resolved a conflict after exiting and resuming its session.")
+  const next = await turn(task)
+  assert.notEqual(next.session, first.session)
+  assert.equal(next.route?.routing.status, "remembered")
+  assert.equal(next.route.feedback?.match, "exact")
+  assert.deepEqual(next.route.bundle, kits)
+  assert.ok(Object.hasOwn(next.route.deep_references, "network-kit"))
+  assert.deepEqual(seenRoutes, ["conflict", "confirmed", "remembered"])
+  console.log("Claude Code recorded a resumed Kit correction and reused it in a fresh session.")
 } finally {
   server.closeAllConnections()
   server.close()

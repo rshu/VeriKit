@@ -1,4 +1,5 @@
 import { tokenize, type Composition } from "@skillcontract/core"
+import { feedbackTokens, normalizeFeedbackTask } from "./feedback.js"
 
 const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i
 const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i
@@ -99,9 +100,14 @@ export function analyzeTask(task: string, skillNames: Set<string>) {
     for (const kit of kits) excludedKits.add(kit)
   }
 
+  const normalized = normalizeFeedbackTask(task)
+  const feedbackTask = normalized.replace(NEGATION, " ").trim()
   return {
     positiveTask,
     searchTask: [positiveTask, ...variantTokens].join(" "),
+    feedbackTerms: feedbackTokens(feedbackTask),
+    hasNegation: feedbackTask !== normalized,
+    namedKits: [...new Set(namedKits(positiveTask))].filter(kit => kit !== "arkts" && kit !== "arkui"),
     explicitPlatform: PLATFORM.test(positiveTask) || namedKits(positiveTask).length > 0,
     otherPlatform: OTHER_PLATFORM.test(positiveTask),
     hasEvidence: query.size > 0,

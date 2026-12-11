@@ -19,6 +19,9 @@ const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) 
 ))
 const pluginId = "verikit@verikit-codex"
 const task = "Use ArkData Preferences for local ToDo items in a HarmonyOS ArkTS app."
+const feedbackTask = "Make an HTTP GET request and render a JSON list."
+const feedbackKits = ["network-kit", "arkui"]
+const feedbackCommand = `verikit remember ${feedbackKits.join(",")} | ${feedbackTask}`
 const unrelated = "Write a Python function that returns the current date."
 const reply = "VeriKit Codex loopback response"
 const preferencesUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-references/api/js-apis-data-preferences.md"
@@ -248,7 +251,8 @@ try {
   }
   const env = { ...inherited, HOME: home, USERPROFILE: home, CODEX_HOME: codexHome, XDG_CONFIG_HOME: join(scratch, "config"),
     XDG_DATA_HOME: join(scratch, "data"), XDG_CACHE_HOME: join(scratch, "cache"), XDG_STATE_HOME: join(scratch, "state"),
-    TMPDIR: tmp, TEMP: tmp, TMP: tmp, NO_PROXY: "*", VERIKIT_DOCS_MODE: "offline", VERIKIT_DOCS_CACHE_DIR: docs }
+    TMPDIR: tmp, TEMP: tmp, TMP: tmp, NO_PROXY: "*", VERIKIT_DOCS_MODE: "offline", VERIKIT_DOCS_CACHE_DIR: docs,
+    VERIKIT_FEEDBACK_DIR: join(scratch, "feedback") }
 
   fixture.listen(0, "127.0.0.1")
   await once(fixture, "listening")
@@ -263,6 +267,9 @@ try {
   const turn = server?.turn ?? (prompt => cliTurn(prompt, cwd, env, trusted))
   const untrusted = await turn(task)
   assert.equal(routingBlocks(untrusted).length, 0, "An untrusted hook added a routing block")
+  const untrustedFeedback = await turn(feedbackCommand)
+  assert.equal(routingBlocks(untrustedFeedback).length, 0, "An untrusted hook handled feedback")
+  await assert.rejects(access(env.VERIKIT_FEEDBACK_DIR), { code: "ENOENT" })
   await assert.rejects(access(join(docs, "kit-builds")), { code: "ENOENT" })
   assert.ok(untrusted.includes("- verikit:verikit-route:"), "Codex did not list the installed VeriKit skill")
 
@@ -296,7 +303,23 @@ try {
     ? await turn(`[$${skill.name}](<${skill.path}>) ${task}`, skill)
     : await turn(`$verikit:verikit-route ${task}`)
   assert.equal(routingBlocks(manual).length, 0, "The explicit skill invocation also triggered automatic routing")
-  console.log(`Codex ${desktop ? "desktop app-server" : "CLI"} installed VeriKit, enforced hook trust, selected the cached API ${expectedApi} Kit, and deferred to the explicit skill.`)
+
+  async function feedbackTurn(prompt) {
+    const blocks = routingBlocks(await turn(prompt))
+    assert.equal(blocks.length, 1, "Expected one routing block for the feedback check")
+    return JSON.parse(blocks[0][1])
+  }
+
+  assert.equal((await feedbackTurn(feedbackTask)).routing.status, "conflict")
+  const saved = await feedbackTurn(feedbackCommand)
+  assert.equal(saved.feedback?.status, "recorded")
+  assert.deepEqual(saved.selected_kits, feedbackKits)
+  const reused = await feedbackTurn(feedbackTask)
+  assert.equal(reused.routing.status, "remembered")
+  assert.deepEqual(reused.feedback, { status: "reused", match: "exact" })
+  assert.deepEqual(reused.bundle, feedbackKits)
+
+  console.log(`Codex ${desktop ? "desktop app-server" : "CLI"} verified installation, hook trust, cached API ${expectedApi} routing, skill selection, and feedback reuse across fresh threads.`)
 } finally {
   await server?.close()
   fixture.closeAllConnections()

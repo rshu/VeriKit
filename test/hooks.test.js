@@ -8,8 +8,10 @@ import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
 const hookSource = fileURLToPath(new URL('../hooks', import.meta.url))
+const integrationsSource = fileURLToPath(new URL('../integrations', import.meta.url))
 const initialTask = 'Build a notification reminder that links back to a todo.'
 const recipeKits = ['notification-kit', 'ability-kit', 'arkts']
+const initialFeedbackScope = 'a'.repeat(64)
 const recipeMenu = [
   'Which Kits should I use?',
   '1. notification-with-action (notification-kit, ability-kit, arkts)',
@@ -17,20 +19,24 @@ const recipeMenu = [
   '3. Specify your own Kits.',
 ].join('\n')
 
-function hookFixture(t) {
+function hookFixture(t, { feedbackAvailable = true, feedbackScope = initialFeedbackScope } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'VeriKit hook test '))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const dataPath = join(root, 'data')
   const logDir = join(root, 'log')
+  const feedbackLog = join(root, 'feedback.jsonl')
   const transcript = join(root, 'persisted-session.jsonl')
+  let currentFeedbackScope = feedbackScope
   writeFileSync(transcript, '')
   mkdirSync(join(root, 'dist'))
   for (const name of [...recipeKits, 'ringtone-kit', 'share-kit', 'arkdata']) {
     mkdirSync(join(root, 'skills', name), { recursive: true })
   }
   cpSync(hookSource, join(root, 'hooks'), { recursive: true })
+  cpSync(integrationsSource, join(root, 'integrations'), { recursive: true })
   writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'module' }))
   writeFileSync(join(root, 'dist', 'verikit-cli.js'), [
+    'import { appendFileSync } from "node:fs"',
     'const args = process.argv.slice(2)',
     'const task = args.find(arg => arg.startsWith("--task=")).slice(7)',
     'const workspace = args.find(arg => arg.startsWith("--workspace="))?.slice(12)',
@@ -40,10 +46,17 @@ function hookFixture(t) {
     '  const selected_kits = args[exact + 1].split(",")',
     '  const deep_references = Object.fromEntries(selected_kits.map(name => [name, [{path: "references/" + name + ".md"}]]))',
     '  result = { task, workspace, selected_kits, deep_references }',
+    '  if (args.includes("--remember")) {',
+    '    const expected = args.find(arg => arg.startsWith("--feedback-scope="))?.slice(17)',
+    '    const allowed = process.env.TEST_FEEDBACK_AVAILABLE === "true" && (!expected || expected === process.env.TEST_FEEDBACK_SCOPE)',
+    '    result.feedback = { status: allowed ? "recorded" : "unavailable" }',
+    '    if (allowed) appendFileSync(process.env.TEST_FEEDBACK_LOG, JSON.stringify({ task, workspace, selected_kits, feedback_scope: expected }) + "\\n")',
+    '  }',
     '} else if (task.includes("notification reminder")) {',
     '  const recipe = { id: "notification-with-action", skills: ["notification-kit", "ability-kit", "arkts"] }',
     '  const top_k = [{name:"ringtone-kit"},{name:"share-kit"}]',
     '  result.routing = { status: "conflict", relevant: true, recipes: [recipe], top_k, directive: "Use the canonical options." }',
+    '  if (process.env.TEST_FEEDBACK_SCOPE) result.feedback_scope = process.env.TEST_FEEDBACK_SCOPE',
     '} else if (task.includes("ArkData")) {',
     '  result.routing = { status: "agree", relevant: true, directive: "Proceed with arkdata." }',
     '  result.bundle = ["arkdata"]',
@@ -64,7 +77,8 @@ function hookFixture(t) {
     const run = spawnSync(process.execPath, args.map(arg => arg.replace('$' + '{CLAUDE_PLUGIN_ROOT}', root)), {
       cwd: root,
       encoding: 'utf8',
-      env: { ...process.env, CLAUDE_PLUGIN_DATA: dataPath, VK_LOG_DIR: logDir },
+      env: { ...process.env, CLAUDE_PLUGIN_DATA: dataPath, VK_LOG_DIR: logDir,
+        TEST_FEEDBACK_LOG: feedbackLog, TEST_FEEDBACK_AVAILABLE: String(feedbackAvailable), TEST_FEEDBACK_SCOPE: currentFeedbackScope },
       input: raw ?? JSON.stringify(payload),
     })
     assert.equal(run.status, 0, run.stderr)
@@ -74,7 +88,12 @@ function hookFixture(t) {
     return join(dataPath, 'pending-routes', createHash('sha256').update(session).digest('hex') + '.json')
   }
 
-  return { root, logDir, invoke, pendingFile }
+  function feedbackRecords() {
+    return existsSync(feedbackLog) ? readFileSync(feedbackLog, 'utf8').trim().split('\n').map(line => JSON.parse(line)) : []
+  }
+
+  return { root, logDir, invoke, pendingFile, feedbackRecords,
+    setFeedbackScope(value) { currentFeedbackScope = value } }
 }
 
 function context(output) {
@@ -158,6 +177,93 @@ test('normal exits preserve a shown menu for the same resumed session', t => {
     assert.equal(route.task, initialTask)
     assert.deepEqual(route.bundle, recipeKits)
   }
+})
+
+test('a resumed custom Kit correction records the original task exactly once', t => {
+  const { invoke, root, feedbackRecords } = hookFixture(t)
+  const conflict = invoke('UserPromptSubmit', { prompt: initialTask })
+  assert.equal(context(conflict).route.feedback_scope, undefined)
+  assert.ok(!conflict.hookSpecificOutput.additionalContext.includes(initialFeedbackScope))
+  invoke('Stop', { last_assistant_message: recipeMenu })
+  invoke('SessionEnd', { reason: 'prompt_input_exit' })
+  assert.deepEqual(context(invoke('UserPromptSubmit', { prompt: 'Option 3' })).route.routing, { status: 'awaiting_selection' })
+  assert.deepEqual(feedbackRecords(), [])
+
+  const prompt = 'Use notification-kit and arkdata.'
+  const { route, guidance } = context(invoke('UserPromptSubmit', { prompt }))
+  assert.deepEqual(route.bundle, ['notification-kit', 'arkdata'])
+  assert.equal(route.feedback.status, 'recorded')
+  assert.match(guidance, /saved the user’s choice/)
+  const expected = [{ task: initialTask, workspace: root, selected_kits: ['notification-kit', 'arkdata'], feedback_scope: initialFeedbackScope }]
+  assert.deepEqual(feedbackRecords(), expected)
+  assert.deepEqual(invoke('UserPromptSubmit', { prompt }), { continue: true })
+  assert.deepEqual(feedbackRecords(), expected)
+})
+
+test('a menu with missing, malformed, or changed feedback scope cannot teach the new scope', t => {
+  const { invoke, feedbackRecords, setFeedbackScope } = hookFixture(t)
+  const prompt = 'Use arkdata and notification-kit.'
+  for (const scope of ['', 'invalid', initialFeedbackScope]) {
+    setFeedbackScope(scope)
+    invoke('UserPromptSubmit', { prompt: initialTask })
+    invoke('Stop', { last_assistant_message: recipeMenu })
+    setFeedbackScope('b'.repeat(64))
+    const { route } = context(invoke('UserPromptSubmit', { prompt }))
+    assert.equal(route.routing.status, 'confirmed')
+    assert.deepEqual(route.bundle, ['arkdata', 'notification-kit'])
+    assert.equal(route.feedback?.status, scope === initialFeedbackScope ? 'unavailable' : undefined)
+    assert.deepEqual(feedbackRecords(), [])
+  }
+})
+
+test('default, ordinal, unseen and cross-workspace selections cannot teach a preference', t => {
+  const { invoke, root, feedbackRecords } = hookFixture(t)
+  const alternativeMenu = recipeMenu.replace('ringtone-kit or share-kit', 'ringtone-kit')
+  for (const prompt of ['Option 1', 'Option 2', 'Use notification-kit, ability-kit, and arkts.']) {
+    invoke('UserPromptSubmit', { prompt: initialTask })
+    invoke('Stop', { last_assistant_message: alternativeMenu })
+    const { route } = context(invoke('UserPromptSubmit', { prompt }))
+    assert.equal(route.routing.status, 'confirmed')
+    assert.equal(route.feedback, undefined)
+  }
+
+  const custom = 'Use arkdata and notification-kit.'
+  invoke('UserPromptSubmit', { prompt: initialTask })
+  invoke('Stop', { last_assistant_message: '1. unrelated-notification-with-action [unrelated-notification-kit, unrelated-ability-kit, unrelated-arkts]' })
+  assert.deepEqual(invoke('UserPromptSubmit', { prompt: custom }), { continue: true })
+
+  const other = join(root, 'other workspace')
+  mkdirSync(other)
+  invoke('UserPromptSubmit', { prompt: initialTask })
+  invoke('Stop', { last_assistant_message: recipeMenu })
+  const { route } = context(invoke('UserPromptSubmit', { prompt: custom, cwd: other }))
+  assert.equal(route.workspace, root)
+  assert.deepEqual(route.bundle, ['arkdata', 'notification-kit'])
+  assert.equal(route.feedback, undefined)
+  assert.deepEqual(feedbackRecords(), [])
+})
+
+test('explicit correction works without a pending menu and a failed save leaves the route usable', t => {
+  const recorded = hookFixture(t)
+  const prompt = 'verikit remember notification-kit,arkdata | ' + initialTask
+  const { route, guidance } = context(recorded.invoke('UserPromptSubmit', { prompt }))
+  assert.equal(route.feedback.status, 'recorded')
+  assert.equal(route.task, initialTask)
+  assert.deepEqual(route.bundle, ['notification-kit', 'arkdata'])
+  assert.doesNotMatch(guidance, /Proceed with/)
+  assert.equal(recorded.feedbackRecords().length, 1)
+  assert.equal(recorded.feedbackRecords()[0].feedback_scope, undefined)
+
+  const invalid = context(recorded.invoke('UserPromptSubmit', { prompt: 'verikit remember | ' + initialTask }))
+  assert.equal(invalid.route.routing.status, 'feedback_unavailable')
+  assert.equal(recorded.feedbackRecords().length, 1)
+
+  const unavailable = hookFixture(t, { feedbackAvailable: false })
+  const refused = context(unavailable.invoke('UserPromptSubmit', { prompt }))
+  assert.equal(refused.route.feedback.status, 'unavailable')
+  assert.deepEqual(refused.route.bundle, ['notification-kit', 'arkdata'])
+  assert.match(refused.guidance, /could not save/)
+  assert.deepEqual(unavailable.feedbackRecords(), [])
 })
 
 test('unshown, cleared, logged-out, nonpersistent, and expired menus cannot consume a reply', t => {

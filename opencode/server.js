@@ -1,16 +1,22 @@
 import { isAbsolute } from "node:path"
-import { hasRecommendation, kitSlug, routeContext, runRoute, taskText } from "../integrations/routing.js"
+import { hasRecommendation, kitSlug, parseRememberPrompt, routeContext, runRoute, taskText } from "../integrations/routing.js"
 
 const routeCommand = /^\/verikit-route(?=\s|$)/
 const manualRouteMetadata = "verikit.manualRoute"
+const rememberCommandMetadata = "verikit.rememberCommand"
+const feedbackMetadata = "verikit.feedbackStatus"
 const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 20 or later is on the server PATH or configured with VeriKit's nodePath option."
-const followUp = "Then call verikit_route with the original task and the chosen Kit slugs."
+const followUp = "Then call verikit_route with the original task and the chosen Kit slugs. To save their choice for later, the user can submit `verikit remember <kits> | <original task>`."
 
 function promptText(message) {
   if (typeof message.content === "string") return message.content.trim()
   if (!Array.isArray(message.content)) return ""
   return message.content.filter(part => part.type === "text" && typeof part.text === "string")
     .map(part => part.text).join("\n").trim()
+}
+
+function rememberChoice(text, metadata) {
+  return parseRememberPrompt(metadata?.[rememberCommandMetadata] === true ? `verikit remember ${text}` : text)
 }
 
 export default {
@@ -31,39 +37,77 @@ export default {
       return ctx.location.directory
     }
 
+    function cachedRoute(sessionID, key, run) {
+      const previous = recent.get(sessionID)
+      if (previous?.key === key) return previous.route
+      const route = run()
+      recent.delete(sessionID)
+      recent.set(sessionID, { key, route })
+      if (recent.size > 64) recent.delete(recent.keys().next().value)
+      return route
+    }
+
+    // The prompt hook runs at user admission. Context can also run for old
+    // messages and tool continuations, so its routes only read saved feedback.
+    await ctx.session.hook("prompt", async event => {
+      if (event.metadata?.[manualRouteMetadata] === true) return
+      const remember = rememberChoice(event.prompt.text, event.metadata)
+      if (!remember || remember.invalid) return
+      const workspace = await workspaceFor(event.sessionID)
+      const key = JSON.stringify([workspace, event.messageID, remember.task, true, remember.kits])
+      const route = await cachedRoute(event.sessionID, key, () => runRoute(remember.task, workspace, {
+        manual: true, nodePath, kits: remember.kits, remember: true,
+      }))
+      event.metadata = { ...event.metadata, [feedbackMetadata]: route?.feedback?.status ?? "unavailable" }
+    })
+
     await ctx.session.hook("context", async event => {
       const message = event.messages.findLast(item => item.role === "user")
       if (!message) return
       const prompt = promptText(message)
       const literalCommand = routeCommand.test(prompt)
-      const manual = literalCommand || message.metadata?.[manualRouteMetadata] === true
+      const manualRoute = literalCommand || message.metadata?.[manualRouteMetadata] === true
+      const remember = !manualRoute ? rememberChoice(prompt, message.metadata) : undefined
+      if (remember?.invalid) {
+        event.system.push({ type: "text", text: "To save a Kit choice, show the user `verikit remember <kit-slug[,kit-slug]> | <original task>`." })
+        return
+      }
+      const saved = message.metadata?.[feedbackMetadata]
+      if (remember && saved !== "recorded" && saved !== "unavailable") return
+      const manual = manualRoute || !!remember
       if (prompt.startsWith("/") && !manual) return
-      const task = taskText(literalCommand ? prompt.replace(routeCommand, "") : prompt)
+      const task = remember?.task ?? taskText(literalCommand ? prompt.replace(routeCommand, "") : prompt)
       if (!task) return
 
       const workspace = await workspaceFor(event.sessionID)
-      const key = JSON.stringify([workspace, message.id, task, manual])
-      let previous = recent.get(event.sessionID)
-      if (previous?.key !== key) {
-        previous = { key, route: runRoute(task, workspace, { manual, nodePath }) }
-        recent.delete(event.sessionID)
-        recent.set(event.sessionID, previous)
-        if (recent.size > 64) recent.delete(recent.keys().next().value)
-      }
-      const route = await previous.route
-      if (route?.routing && (manual || hasRecommendation(route))) {
-        event.system.push({ type: "text", text: routeContext(route, workspace, { manual, followUp }) })
+      const key = JSON.stringify([workspace, message.id, task, manual, remember?.kits])
+      const route = await cachedRoute(event.sessionID, key, () => runRoute(task, workspace, { manual, nodePath, kits: remember?.kits }))
+      if (remember && !route) {
+        event.system.push({ type: "text", text: "VeriKit could not save the Kit choice. Tell the user to check the Kit slugs and workspace." })
+      } else if ((remember && route?.selected_kits) || (route?.routing && (manual || hasRecommendation(route)))) {
+        const output = remember ? { ...route, feedback: { status: saved } } : route
+        event.system.push({ type: "text", text: routeContext(output, workspace, { manual, followUp }) })
       }
     })
 
-    await ctx.command.transform(editor => editor.add({
-      name: "verikit-route",
-      description: "Find relevant HarmonyOS SDK Kits and references",
-      async execute({ sessionID, prompt, delivery }) {
-        await ctx.session.prompt({ ...prompt, sessionID, delivery,
-          metadata: { ...prompt.metadata, [manualRouteMetadata]: true } })
-      },
-    }))
+    await ctx.command.transform(editor => {
+      editor.add({
+        name: "verikit-route",
+        description: "Find relevant HarmonyOS SDK Kits and references",
+        async execute({ sessionID, prompt, delivery }) {
+          await ctx.session.prompt({ ...prompt, sessionID, delivery,
+            metadata: { ...prompt.metadata, [manualRouteMetadata]: true } })
+        },
+      })
+      editor.add({
+        name: "verikit-remember",
+        description: "Remember a Kit choice for this workspace. Use <kits> | <original task>.",
+        async execute({ sessionID, prompt, delivery }) {
+          await ctx.session.prompt({ ...prompt, sessionID, delivery,
+            metadata: { ...prompt.metadata, [rememberCommandMetadata]: true } })
+        },
+      })
+    })
 
     await ctx.tool.transform(editor => editor.add({
       name: "verikit_route",

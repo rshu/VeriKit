@@ -86,7 +86,7 @@ var require_parse = __commonJS({
       key = void 0;
       root = void 0;
       do {
-        token = lex();
+        token = lex2();
         parseStates[parseState]();
       } while (token.type !== "eof");
       if (typeof reviver === "function") {
@@ -95,16 +95,16 @@ var require_parse = __commonJS({
       return root;
     };
     function internalize(holder, name, reviver) {
-      const value = holder[name];
-      if (value != null && typeof value === "object") {
-        if (Array.isArray(value)) {
-          for (let i = 0; i < value.length; i++) {
+      const value2 = holder[name];
+      if (value2 != null && typeof value2 === "object") {
+        if (Array.isArray(value2)) {
+          for (let i = 0; i < value2.length; i++) {
             const key2 = String(i);
-            const replacement = internalize(value, key2, reviver);
+            const replacement = internalize(value2, key2, reviver);
             if (replacement === void 0) {
-              delete value[key2];
+              delete value2[key2];
             } else {
-              Object.defineProperty(value, key2, {
+              Object.defineProperty(value2, key2, {
                 value: replacement,
                 writable: true,
                 enumerable: true,
@@ -113,12 +113,12 @@ var require_parse = __commonJS({
             }
           }
         } else {
-          for (const key2 in value) {
-            const replacement = internalize(value, key2, reviver);
+          for (const key2 in value2) {
+            const replacement = internalize(value2, key2, reviver);
             if (replacement === void 0) {
-              delete value[key2];
+              delete value2[key2];
             } else {
-              Object.defineProperty(value, key2, {
+              Object.defineProperty(value2, key2, {
                 value: replacement,
                 writable: true,
                 enumerable: true,
@@ -128,14 +128,14 @@ var require_parse = __commonJS({
           }
         }
       }
-      return reviver.call(holder, name, value);
+      return reviver.call(holder, name, value2);
     }
     var lexState;
     var buffer;
     var doubleQuote;
     var sign;
     var c;
-    function lex() {
+    function lex2() {
       lexState = "default";
       buffer = "";
       doubleQuote = false;
@@ -624,10 +624,10 @@ var require_parse = __commonJS({
         throw invalidChar(read());
       }
     };
-    function newToken(type2, value) {
+    function newToken(type2, value2) {
       return {
         type: type2,
-        value,
+        value: value2,
         line,
         column
       };
@@ -797,15 +797,15 @@ var require_parse = __commonJS({
       }
     };
     function push() {
-      let value;
+      let value2;
       switch (token.type) {
         case "punctuator":
           switch (token.value) {
             case "{":
-              value = {};
+              value2 = {};
               break;
             case "[":
-              value = [];
+              value2 = [];
               break;
           }
           break;
@@ -813,27 +813,27 @@ var require_parse = __commonJS({
         case "boolean":
         case "numeric":
         case "string":
-          value = token.value;
+          value2 = token.value;
           break;
       }
       if (root === void 0) {
-        root = value;
+        root = value2;
       } else {
         const parent = stack[stack.length - 1];
         if (Array.isArray(parent)) {
-          parent.push(value);
+          parent.push(value2);
         } else {
           Object.defineProperty(parent, key, {
-            value,
+            value: value2,
             writable: true,
             enumerable: true,
             configurable: true
           });
         }
       }
-      if (value !== null && typeof value === "object") {
-        stack.push(value);
-        if (Array.isArray(value)) {
+      if (value2 !== null && typeof value2 === "object") {
+        stack.push(value2);
+        if (Array.isArray(value2)) {
           parseState = "beforeArrayValue";
         } else {
           parseState = "beforePropertyName";
@@ -913,7 +913,7 @@ var require_parse = __commonJS({
 var require_stringify = __commonJS({
   "node_modules/json5/lib/stringify.js"(exports, module) {
     var util = require_util();
-    module.exports = function stringify(value, replacer, space) {
+    module.exports = function stringify(value2, replacer, space) {
       const stack = [];
       let indent = "";
       let propertyList;
@@ -954,27 +954,27 @@ var require_stringify = __commonJS({
       } else if (typeof space === "string") {
         gap = space.substr(0, 10);
       }
-      return serializeProperty("", { "": value });
+      return serializeProperty("", { "": value2 });
       function serializeProperty(key, holder) {
-        let value2 = holder[key];
-        if (value2 != null) {
-          if (typeof value2.toJSON5 === "function") {
-            value2 = value2.toJSON5(key);
-          } else if (typeof value2.toJSON === "function") {
-            value2 = value2.toJSON(key);
+        let value3 = holder[key];
+        if (value3 != null) {
+          if (typeof value3.toJSON5 === "function") {
+            value3 = value3.toJSON5(key);
+          } else if (typeof value3.toJSON === "function") {
+            value3 = value3.toJSON(key);
           }
         }
         if (replacerFunc) {
-          value2 = replacerFunc.call(holder, key, value2);
+          value3 = replacerFunc.call(holder, key, value3);
         }
-        if (value2 instanceof Number) {
-          value2 = Number(value2);
-        } else if (value2 instanceof String) {
-          value2 = String(value2);
-        } else if (value2 instanceof Boolean) {
-          value2 = value2.valueOf();
+        if (value3 instanceof Number) {
+          value3 = Number(value3);
+        } else if (value3 instanceof String) {
+          value3 = String(value3);
+        } else if (value3 instanceof Boolean) {
+          value3 = value3.valueOf();
         }
-        switch (value2) {
+        switch (value3) {
           case null:
             return "null";
           case true:
@@ -982,18 +982,18 @@ var require_stringify = __commonJS({
           case false:
             return "false";
         }
-        if (typeof value2 === "string") {
-          return quoteString(value2, false);
+        if (typeof value3 === "string") {
+          return quoteString(value3, false);
         }
-        if (typeof value2 === "number") {
-          return String(value2);
+        if (typeof value3 === "number") {
+          return String(value3);
         }
-        if (typeof value2 === "object") {
-          return Array.isArray(value2) ? serializeArray(value2) : serializeObject(value2);
+        if (typeof value3 === "object") {
+          return Array.isArray(value3) ? serializeArray(value3) : serializeObject(value3);
         }
         return void 0;
       }
-      function quoteString(value2) {
+      function quoteString(value3) {
         const quotes = {
           "'": 0.1,
           '"': 0.2
@@ -1013,8 +1013,8 @@ var require_stringify = __commonJS({
           "\u2029": "\\u2029"
         };
         let product = "";
-        for (let i = 0; i < value2.length; i++) {
-          const c = value2[i];
+        for (let i = 0; i < value3.length; i++) {
+          const c = value3[i];
           switch (c) {
             case "'":
             case '"':
@@ -1022,7 +1022,7 @@ var require_stringify = __commonJS({
               product += c;
               continue;
             case "\0":
-              if (util.isDigit(value2[i + 1])) {
+              if (util.isDigit(value3[i + 1])) {
                 product += "\\x00";
                 continue;
               }
@@ -1042,17 +1042,17 @@ var require_stringify = __commonJS({
         product = product.replace(new RegExp(quoteChar, "g"), replacements[quoteChar]);
         return quoteChar + product + quoteChar;
       }
-      function serializeObject(value2) {
-        if (stack.indexOf(value2) >= 0) {
+      function serializeObject(value3) {
+        if (stack.indexOf(value3) >= 0) {
           throw TypeError("Converting circular structure to JSON5");
         }
-        stack.push(value2);
+        stack.push(value3);
         let stepback = indent;
         indent = indent + gap;
-        let keys = propertyList || Object.keys(value2);
+        let keys = propertyList || Object.keys(value3);
         let partial = [];
         for (const key of keys) {
-          const propertyString = serializeProperty(key, value2);
+          const propertyString = serializeProperty(key, value3);
           if (propertyString !== void 0) {
             let member = serializeKey(key) + ":";
             if (gap !== "") {
@@ -1095,16 +1095,16 @@ var require_stringify = __commonJS({
         }
         return key;
       }
-      function serializeArray(value2) {
-        if (stack.indexOf(value2) >= 0) {
+      function serializeArray(value3) {
+        if (stack.indexOf(value3) >= 0) {
           throw TypeError("Converting circular structure to JSON5");
         }
-        stack.push(value2);
+        stack.push(value3);
         let stepback = indent;
         indent = indent + gap;
         let partial = [];
-        for (let i = 0; i < value2.length; i++) {
-          const propertyString = serializeProperty(String(i), value2);
+        for (let i = 0; i < value3.length; i++) {
+          const propertyString = serializeProperty(String(i), value3);
           partial.push(propertyString !== void 0 ? propertyString : "null");
         }
         let final;
@@ -1133,16 +1133,16 @@ var require_lib = __commonJS({
   "node_modules/json5/lib/index.js"(exports, module) {
     var parse = require_parse();
     var stringify = require_stringify();
-    var JSON52 = {
+    var JSON53 = {
       parse,
       stringify
     };
-    module.exports = JSON52;
+    module.exports = JSON53;
   }
 });
 
 // src/verikit-cli.ts
-import { resolve as resolve7, dirname as dirname2, join as join8 } from "node:path";
+import { resolve as resolve9, dirname as dirname4, join as join10 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile as readFile5 } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -1568,8 +1568,8 @@ function require_null() {
   function constructYamlNull() {
     return null;
   }
-  function isNull(object2) {
-    return object2 === null;
+  function isNull(object3) {
+    return object3 === null;
   }
   _null = new Type2("tag:yaml.org,2002:null", {
     kind: "scalar",
@@ -1611,8 +1611,8 @@ function requireBool() {
   function constructYamlBoolean(data) {
     return data === "true" || data === "True" || data === "TRUE";
   }
-  function isBoolean(object2) {
-    return Object.prototype.toString.call(object2) === "[object Boolean]";
+  function isBoolean(object3) {
+    return Object.prototype.toString.call(object3) === "[object Boolean]";
   }
   bool = new Type2("tag:yaml.org,2002:bool", {
     kind: "scalar",
@@ -1620,14 +1620,14 @@ function requireBool() {
     construct: constructYamlBoolean,
     predicate: isBoolean,
     represent: {
-      lowercase: function(object2) {
-        return object2 ? "true" : "false";
+      lowercase: function(object3) {
+        return object3 ? "true" : "false";
       },
-      uppercase: function(object2) {
-        return object2 ? "TRUE" : "FALSE";
+      uppercase: function(object3) {
+        return object3 ? "TRUE" : "FALSE";
       },
-      camelcase: function(object2) {
-        return object2 ? "True" : "False";
+      camelcase: function(object3) {
+        return object3 ? "True" : "False";
       }
     },
     defaultStyle: "lowercase"
@@ -1699,27 +1699,27 @@ function requireInt() {
     return isFinite(parseYamlInteger(data));
   }
   function parseYamlInteger(data) {
-    let value = data;
+    let value2 = data;
     let sign = 1;
-    let ch = value[0];
+    let ch = value2[0];
     if (ch === "-" || ch === "+") {
       if (ch === "-") sign = -1;
-      value = value.slice(1);
-      ch = value[0];
+      value2 = value2.slice(1);
+      ch = value2[0];
     }
-    if (value === "0") return 0;
+    if (value2 === "0") return 0;
     if (ch === "0") {
-      if (value[1] === "b") return sign * parseInt(value.slice(2), 2);
-      if (value[1] === "x") return sign * parseInt(value.slice(2), 16);
-      if (value[1] === "o") return sign * parseInt(value.slice(2), 8);
+      if (value2[1] === "b") return sign * parseInt(value2.slice(2), 2);
+      if (value2[1] === "x") return sign * parseInt(value2.slice(2), 16);
+      if (value2[1] === "o") return sign * parseInt(value2.slice(2), 8);
     }
-    return sign * parseInt(value, 10);
+    return sign * parseInt(value2, 10);
   }
   function constructYamlInteger(data) {
     return parseYamlInteger(data);
   }
-  function isInteger(object2) {
-    return Object.prototype.toString.call(object2) === "[object Number]" && (object2 % 1 === 0 && !common2.isNegativeZero(object2));
+  function isInteger(object3) {
+    return Object.prototype.toString.call(object3) === "[object Number]" && (object3 % 1 === 0 && !common2.isNegativeZero(object3));
   }
   int = new Type2("tag:yaml.org,2002:int", {
     kind: "scalar",
@@ -1775,21 +1775,21 @@ function requireFloat() {
     return YAML_FLOAT_SPECIAL_PATTERN.test(data);
   }
   function constructYamlFloat(data) {
-    let value = data.toLowerCase();
-    const sign = value[0] === "-" ? -1 : 1;
-    if ("+-".indexOf(value[0]) >= 0) {
-      value = value.slice(1);
+    let value2 = data.toLowerCase();
+    const sign = value2[0] === "-" ? -1 : 1;
+    if ("+-".indexOf(value2[0]) >= 0) {
+      value2 = value2.slice(1);
     }
-    if (value === ".inf") {
+    if (value2 === ".inf") {
       return sign === 1 ? Number.POSITIVE_INFINITY : Number.NEGATIVE_INFINITY;
-    } else if (value === ".nan") {
+    } else if (value2 === ".nan") {
       return NaN;
     }
-    return sign * parseFloat(value, 10);
+    return sign * parseFloat(value2, 10);
   }
   const SCIENTIFIC_WITHOUT_DOT = /^[-+]?[0-9]+e/;
-  function representYamlFloat(object2, style) {
-    if (isNaN(object2)) {
+  function representYamlFloat(object3, style) {
+    if (isNaN(object3)) {
       switch (style) {
         case "lowercase":
           return ".nan";
@@ -1798,7 +1798,7 @@ function requireFloat() {
         case "camelcase":
           return ".NaN";
       }
-    } else if (Number.POSITIVE_INFINITY === object2) {
+    } else if (Number.POSITIVE_INFINITY === object3) {
       switch (style) {
         case "lowercase":
           return ".inf";
@@ -1807,7 +1807,7 @@ function requireFloat() {
         case "camelcase":
           return ".Inf";
       }
-    } else if (Number.NEGATIVE_INFINITY === object2) {
+    } else if (Number.NEGATIVE_INFINITY === object3) {
       switch (style) {
         case "lowercase":
           return "-.inf";
@@ -1816,14 +1816,14 @@ function requireFloat() {
         case "camelcase":
           return "-.Inf";
       }
-    } else if (common2.isNegativeZero(object2)) {
+    } else if (common2.isNegativeZero(object3)) {
       return "-0.0";
     }
-    const res = object2.toString(10);
+    const res = object3.toString(10);
     return SCIENTIFIC_WITHOUT_DOT.test(res) ? res.replace("e", ".e") : res;
   }
-  function isFloat(object2) {
-    return Object.prototype.toString.call(object2) === "[object Number]" && (object2 % 1 !== 0 || common2.isNegativeZero(object2));
+  function isFloat(object3) {
+    return Object.prototype.toString.call(object3) === "[object Number]" && (object3 % 1 !== 0 || common2.isNegativeZero(object3));
   }
   float = new Type2("tag:yaml.org,2002:float", {
     kind: "scalar",
@@ -1908,8 +1908,8 @@ function requireTimestamp() {
     if (delta) date.setTime(date.getTime() - delta);
     return date;
   }
-  function representYamlTimestamp(object2) {
-    return object2.toISOString();
+  function representYamlTimestamp(object3) {
+    return object3.toISOString();
   }
   timestamp = new Type2("tag:yaml.org,2002:timestamp", {
     kind: "scalar",
@@ -1982,10 +1982,10 @@ function requireBinary() {
     }
     return new Uint8Array(result);
   }
-  function representYamlBinary(object2) {
+  function representYamlBinary(object3) {
     let result = "";
     let bits = 0;
-    const max = object2.length;
+    const max = object3.length;
     const map2 = BASE64_MAP;
     for (let idx = 0; idx < max; idx++) {
       if (idx % 3 === 0 && idx) {
@@ -1994,7 +1994,7 @@ function requireBinary() {
         result += map2[bits >> 6 & 63];
         result += map2[bits & 63];
       }
-      bits = (bits << 8) + object2[idx];
+      bits = (bits << 8) + object3[idx];
     }
     const tail = max % 3;
     if (tail === 0) {
@@ -2038,9 +2038,9 @@ function requireOmap() {
   function resolveYamlOmap(data) {
     if (data === null) return true;
     const objectKeys = {};
-    const object2 = data;
-    for (let index = 0, length = object2.length; index < length; index += 1) {
-      const pair = object2[index];
+    const object3 = data;
+    for (let index = 0, length = object3.length; index < length; index += 1) {
+      const pair = object3[index];
       let pairHasKey = false;
       if (_toString.call(pair) !== "[object Object]") return false;
       let pairKey;
@@ -2075,10 +2075,10 @@ function requirePairs() {
   const _toString = Object.prototype.toString;
   function resolveYamlPairs(data) {
     if (data === null) return true;
-    const object2 = data;
-    const result = new Array(object2.length);
-    for (let index = 0, length = object2.length; index < length; index += 1) {
-      const pair = object2[index];
+    const object3 = data;
+    const result = new Array(object3.length);
+    for (let index = 0, length = object3.length; index < length; index += 1) {
+      const pair = object3[index];
       if (_toString.call(pair) !== "[object Object]") return false;
       const keys = Object.keys(pair);
       if (keys.length !== 1) return false;
@@ -2088,10 +2088,10 @@ function requirePairs() {
   }
   function constructYamlPairs(data) {
     if (data === null) return [];
-    const object2 = data;
-    const result = new Array(object2.length);
-    for (let index = 0, length = object2.length; index < length; index += 1) {
-      const pair = object2[index];
+    const object3 = data;
+    const result = new Array(object3.length);
+    for (let index = 0, length = object3.length; index < length; index += 1) {
+      const pair = object3[index];
       const keys = Object.keys(pair);
       result[index] = [keys[0], pair[keys[0]]];
     }
@@ -2113,10 +2113,10 @@ function requireSet() {
   const _hasOwnProperty = Object.prototype.hasOwnProperty;
   function resolveYamlSet(data) {
     if (data === null) return true;
-    const object2 = data;
-    for (const key in object2) {
-      if (_hasOwnProperty.call(object2, key)) {
-        if (object2[key] !== null) return false;
+    const object3 = data;
+    for (const key in object3) {
+      if (_hasOwnProperty.call(object3, key)) {
+        if (object3[key] !== null) return false;
       }
     }
     return true;
@@ -2265,16 +2265,16 @@ function requireLoader() {
       (c - 65536 & 1023) + 56320
     );
   }
-  function setProperty(object2, key, value) {
+  function setProperty(object3, key, value2) {
     if (key === "__proto__") {
-      Object.defineProperty(object2, key, {
+      Object.defineProperty(object3, key, {
         configurable: true,
         enumerable: true,
         writable: true,
-        value
+        value: value2
       });
     } else {
-      object2[key] = value;
+      object3[key] = value2;
     }
   }
   const simpleEscapeCheck = new Array(256);
@@ -2326,7 +2326,7 @@ function requireLoader() {
       state.onWarning.call(null, generateError(state, message));
     }
   }
-  function storeAnchor(state, name, value) {
+  function storeAnchor(state, name, value2) {
     const transactions = state.anchorMapTransactions;
     if (transactions.length !== 0) {
       const transaction = transactions[transactions.length - 1];
@@ -2337,7 +2337,7 @@ function requireLoader() {
         };
       }
     }
-    state.anchorMap[name] = value;
+    state.anchorMap[name] = value2;
   }
   function beginAnchorTransaction(state) {
     state.anchorMapTransactions.push(/* @__PURE__ */ Object.create(null));
@@ -3908,15 +3908,15 @@ function requireDumper() {
     }
     return result;
   }
-  function writeFlowSequence(state, level, object2) {
+  function writeFlowSequence(state, level, object3) {
     let _result = "";
     const _tag = state.tag;
-    for (let index = 0, length = object2.length; index < length; index += 1) {
-      let value = object2[index];
+    for (let index = 0, length = object3.length; index < length; index += 1) {
+      let value2 = object3[index];
       if (state.replacer) {
-        value = state.replacer.call(object2, String(index), value);
+        value2 = state.replacer.call(object3, String(index), value2);
       }
-      if (writeNode(state, level, value, false, false) || typeof value === "undefined" && writeNode(state, level, null, false, false)) {
+      if (writeNode(state, level, value2, false, false) || typeof value2 === "undefined" && writeNode(state, level, null, false, false)) {
         if (_result !== "") _result += "," + (!state.condenseFlow ? " " : "");
         _result += state.dump;
       }
@@ -3924,15 +3924,15 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = "[" + _result + "]";
   }
-  function writeBlockSequence(state, level, object2, compact) {
+  function writeBlockSequence(state, level, object3, compact) {
     let _result = "";
     const _tag = state.tag;
-    for (let index = 0, length = object2.length; index < length; index += 1) {
-      let value = object2[index];
+    for (let index = 0, length = object3.length; index < length; index += 1) {
+      let value2 = object3[index];
       if (state.replacer) {
-        value = state.replacer.call(object2, String(index), value);
+        value2 = state.replacer.call(object3, String(index), value2);
       }
-      if (writeNode(state, level + 1, value, true, true, false, true) || typeof value === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
+      if (writeNode(state, level + 1, value2, true, true, false, true) || typeof value2 === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
         if (!compact || _result !== "") {
           _result += generateNextLine(state, level);
         }
@@ -3947,18 +3947,18 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = _result || "[]";
   }
-  function writeFlowMapping(state, level, object2) {
+  function writeFlowMapping(state, level, object3) {
     let _result = "";
     const _tag = state.tag;
-    const objectKeyList = Object.keys(object2);
+    const objectKeyList = Object.keys(object3);
     for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
       let pairBuffer = "";
       if (_result !== "") pairBuffer += ", ";
       if (state.condenseFlow) pairBuffer += '"';
       const objectKey = objectKeyList[index];
-      let objectValue = object2[objectKey];
+      let objectValue = object3[objectKey];
       if (state.replacer) {
-        objectValue = state.replacer.call(object2, objectKey, objectValue);
+        objectValue = state.replacer.call(object3, objectKey, objectValue);
       }
       if (!writeNode(state, level, objectKey, false, false)) {
         continue;
@@ -3974,10 +3974,10 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = "{" + _result + "}";
   }
-  function writeBlockMapping(state, level, object2, compact) {
+  function writeBlockMapping(state, level, object3, compact) {
     let _result = "";
     const _tag = state.tag;
-    const objectKeyList = Object.keys(object2);
+    const objectKeyList = Object.keys(object3);
     if (state.sortKeys === true) {
       objectKeyList.sort();
     } else if (typeof state.sortKeys === "function") {
@@ -3991,9 +3991,9 @@ function requireDumper() {
         pairBuffer += generateNextLine(state, level);
       }
       const objectKey = objectKeyList[index];
-      let objectValue = object2[objectKey];
+      let objectValue = object3[objectKey];
       if (state.replacer) {
-        objectValue = state.replacer.call(object2, objectKey, objectValue);
+        objectValue = state.replacer.call(object3, objectKey, objectValue);
       }
       if (!writeNode(state, level + 1, objectKey, true, true, true)) {
         continue;
@@ -4024,14 +4024,14 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = _result || "{}";
   }
-  function detectType(state, object2, explicit) {
+  function detectType(state, object3, explicit) {
     const typeList = explicit ? state.explicitTypes : state.implicitTypes;
     for (let index = 0, length = typeList.length; index < length; index += 1) {
       const type2 = typeList[index];
-      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object2 === "object" && object2 instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object2))) {
+      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object3 === "object" && object3 instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object3))) {
         if (explicit) {
           if (type2.multi && type2.representName) {
-            state.tag = type2.representName(object2);
+            state.tag = type2.representName(object3);
           } else {
             state.tag = type2.tag;
           }
@@ -4042,9 +4042,9 @@ function requireDumper() {
           const style = state.styleMap[type2.tag] || type2.defaultStyle;
           let _result;
           if (_toString.call(type2.represent) === "[object Function]") {
-            _result = type2.represent(object2, style);
+            _result = type2.represent(object3, style);
           } else if (_hasOwnProperty.call(type2.represent, style)) {
-            _result = type2.represent[style](object2, style);
+            _result = type2.represent[style](object3, style);
           } else {
             throw new YAMLException2("!<" + type2.tag + '> tag resolver accepts not "' + style + '" style');
           }
@@ -4055,11 +4055,11 @@ function requireDumper() {
     }
     return false;
   }
-  function writeNode(state, level, object2, block, compact, iskey, isblockseq) {
+  function writeNode(state, level, object3, block, compact, iskey, isblockseq) {
     state.tag = null;
-    state.dump = object2;
-    if (!detectType(state, object2, false)) {
-      detectType(state, object2, true);
+    state.dump = object3;
+    if (!detectType(state, object3, false)) {
+      detectType(state, object3, true);
     }
     const type2 = _toString.call(state.dump);
     const inblock = block;
@@ -4070,7 +4070,7 @@ function requireDumper() {
     let duplicateIndex;
     let duplicate;
     if (objectOrArray) {
-      duplicateIndex = state.duplicates.indexOf(object2);
+      duplicateIndex = state.duplicates.indexOf(object3);
       duplicate = duplicateIndex !== -1;
     }
     if (state.tag !== null && state.tag !== "?" || duplicate || state.indent !== 2 && level > 0) {
@@ -4136,33 +4136,33 @@ function requireDumper() {
     }
     return true;
   }
-  function getDuplicateReferences(object2, state) {
+  function getDuplicateReferences(object3, state) {
     const objects = [];
     const duplicatesIndexes = [];
-    inspectNode(object2, objects, duplicatesIndexes);
+    inspectNode(object3, objects, duplicatesIndexes);
     const length = duplicatesIndexes.length;
     for (let index = 0; index < length; index += 1) {
       state.duplicates.push(objects[duplicatesIndexes[index]]);
     }
     state.usedDuplicates = new Array(length);
   }
-  function inspectNode(object2, objects, duplicatesIndexes) {
-    if (object2 !== null && typeof object2 === "object") {
-      const index = objects.indexOf(object2);
+  function inspectNode(object3, objects, duplicatesIndexes) {
+    if (object3 !== null && typeof object3 === "object") {
+      const index = objects.indexOf(object3);
       if (index !== -1) {
         if (duplicatesIndexes.indexOf(index) === -1) {
           duplicatesIndexes.push(index);
         }
       } else {
-        objects.push(object2);
-        if (Array.isArray(object2)) {
-          for (let i = 0, length = object2.length; i < length; i += 1) {
-            inspectNode(object2[i], objects, duplicatesIndexes);
+        objects.push(object3);
+        if (Array.isArray(object3)) {
+          for (let i = 0, length = object3.length; i < length; i += 1) {
+            inspectNode(object3[i], objects, duplicatesIndexes);
           }
         } else {
-          const objectKeyList = Object.keys(object2);
+          const objectKeyList = Object.keys(object3);
           for (let i = 0, length = objectKeyList.length; i < length; i += 1) {
-            inspectNode(object2[objectKeyList[i]], objects, duplicatesIndexes);
+            inspectNode(object3[objectKeyList[i]], objects, duplicatesIndexes);
           }
         }
       }
@@ -4172,11 +4172,11 @@ function requireDumper() {
     options = options || {};
     const state = new State(options);
     if (!state.noRefs) getDuplicateReferences(input, state);
-    let value = input;
+    let value2 = input;
     if (state.replacer) {
-      value = state.replacer.call({ "": value }, "", value);
+      value2 = state.replacer.call({ "": value2 }, "", value2);
     }
-    if (writeNode(state, 0, value, true, true)) return state.dump + "\n";
+    if (writeNode(state, 0, value2, true, true)) return state.dump + "\n";
     return "";
   }
   dumper.dump = dump2;
@@ -5532,6 +5532,270 @@ function topKits(ranked, topHigh, k) {
   return ranked.filter((r) => !r.disqualified && r.combinedScore >= topHigh).slice(0, k).map((r) => ({ name: r.name, combinedScore: r.combinedScore }));
 }
 
+// src/feedback.ts
+import { createHash, randomUUID } from "node:crypto";
+import { constants as constants2 } from "node:fs";
+import { mkdir, open as open2, readdir as readdir3, realpath, rename, rm, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
+import { basename, dirname as dirname2, join as join4, resolve as resolve3 } from "node:path";
+
+// src/documentation/workspace-sdk.ts
+var import_json5 = __toESM(require_lib(), 1);
+import { constants } from "node:fs";
+import { open } from "node:fs/promises";
+import { dirname, isAbsolute, join as join3, relative, resolve as resolve2, sep } from "node:path";
+var MAX_PROFILE_BYTES = 256 * 1024;
+function isObject(value2) {
+  return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
+}
+function version(value2) {
+  if (typeof value2 !== "string" && typeof value2 !== "number") return;
+  const raw = String(value2).trim();
+  const input = raw.replace(/^api(?:\s+version)?\s+/i, "");
+  const legacy = /^\d{1,2}\.\d{1,2}\.\d{1,2}\s*[(（]\s*([1-9]\d?)\s*[)）]$/.exec(input);
+  const integer = /^[1-9]\d{0,2}$/.exec(input);
+  const semantic = /^([1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(input);
+  if (semantic && Number(semantic[1]) >= 26) {
+    return { level: Number(semantic[1]), version: input, raw };
+  }
+  if (!legacy && !integer) return;
+  const level = Number(legacy?.[1] ?? integer?.[0]);
+  return { level, version: level >= 26 ? `${level}.0.0` : String(level), raw };
+}
+function normalizeApiVersion(value2) {
+  return version(value2)?.version;
+}
+async function readProfile(path3) {
+  try {
+    const file = await open(path3, constants.O_RDONLY | (constants.O_NONBLOCK ?? 0));
+    try {
+      const info = await file.stat();
+      if (!info.isFile() || info.size < 1 || info.size > MAX_PROFILE_BYTES) return "invalid";
+      const data = Buffer.alloc(info.size + 1);
+      let offset = 0;
+      while (offset < data.length) {
+        const { bytesRead } = await file.read(data, offset, data.length - offset, offset);
+        if (!bytesRead) break;
+        offset += bytesRead;
+      }
+      if (offset !== info.size) return "invalid";
+      const parsed = import_json5.default.parse(data.toString("utf8", 0, offset));
+      return isObject(parsed) ? parsed : "invalid";
+    } finally {
+      await file.close();
+    }
+  } catch (error) {
+    const code = error.code;
+    if (code === "ENOENT" || code === "ENOTDIR") return;
+    return "invalid";
+  }
+}
+async function findAppProfile(start) {
+  let directory = resolve2(start);
+  for (; ; ) {
+    const path3 = join3(directory, "build-profile.json5");
+    const profile = await readProfile(path3);
+    if (profile === "invalid") return { path: path3, root: directory };
+    if (profile && Object.hasOwn(profile, "app")) {
+      return { path: path3, root: directory, app: isObject(profile.app) ? profile.app : void 0, modules: profile.modules };
+    }
+    const parent = dirname(directory);
+    if (parent === directory) return;
+    directory = parent;
+  }
+}
+function within(base, target) {
+  const path3 = relative(base, target);
+  return path3 !== ".." && !path3.startsWith(".." + sep) && !isAbsolute(path3);
+}
+function moduleProducts(profile, start) {
+  if (!Array.isArray(profile.modules)) return;
+  const module = profile.modules.filter(isObject).flatMap((entry) => {
+    if (typeof entry.srcPath !== "string" || !entry.srcPath) return [];
+    const path3 = resolve2(profile.root, entry.srcPath);
+    if (path3 === profile.root || !within(profile.root, path3) || !within(path3, start)) return [];
+    return [{ path: path3, targets: entry.targets }];
+  }).sort((a, b) => b.path.length - a.path.length)[0];
+  if (!module || !Array.isArray(module.targets) || !module.targets.length) return;
+  const products = /* @__PURE__ */ new Set();
+  for (const target of module.targets) {
+    if (!isObject(target) || !Array.isArray(target.applyToProducts) || !target.applyToProducts.length || !target.applyToProducts.every((value2) => typeof value2 === "string" && !!value2)) return;
+    for (const name of target.applyToProducts) products.add(name);
+  }
+  return products;
+}
+function readProduct(fields, app) {
+  const data = { ...app, ...fields };
+  const os = data.runtimeOS;
+  return {
+    name: typeof fields.name === "string" && fields.name ? fields.name : void 0,
+    runtimeOS: os === "HarmonyOS" || os === "OpenHarmony" ? os : void 0,
+    compile: version(data.compileSdkVersion),
+    target: version(data.targetSdkVersion),
+    compatible: version(data.compatibleSdkVersion)
+  };
+}
+function signature(product) {
+  return JSON.stringify([
+    product.compile?.version,
+    product.target?.version,
+    product.compatible?.version,
+    product.runtimeOS
+  ]);
+}
+async function discoverWorkspaceSdk(start, options = {}) {
+  const override = version(options.apiVersion);
+  if (options.apiVersion !== void 0 && !override) return { status: "unknown", reason: "invalid-override" };
+  const profile = await findAppProfile(start);
+  const location = profile ? { profilePath: profile.path, workspaceRoot: profile.root } : {};
+  if (!profile?.app) {
+    if (options.product !== void 0) return { ...location, status: "unknown", reason: "unknown-product" };
+    if (override) return { ...location, status: "resolved", apiVersion: override.level, sdkVersion: override.version, source: "override" };
+    return { ...location, status: "unknown", reason: profile ? "invalid-profile" : "missing-profile" };
+  }
+  const app = profile.app;
+  const configured = Array.isArray(app.products) ? app.products.filter(isObject) : [];
+  const choices = (configured.length ? configured : [{}]).map((fields) => readProduct(fields, app));
+  const allowed = options.product === void 0 ? moduleProducts(profile, resolve2(start)) : void 0;
+  const eligible = options.product !== void 0 ? choices.filter((product) => product.name === options.product) : allowed ? choices.filter((product) => product.name && allowed.has(product.name)) : choices;
+  if (!eligible.length) {
+    const products2 = choices.flatMap((product) => product.name ? [product.name] : []);
+    return { ...location, status: "unknown", products: products2, reason: options.product === void 0 ? "no-applicable-products" : "unknown-product" };
+  }
+  const first = eligible[0];
+  const agrees = eligible.every((product) => signature(product) === signature(first));
+  const products = eligible.length > 1 ? eligible.flatMap((product) => product.name ? [product.name] : []) : void 0;
+  if (!agrees) {
+    const sameRuntime = eligible.every((product) => product.runtimeOS === first.runtimeOS);
+    if (!override || options.product !== void 0 || !sameRuntime) {
+      return { ...location, status: "ambiguous", products, reason: "conflicting-products" };
+    }
+    return {
+      ...location,
+      status: "resolved",
+      apiVersion: override.level,
+      sdkVersion: override.version,
+      source: "override",
+      products,
+      runtimeOS: first.runtimeOS
+    };
+  }
+  const { compile, target, compatible: compatible2, runtimeOS } = first;
+  const info = {
+    ...location,
+    product: eligible.length === 1 ? first.name : void 0,
+    products,
+    runtimeOS,
+    compileApi: compile?.level,
+    targetApi: target?.level,
+    compatibleApi: compatible2?.level,
+    compileSdkVersion: compile?.raw,
+    targetSdkVersion: target?.raw,
+    compatibleSdkVersion: compatible2?.raw
+  };
+  const selected = override ?? compile ?? target ?? compatible2;
+  if (!selected) return { ...info, status: "unknown", reason: "missing-version" };
+  const source = override ? "override" : compile ? "compile" : target ? "target" : "compatible";
+  return { ...info, status: "resolved", apiVersion: selected.level, sdkVersion: selected.version, source };
+}
+
+// src/feedback.ts
+var RECORD_NAME = /^[a-f0-9]{64}\.json$/;
+var KIT_NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+var MAX_BYTES = 2048;
+var MAX_SIMILAR_RECORDS = 64;
+function digest(value2) {
+  return createHash("sha256").update(value2).digest("hex");
+}
+function normalizeFeedbackTask(task) {
+  return task.normalize("NFKC").toLowerCase().trim().replace(/\s+/gu, " ").replace(/[.!?。！？]+$/u, "").trimEnd();
+}
+function feedbackTokens(task) {
+  const text = task.replace(/(?:^|\s)please,?(?=\s|$)/gu, " ");
+  return text.match(/[\p{L}\p{M}\p{N}]+|[^\s]/gu) ?? [];
+}
+async function feedbackLocation(workspace, sdk, catalog, task, terms, hasNegation) {
+  const wordCount = terms.filter((term) => /[\p{L}\p{N}]/u.test(term)).length;
+  if (process.env.VERIKIT_FEEDBACK === "off" || sdk.status === "ambiguous" || task.length > 16e3 || !wordCount) return;
+  const directory = await realpath(sdk.workspaceRoot ?? resolve3(workspace)).catch(() => void 0);
+  if (!directory) return;
+  const fingerprint = digest(JSON.stringify([
+    directory,
+    catalog,
+    sdk.status,
+    sdk.sdkVersion,
+    sdk.runtimeOS,
+    normalizeApiVersion(sdk.compileSdkVersion),
+    normalizeApiVersion(sdk.targetSdkVersion),
+    normalizeApiVersion(sdk.compatibleSdkVersion),
+    sdk.product,
+    sdk.products?.slice().sort()
+  ]));
+  const normalized2 = normalizeFeedbackTask(task);
+  const exact = digest(normalized2);
+  const similar = wordCount >= 4 && !hasNegation;
+  const group = similar ? digest(JSON.stringify(terms)) : exact;
+  const storage = process.env.VERIKIT_FEEDBACK_DIR || join4(homedir(), ".verikit", "feedback");
+  return { path: resolve3(storage, "v1", fingerprint, group, `${exact}.json`), scope: fingerprint, similar };
+}
+async function recordFeedback(location, kits) {
+  if (!location) return false;
+  const data = JSON.stringify({ version: 1, kits });
+  if (Buffer.byteLength(data) > MAX_BYTES) return false;
+  const directory = dirname2(location.path);
+  const staging = join4(directory, `.${randomUUID()}.tmp`);
+  try {
+    await mkdir(directory, { recursive: true, mode: 448 });
+    await writeFile(staging, data, { flag: "wx", mode: 384 });
+    await rename(staging, location.path);
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await rm(staging, { force: true }).catch(() => {
+    });
+  }
+}
+async function readKits(path3) {
+  try {
+    const file = await open2(path3, constants2.O_RDONLY | (constants2.O_NONBLOCK ?? 0) | (constants2.O_NOFOLLOW ?? 0));
+    try {
+      const info = await file.stat();
+      if (!info.isFile() || info.size > MAX_BYTES) return;
+      const bytes = Buffer.alloc(MAX_BYTES + 1);
+      const { bytesRead } = await file.read(bytes, 0, bytes.length, 0);
+      if (bytesRead > MAX_BYTES) return;
+      const value2 = JSON.parse(bytes.toString("utf8", 0, bytesRead));
+      const kits = value2?.kits;
+      if (value2?.version === 1 && Array.isArray(kits) && kits.length <= 5 && new Set(kits).size === kits.length && kits.every((kit) => typeof kit === "string" && KIT_NAME.test(kit))) return kits;
+    } finally {
+      await file.close();
+    }
+  } catch {
+  }
+}
+async function recallFeedback(location, accepts) {
+  const exact = await readKits(location.path);
+  if (exact) return exact.length && accepts(exact, "exact") ? { kits: exact, match: "exact" } : void 0;
+  if (!location.similar) return;
+  const directory = dirname2(location.path);
+  const entries = await readdir3(directory, { withFileTypes: true }).catch(() => []);
+  const files = entries.filter((entry) => entry.isFile() && RECORD_NAME.test(entry.name));
+  if (files.length > MAX_SIMILAR_RECORDS || files.some((entry) => entry.name === basename(location.path))) return;
+  const candidates = await Promise.all(files.map((entry) => readKits(join4(directory, entry.name))));
+  if (candidates.some((kits) => kits === void 0)) return;
+  const active = candidates.filter((kits) => !!kits?.length);
+  const first = active[0];
+  if (first && active.every((kits) => kits.join(",") === first.join(",")) && accepts(first, "similar")) {
+    return { kits: first, match: "similar" };
+  }
+}
+async function forgetFeedback(location) {
+  if (!location) return "unavailable";
+  if (!await recallFeedback(location, () => true)) return "not-found";
+  return await recordFeedback(location, []) ? "forgotten" : "unavailable";
+}
+
 // src/routing-policy.ts
 var PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i;
 var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i;
@@ -5648,9 +5912,14 @@ function analyzeTask(task, skillNames) {
   for (const { kits } of exclusiveCapabilities) {
     for (const kit of kits) excludedKits.add(kit);
   }
+  const normalized2 = normalizeFeedbackTask(task);
+  const feedbackTask = normalized2.replace(NEGATION, " ").trim();
   return {
     positiveTask,
     searchTask: [positiveTask, ...variantTokens].join(" "),
+    feedbackTerms: feedbackTokens(feedbackTask),
+    hasNegation: feedbackTask !== normalized2,
+    namedKits: [...new Set(namedKits(positiveTask))].filter((kit) => kit !== "arkts" && kit !== "arkui"),
     explicitPlatform: PLATFORM.test(positiveTask) || namedKits(positiveTask).length > 0,
     otherPlatform: OTHER_PLATFORM.test(positiveTask),
     hasEvidence: query.size > 0,
@@ -5726,10 +5995,10 @@ function rankTaskReferences(task, refs, limit) {
 }
 
 // src/documentation/cache.ts
-import { createHash, randomUUID } from "node:crypto";
-import { constants } from "node:fs";
-import { lstat, mkdir, mkdtemp, open, readdir as readdir3, rename, rm, rmdir, writeFile } from "node:fs/promises";
-import { join as join3, resolve as resolve2 } from "node:path";
+import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
+import { constants as constants3 } from "node:fs";
+import { lstat, mkdir as mkdir2, mkdtemp, open as open3, readdir as readdir4, rename as rename2, rm as rm2, rmdir, writeFile as writeFile2 } from "node:fs/promises";
+import { join as join5, resolve as resolve4 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 var documentationCacheLimits = {
   resourceBytes: 6 * 1024 * 1024,
@@ -5745,22 +6014,22 @@ var WRITER_STAGE = /^\.cache-writer-[a-z0-9]{6}$/i;
 var WRITER_OWNER = /^([1-9]\d{0,9})-[a-f0-9-]{36}$/;
 var WRITER_STALE_MS = 6e4;
 var WRITER_RETRIES = 15;
-function digest(text) {
-  return createHash("sha256").update(text).digest("hex");
+function digest2(text) {
+  return createHash2("sha256").update(text).digest("hex");
 }
 function cacheKey(url) {
-  return `doc-v1-${digest(url)}`;
+  return `doc-v1-${digest2(url)}`;
 }
-function validHeader(value) {
-  return value === void 0 || typeof value === "string" && !/[\r\n]/.test(value);
+function validHeader(value2) {
+  return value2 === void 0 || typeof value2 === "string" && !/[\r\n]/.test(value2);
 }
-function isCachedResource(value) {
-  if (!value || typeof value !== "object") return false;
-  const entry = value;
+function isCachedResource(value2) {
+  if (!value2 || typeof value2 !== "object") return false;
+  const entry = value2;
   return entry.version === 1 && typeof entry.url === "string" && entry.url.length > 0 && typeof entry.content === "string" && entry.content.length > 0 && typeof entry.checkedAt === "number" && Number.isSafeInteger(entry.checkedAt) && entry.checkedAt >= 0 && entry.checkedAt <= MAX_DATE_MS && validHeader(entry.etag) && validHeader(entry.lastModified) && (entry.title === void 0 || typeof entry.title === "string");
 }
 async function readBounded(path3) {
-  const file = await open(path3, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0));
+  const file = await open3(path3, constants3.O_RDONLY | (constants3.O_NOFOLLOW ?? 0) | (constants3.O_NONBLOCK ?? 0));
   try {
     const info = await file.stat();
     if (!info.isFile() || info.size === 0 || info.size > documentationCacheLimits.resourceBytes) return;
@@ -5777,17 +6046,17 @@ async function readBounded(path3) {
   }
 }
 async function atomicWrite(path3, contents) {
-  const temp = `${path3}.${randomUUID()}.tmp`;
+  const temp = `${path3}.${randomUUID2()}.tmp`;
   try {
-    await writeFile(temp, contents, { flag: "wx", mode: 384 });
-    await rename(temp, path3);
+    await writeFile2(temp, contents, { flag: "wx", mode: 384 });
+    await rename2(temp, path3);
   } finally {
-    await rm(temp, { force: true }).catch(() => {
+    await rm2(temp, { force: true }).catch(() => {
     });
   }
 }
 async function releaseWriter(path3, owner) {
-  await rm(join3(path3, owner), { force: true }).catch(() => {
+  await rm2(join5(path3, owner), { force: true }).catch(() => {
   });
   await rmdir(path3).catch(() => {
   });
@@ -5803,28 +6072,28 @@ function writerExited(pid) {
 async function reapStaleWriter(path3) {
   const info = await lstat(path3).catch(() => void 0);
   if (!info?.isDirectory()) return;
-  const owners = await readdir3(path3).catch(() => []);
+  const owners = await readdir4(path3).catch(() => []);
   if (!owners.length) await rmdir(path3).catch(() => {
   });
   if (owners.length !== 1) return;
   const owner = owners[0];
   const match = WRITER_OWNER.exec(owner);
   if (!match) return;
-  const marker = await lstat(join3(path3, owner)).catch(() => void 0);
+  const marker = await lstat(join5(path3, owner)).catch(() => void 0);
   if (marker?.isFile() && Date.now() - marker.mtimeMs > WRITER_STALE_MS && writerExited(Number(match[1]))) {
     await releaseWriter(path3, owner);
   }
 }
 async function lockCacheWrites(directory) {
-  await mkdir(directory, { recursive: true, mode: 448 });
-  const stage = await mkdtemp(join3(directory, ".cache-writer-"));
-  const lock2 = join3(directory, ".cache-writer");
-  const owner = `${process.pid}-${randomUUID()}`;
+  await mkdir2(directory, { recursive: true, mode: 448 });
+  const stage = await mkdtemp(join5(directory, ".cache-writer-"));
+  const lock2 = join5(directory, ".cache-writer");
+  const owner = `${process.pid}-${randomUUID2()}`;
   try {
-    await writeFile(join3(stage, owner), "", { flag: "wx", mode: 384 });
+    await writeFile2(join5(stage, owner), "", { flag: "wx", mode: 384 });
     for (let attempt = 0; attempt <= WRITER_RETRIES; attempt++) {
       try {
-        await rename(stage, lock2);
+        await rename2(stage, lock2);
         return () => releaseWriter(lock2, owner);
       } catch (error) {
         if (!["EEXIST", "ENOTEMPTY", "EPERM", "EACCES", "EBUSY"].includes(error.code ?? "")) throw error;
@@ -5833,18 +6102,18 @@ async function lockCacheWrites(directory) {
       if (attempt < WRITER_RETRIES) await delay(20);
     }
   } finally {
-    await rm(stage, { recursive: true, force: true }).catch(() => {
+    await rm2(stage, { recursive: true, force: true }).catch(() => {
     });
   }
 }
 var DocumentationCache = class {
   directory;
   constructor(directory) {
-    this.directory = resolve2(directory);
+    this.directory = resolve4(directory);
   }
   async read(url) {
     try {
-      const raw = await readBounded(join3(this.directory, `${cacheKey(url)}.json`));
+      const raw = await readBounded(join5(this.directory, `${cacheKey(url)}.json`));
       if (!raw) return;
       const entry = JSON.parse(raw);
       if (!isCachedResource(entry) || entry.url !== url) return;
@@ -5865,7 +6134,7 @@ var DocumentationCache = class {
         const previous = await this.read(resource.url);
         if (previous && previous.checkedAt > resource.checkedAt) return;
         const key = cacheKey(resource.url);
-        await atomicWrite(join3(this.directory, `${key}.json`), encoded);
+        await atomicWrite(join5(this.directory, `${key}.json`), encoded);
         await this.prune(key);
       } finally {
         await unlock();
@@ -5877,7 +6146,7 @@ var DocumentationCache = class {
     const cached = await this.read(resource.url);
     if (!cached || cached.content !== resource.content) return;
     const key = cacheKey(resource.url);
-    const path3 = join3(this.directory, `${key}.${digest(cached.content)}.md`);
+    const path3 = join5(this.directory, `${key}.${digest2(cached.content)}.md`);
     try {
       if (await readBounded(path3).catch(() => void 0) === cached.content) return path3;
       const unlock = await lockCacheWrites(this.directory);
@@ -5897,13 +6166,13 @@ var DocumentationCache = class {
   }
   async prune(preserveKey, preserveMarkdown) {
     const groups = /* @__PURE__ */ new Map();
-    const entries = await readdir3(this.directory, { withFileTypes: true });
+    const entries = await readdir4(this.directory, { withFileTypes: true });
     await Promise.all(entries.map(async (entry) => {
-      const path3 = join3(this.directory, entry.name);
+      const path3 = join5(this.directory, entry.name);
       if (entry.isDirectory() && WRITER_STAGE.test(entry.name)) {
         const info2 = await lstat(path3).catch(() => void 0);
         if (info2?.isDirectory() && Date.now() - info2.mtimeMs > TEMP_MAX_AGE_MS) {
-          await rm(path3, { recursive: true, force: true }).catch(() => {
+          await rm2(path3, { recursive: true, force: true }).catch(() => {
           });
         }
       }
@@ -5913,7 +6182,7 @@ var DocumentationCache = class {
       const info = await lstat(path3).catch(() => void 0);
       if (!info?.isFile()) return;
       if (!match) {
-        if (Date.now() - info.mtimeMs > TEMP_MAX_AGE_MS) await rm(path3, { force: true }).catch(() => {
+        if (Date.now() - info.mtimeMs > TEMP_MAX_AGE_MS) await rm2(path3, { force: true }).catch(() => {
         });
         return;
       }
@@ -5930,9 +6199,9 @@ var DocumentationCache = class {
     const retained = [];
     for (const group of groups.values()) {
       if (!group.metadata) {
-        const metadata = await lstat(join3(this.directory, `${group.key}.json`)).catch(() => void 0);
+        const metadata = await lstat(join5(this.directory, `${group.key}.json`)).catch(() => void 0);
         if (!metadata?.isFile()) {
-          await Promise.all(group.markdown.map((file) => rm(file.path, { force: true }).catch(() => {
+          await Promise.all(group.markdown.map((file) => rm2(file.path, { force: true }).catch(() => {
           })));
         }
         continue;
@@ -5945,7 +6214,7 @@ var DocumentationCache = class {
       const markdown = group.markdown.slice(0, MARKDOWN_VERSIONS_PER_ENTRY);
       await Promise.all(group.markdown.slice(MARKDOWN_VERSIONS_PER_ENTRY).map(async (file) => {
         try {
-          await rm(file.path, { force: true });
+          await rm2(file.path, { force: true });
         } catch {
           markdown.push(file);
         }
@@ -5960,11 +6229,11 @@ var DocumentationCache = class {
       if (count <= documentationCacheLimits.entries && bytes <= documentationCacheLimits.totalBytes) break;
       if (group.key === preserveKey) continue;
       try {
-        await rm(group.metadata.path, { force: true });
+        await rm2(group.metadata.path, { force: true });
         count--;
         bytes -= group.metadata.size;
         for (const file of group.markdown) {
-          await rm(file.path, { force: true }).then(() => {
+          await rm2(file.path, { force: true }).then(() => {
             bytes -= file.size;
           }).catch(() => {
           });
@@ -5976,8 +6245,8 @@ var DocumentationCache = class {
 };
 
 // src/documentation/runtime.ts
-import { homedir } from "node:os";
-import { join as join4, resolve as resolve3 } from "node:path";
+import { homedir as homedir2 } from "node:os";
+import { join as join6, resolve as resolve5 } from "node:path";
 
 // src/documentation/huawei.ts
 var HUAWEI_ORIGIN = "https://developer.huawei.com";
@@ -5986,17 +6255,17 @@ var INDEX_PATH = /^\/consumer\/(?:cn|en)\/llms\/docs-[a-z0-9-]+\.txt$/i;
 var ARTICLE_PATH = /^\/consumer\/(?:cn|en)\/doc\/(?:[a-z0-9_-]+\/)+[a-z0-9_~-]+(?:\.[a-z0-9_~-]+)*\.md$/i;
 var MAX_SECTION_BYTES = 6 * 1024 * 1024;
 var MAX_ARTICLE_BYTES = 2 * 1024 * 1024;
-function allowedUrl(value) {
+function allowedUrl(value2) {
   try {
-    const url = new URL(value);
+    const url = new URL(value2);
     if (url.origin === HUAWEI_ORIGIN && !url.username && !url.password && !/[?#]/.test(url.href)) {
       return url;
     }
   } catch {
   }
 }
-function huaweiResourceKind(value) {
-  const url = allowedUrl(value);
+function huaweiResourceKind(value2) {
+  const url = allowedUrl(value2);
   if (!url) return;
   if (url.href === HUAWEI_INDEX_URL || INDEX_PATH.test(url.pathname)) return "index";
   if (ARTICLE_PATH.test(url.pathname)) return "document";
@@ -6054,11 +6323,11 @@ async function readText(response, maxBytes) {
     reader.releaseLock();
   }
 }
-async function fetchHuaweiResource(value, options = {}) {
-  const kind = huaweiResourceKind(value);
+async function fetchHuaweiResource(value2, options = {}) {
+  const kind = huaweiResourceKind(value2);
   if (!kind) throw new HuaweiFetchError("Unsupported Huawei documentation URL");
   const fetcher = options.fetch ?? globalThis.fetch;
-  let url = new URL(value);
+  let url = new URL(value2);
   const headers = new Headers({ accept: "text/markdown, text/plain;q=0.9" });
   if (options.etag) headers.set("if-none-match", options.etag);
   if (options.lastModified) headers.set("if-modified-since", options.lastModified);
@@ -6188,11 +6457,11 @@ var KIT_ALIASES = {
   arkweb: ["\u65B9\u821FWeb"],
   "wear-engine": ["Wear Engine Kit"]
 };
-function normalized(value) {
-  return value.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}+]/gu, "");
+function normalized(value2) {
+  return value2.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}+]/gu, "");
 }
-function keywords(value) {
-  const text = value.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ");
+function keywords(value2) {
+  const text = value2.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ");
   return new Set(tokenize(text, { dropStructuralCjk: true }).filter((token) => !STOP.has(token)).map((token) => TERM_ALIASES[token] ?? token));
 }
 function matchesCachedArticle(task, kit, article) {
@@ -6200,8 +6469,8 @@ function matchesCachedArticle(task, kit, article) {
   if (variant === "legacy-js" && !LEGACY_TASK.test(task) || variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task) || variant === "arkts" && NATIVE_TASK.test(task)) return false;
   const kitWords = keywords(kit);
   const relevant = [...keywords(task)].filter((word) => !kitWords.has(word));
-  const slug = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "";
-  const terms = keywords(article.title + " " + slug);
+  const slug2 = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "";
+  const terms = keywords(article.title + " " + slug2);
   return relevant.some((word) => terms.has(word) && !GENERIC_ARTICLE_TERMS.has(word));
 }
 function articleVariant(title, url) {
@@ -6301,12 +6570,12 @@ function selectOfficialArticles(task, refsByKit, sectionEntries, limit, preferAp
       const apiPriority = preferApi ? Number(apiReference(b.url)) - Number(apiReference(a.url)) : 0;
       return apiPriority || b.score - a.score;
     });
-    const compatible = arktsTask && !nativeTask ? rankedArticles.filter((article) => {
+    const compatible2 = arktsTask && !nativeTask ? rankedArticles.filter((article) => {
       const variant = group.entries.get(article.url)?.variant;
       return variant !== "native" && variant !== "legacy-js";
     }) : [];
     const unique = /* @__PURE__ */ new Set();
-    rankedGroups.push((compatible.length ? compatible : rankedArticles).filter((article) => {
+    rankedGroups.push((compatible2.length ? compatible2 : rankedArticles).filter((article) => {
       if (!article.bundledPath) return true;
       if (unique.has(article.bundledPath)) return false;
       unique.add(article.bundledPath);
@@ -6341,16 +6610,16 @@ function isFresh(resource, now, lifetime) {
 function isDocumentationArticleFresh(checkedAt, now = Date.now()) {
   return isFresh({ checkedAt }, now, ARTICLE_TTL);
 }
-function documentationMode(value) {
-  if (value === void 0) return "auto";
-  if (value === "auto" || value === "offline" || value === "refresh") return value;
+function documentationMode(value2) {
+  if (value2 === void 0) return "auto";
+  if (value2 === "auto" || value2 === "offline" || value2 === "refresh") return value2;
   throw new Error("--docs must be auto, offline, or refresh");
 }
 function documentationCacheDirectory(env = process.env) {
-  if (env.VERIKIT_DOCS_CACHE_DIR) return resolve3(env.VERIKIT_DOCS_CACHE_DIR);
-  if (env.CLAUDE_PLUGIN_DATA) return resolve3(env.CLAUDE_PLUGIN_DATA, "docs");
+  if (env.VERIKIT_DOCS_CACHE_DIR) return resolve5(env.VERIKIT_DOCS_CACHE_DIR);
+  if (env.CLAUDE_PLUGIN_DATA) return resolve5(env.CLAUDE_PLUGIN_DATA, "docs");
   const cacheHome = env.XDG_CACHE_HOME || (process.platform === "win32" ? env.LOCALAPPDATA : void 0);
-  return resolve3(cacheHome || join4(homedir(), ".cache"), "verikit", "docs");
+  return resolve5(cacheHome || join6(homedir2(), ".cache"), "verikit", "docs");
 }
 async function officialDocumentation({
   mode,
@@ -6534,8 +6803,8 @@ var FIELD_LIST = new RegExp(
   String.raw`(?:^|(?<=[。！？]))([ \t]*)(${FIELD}(?:${FIELD_SEPARATOR}${FIELD})*)([ \t]*均?为(?:可选|必填)字段。)`,
   "g"
 );
-function parseApi(value) {
-  const match = API_VERSION.exec(String(value).trim());
+function parseApi(value2) {
+  const match = API_VERSION.exec(String(value2).trim());
   if (!match) return;
   const [, first, minor, patch, legacyLevel] = match;
   if (legacyLevel) {
@@ -6701,9 +6970,9 @@ function projectHuaweiArticle(markdown, api) {
 }
 
 // src/documentation/kit-build.ts
-import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
-import { lstat as lstat2, mkdir as mkdir2, mkdtemp as mkdtemp2, open as open2, readFile as readFile3, readdir as readdir4, rename as rename2, rm as rm2, rmdir as rmdir2, utimes, writeFile as writeFile2 } from "node:fs/promises";
-import { join as join5, resolve as resolve4 } from "node:path";
+import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
+import { lstat as lstat2, mkdir as mkdir3, mkdtemp as mkdtemp2, open as open4, readFile as readFile3, readdir as readdir5, rename as rename3, rm as rm3, rmdir as rmdir2, utimes, writeFile as writeFile3 } from "node:fs/promises";
+import { join as join7, resolve as resolve6 } from "node:path";
 import { setTimeout as delay2 } from "node:timers/promises";
 var VERSION2 = /^(?:[1-9][0-9]{0,2}|[1-9][0-9]{0,2}\.[0-9]{1,2}\.[0-9]{1,2})$/;
 var LABEL = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
@@ -6717,28 +6986,28 @@ var DAY = 864e5;
 var LOCK_LIFETIME = 6e4;
 var MiB = 1048576;
 var kitBuildLimits = { documents: 24, documentBytes: 2 * MiB, snapshotBytes: 8 * MiB, snapshots: 96, totalBytes: 96 * MiB, recentDays: 7 };
-function digest2(value) {
-  return createHash2("sha256").update(value).digest("hex");
+function digest3(value2) {
+  return createHash3("sha256").update(value2).digest("hex");
 }
 function targetKey(input) {
   const { api, minApi, runtime, product, compileApi, targetApi } = input;
-  if (!VERSION2.test(api) || [minApi, compileApi, targetApi].some((value) => value !== void 0 && !VERSION2.test(value)) || [runtime, product].some((value) => value !== void 0 && !LABEL.test(value))) return;
+  if (!VERSION2.test(api) || [minApi, compileApi, targetApi].some((value2) => value2 !== void 0 && !VERSION2.test(value2)) || [runtime, product].some((value2) => value2 !== void 0 && !LABEL.test(value2))) return;
   return { api, minApi, runtime, product, compileApi, targetApi };
 }
-function officialUrl(value) {
+function officialUrl(value2) {
   try {
-    const url = new URL(value);
+    const url = new URL(value2);
     return url.origin === "https://developer.huawei.com" && !url.username && !url.password && !url.search && !url.hash && /^\/consumer\/(?:cn|en)\/doc\/[a-z0-9_.~\/-]+$/i.test(url.pathname);
   } catch {
     return false;
   }
 }
-function checkedAtValid(value) {
-  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= 864e13;
+function checkedAtValid(value2) {
+  return typeof value2 === "number" && Number.isSafeInteger(value2) && value2 >= 0 && value2 <= 864e13;
 }
-function cleanProse(value) {
+function cleanProse(value2) {
   const spans = [];
-  return value.replace(/[\ue000\ue001]/g, "").replace(/(?<!`)(`+)(?!`)[^\n]+?\1(?!`)/g, (content) => `\uE000${spans.push(content) - 1}\uE001`).replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/<(script|style|iframe|object|svg|form|nav|header|footer|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "").replace(/!\[[^\]\n]*\]\((?:[^()\\\n]|\\.|\([^()\n]*\))*\)|!\[[^\]\n]*\]\[[^\]\n]*\]/g, "").replace(/\]\(\s*<?(?:javascript|vbscript|data|file):[^)\n]*\)/gi, "]").replace(/<sup\s*>([0-9.]+\+?)<\/sup\s*>/gi, " (API $1)").replace(/<\/?[A-Za-z][A-Za-z0-9:-]*(?=\s|\/?>)[^<>\n]*>/g, "").replace(/^[ \t]*(?:Copy page|Was this page helpful\?|Back to top|复制页面|本文档对您有帮助吗[？?]?|返回顶部)[ \t]*$/gim, "").replace(/\n(?:[ \t]*\n){2,}/g, "\n\n").replace(/\ue000([0-9]+)\ue001/g, (_, index) => spans[Number(index)]);
+  return value2.replace(/[\ue000\ue001]/g, "").replace(/(?<!`)(`+)(?!`)[^\n]+?\1(?!`)/g, (content) => `\uE000${spans.push(content) - 1}\uE001`).replace(/<!--[\s\S]*?(?:-->|$)/g, "").replace(/<(script|style|iframe|object|svg|form|nav|header|footer|noscript)\b[^>]*>[\s\S]*?(?:<\/\1\s*>|$)/gi, "").replace(/!\[[^\]\n]*\]\((?:[^()\\\n]|\\.|\([^()\n]*\))*\)|!\[[^\]\n]*\]\[[^\]\n]*\]/g, "").replace(/\]\(\s*<?(?:javascript|vbscript|data|file):[^)\n]*\)/gi, "]").replace(/<sup\s*>([0-9.]+\+?)<\/sup\s*>/gi, " (API $1)").replace(/<\/?[A-Za-z][A-Za-z0-9:-]*(?=\s|\/?>)[^<>\n]*>/g, "").replace(/^[ \t]*(?:Copy page|Was this page helpful\?|Back to top|复制页面|本文档对您有帮助吗[？?]?|返回顶部)[ \t]*$/gim, "").replace(/\n(?:[ \t]*\n){2,}/g, "\n\n").replace(/\ue000([0-9]+)\ue001/g, (_, index) => spans[Number(index)]);
 }
 function cleanKitMarkdown(markdown) {
   const parts = [];
@@ -6763,7 +7032,7 @@ function cleanKitMarkdown(markdown) {
   return content ? content + "\n" : "";
 }
 async function plainDirectory(path3, create = false) {
-  if (create) await mkdir2(path3, { recursive: true, mode: 448 });
+  if (create) await mkdir3(path3, { recursive: true, mode: 448 });
   return (await lstat2(path3).catch(() => void 0))?.isDirectory() === true;
 }
 async function readLimited(path3, limit) {
@@ -6783,31 +7052,31 @@ async function readJson(path3) {
   }
 }
 async function writePointer(scope, pointer) {
-  const temporary = join5(scope, `.current-${randomUUID2()}.tmp`);
+  const temporary = join7(scope, `.current-${randomUUID3()}.tmp`);
   try {
-    await writeFile2(temporary, JSON.stringify(pointer), { mode: 384, flag: "wx" });
-    await rename2(temporary, join5(scope, "current.json"));
+    await writeFile3(temporary, JSON.stringify(pointer), { mode: 384, flag: "wx" });
+    await rename3(temporary, join7(scope, "current.json"));
   } finally {
-    await rm2(temporary, { force: true }).catch(() => {
+    await rm3(temporary, { force: true }).catch(() => {
     });
   }
 }
 async function lock(store) {
-  const path3 = join5(store, ".lock");
+  const path3 = join7(store, ".lock");
   for (let step = 0; step < 12; step++) {
-    const handle = await open2(path3, "wx", 384).catch((error) => {
+    const handle = await open4(path3, "wx", 384).catch((error) => {
       if (error.code !== "EEXIST") throw error;
     });
     if (handle) {
       const info = await handle.stat().finally(() => handle.close());
       return async () => {
         const active = await lstat2(path3).catch(() => void 0);
-        if (active?.ino === info.ino && active?.dev === info.dev) await rm2(path3, { force: true }).catch(() => {
+        if (active?.ino === info.ino && active?.dev === info.dev) await rm3(path3, { force: true }).catch(() => {
         });
       };
     }
     const entry = await lstat2(path3).catch(() => void 0);
-    if (entry?.isFile() && Date.now() - entry.mtimeMs > LOCK_LIFETIME) await rm2(path3, { force: true }).catch(() => {
+    if (entry?.isFile() && Date.now() - entry.mtimeMs > LOCK_LIFETIME) await rm3(path3, { force: true }).catch(() => {
     });
     await delay2(25);
   }
@@ -6815,30 +7084,30 @@ async function lock(store) {
 async function findStore(identity, create = false) {
   const target = targetKey(identity.target);
   if (!KIT.test(identity.kit) || !target) return;
-  const base = join5(resolve4(identity.directory), "kit-builds");
+  const base = join7(resolve6(identity.directory), "kit-builds");
   if (!await plainDirectory(base, create)) return;
-  const store = join5(base, "v1");
+  const store = join7(base, "v1");
   if (!await plainDirectory(store, create)) return;
-  const projectionKey = digest2(JSON.stringify([PROJECTION_REVISION, target])).slice(0, 16);
-  const scope = join5(store, `${identity.kit}-api-${target.api}-${projectionKey}`);
+  const projectionKey = digest3(JSON.stringify([PROJECTION_REVISION, target])).slice(0, 16);
+  const scope = join7(store, `${identity.kit}-api-${target.api}-${projectionKey}`);
   return { store, scope, target };
 }
 async function readCurrent(scope, kit, target, recentOnly = false) {
   if (!await plainDirectory(scope)) return;
-  const pointer = await readJson(join5(scope, "current.json"));
+  const pointer = await readJson(join7(scope, "current.json"));
   if (!pointer || typeof pointer.generation !== "string" || !HASH.test(pointer.generation)) return;
-  const snapshot = join5(scope, pointer.generation);
+  const snapshot = join7(scope, pointer.generation);
   const snapshotInfo = await lstat2(snapshot).catch(() => void 0);
-  if (!snapshotInfo?.isDirectory() || !await plainDirectory(join5(snapshot, "references"))) return;
+  if (!snapshotInfo?.isDirectory() || !await plainDirectory(join7(snapshot, "references"))) return;
   if (recentOnly && snapshotInfo.mtimeMs <= Date.now() - (kitBuildLimits.recentDays - 1) * DAY) return;
-  const manifestPath = join5(snapshot, "manifest.json");
-  const skillPath = join5(snapshot, "SKILL.md");
+  const manifestPath = join7(snapshot, "manifest.json");
+  const skillPath = join7(snapshot, "SKILL.md");
   const manifest = await readJson(manifestPath);
   if (manifest?.format !== "skill-reference-manifest/v1" || manifest.skill !== kit || JSON.stringify(manifest.target) !== JSON.stringify(target) || !Array.isArray(manifest.references) || !manifest.references.length || manifest.references.length > kitBuildLimits.documents || !(await lstat2(skillPath).catch(() => void 0))?.isFile()) return;
   const references = [];
   for (const ref of manifest.references) {
     if (!ref || typeof ref.path !== "string" || !REFERENCE_PATH.test(ref.path) || !officialUrl(ref.url) || ref.path !== referencePath(ref.url) || typeof ref.title !== "string" || typeof ref.snippet !== "string" || !checkedAtValid(ref.checkedAt) || ref.compatibility !== "versioned" && ref.compatibility !== "projected") return;
-    const localPath = join5(snapshot, ref.path);
+    const localPath = join7(snapshot, ref.path);
     const info = await lstat2(localPath).catch(() => void 0);
     if (!info?.isFile() || info.size === 0 || info.size > kitBuildLimits.documentBytes) return;
     const check = pointer.checks?.[ref.path];
@@ -6880,7 +7149,7 @@ function cleanDocument(document) {
   };
 }
 function referencePath(url) {
-  return `references/${digest2(url).slice(0, 24)}.md`;
+  return `references/${digest3(url).slice(0, 24)}.md`;
 }
 function inputReference(document) {
   const { markdown, ...data } = document;
@@ -6893,7 +7162,7 @@ function inputReference(document) {
 function skillFile(kit, target, references) {
   const description = `Official HarmonyOS documentation for ${kit}, scoped to workspace API ${target.api}.`;
   const entries = references.map((ref) => {
-    const title = ref.title.replace(/[[\]\\`*_<>&]/g, (value) => "\\" + value);
+    const title = ref.title.replace(/[[\]\\`*_<>&]/g, (value2) => "\\" + value2);
     return `- [${title}](${ref.path}) \xB7 [Huawei source](${ref.url}) \xB7 ${ref.compatibility} API ${target.api}`;
   });
   return [
@@ -6917,22 +7186,22 @@ function skillFile(kit, target, references) {
 }
 async function reserve(store, bytes) {
   const snapshots = [];
-  for (const entry of await readdir4(store, { withFileTypes: true })) {
+  for (const entry of await readdir5(store, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const scope = join5(store, entry.name);
+    const scope = join7(store, entry.name);
     if (/^\.stage-[a-z0-9]{6}$/i.test(entry.name)) {
-      await rm2(scope, { recursive: true, force: true }).catch(() => {
+      await rm3(scope, { recursive: true, force: true }).catch(() => {
       });
     } else if (SCOPE.test(entry.name)) {
-      for (const item of await readdir4(scope, { withFileTypes: true })) {
+      for (const item of await readdir5(scope, { withFileTypes: true })) {
         if (item.isFile() && /^\.current-[a-f0-9-]{36}\.tmp$/.test(item.name)) {
-          await rm2(join5(scope, item.name), { force: true }).catch(() => {
+          await rm3(join7(scope, item.name), { force: true }).catch(() => {
           });
         }
         if (!item.isDirectory() || !HASH.test(item.name)) continue;
-        const path3 = join5(scope, item.name);
+        const path3 = join7(scope, item.name);
         const info = await lstat2(path3);
-        const manifest = await readJson(join5(path3, "manifest.json"));
+        const manifest = await readJson(join7(path3, "manifest.json"));
         const size = typeof manifest?.bytes === "number" && manifest.bytes > 0 && manifest.bytes <= kitBuildLimits.snapshotBytes ? manifest.bytes : kitBuildLimits.snapshotBytes;
         snapshots.push({ path: path3, scope, name: item.name, recent: info.mtimeMs, bytes: size });
       }
@@ -6944,30 +7213,30 @@ async function reserve(store, bytes) {
   const cutoff = Date.now() - kitBuildLimits.recentDays * DAY;
   for (const snapshot of snapshots.sort((a, b) => a.recent - b.recent)) {
     if (fits() || snapshot.recent >= cutoff) break;
-    await rm2(snapshot.path, { recursive: true, force: true });
+    await rm3(snapshot.path, { recursive: true, force: true });
     count--;
     total -= snapshot.bytes;
-    const pointerFile = join5(snapshot.scope, "current.json");
-    if ((await readJson(pointerFile))?.generation === snapshot.name) await rm2(pointerFile, { force: true });
+    const pointerFile = join7(snapshot.scope, "current.json");
+    if ((await readJson(pointerFile))?.generation === snapshot.name) await rm3(pointerFile, { force: true });
     await rmdir2(snapshot.scope).catch(() => {
     });
   }
   return fits();
 }
 async function matchingSnapshot(path3, skill, references, documents) {
-  if (!await plainDirectory(path3) || !await plainDirectory(join5(path3, "references")) || await readLimited(join5(path3, "SKILL.md"), 128e3) !== skill) return false;
-  const stored = await readJson(join5(path3, "manifest.json"));
+  if (!await plainDirectory(path3) || !await plainDirectory(join7(path3, "references")) || await readLimited(join7(path3, "SKILL.md"), 128e3) !== skill) return false;
+  const stored = await readJson(join7(path3, "manifest.json"));
   if (stored?.format !== "skill-reference-manifest/v1" || !Array.isArray(stored.references) || stored.references.length !== references.length) return false;
   const matches = await Promise.all(references.map(
-    async (ref, index) => stored.references[index]?.url === ref.url && stored.references[index]?.path === ref.path && await readLimited(join5(path3, ref.path), kitBuildLimits.documentBytes) === documents[index].markdown
+    async (ref, index) => stored.references[index]?.url === ref.url && stored.references[index]?.path === ref.path && await readLimited(join7(path3, ref.path), kitBuildLimits.documentBytes) === documents[index].markdown
   ));
   return matches.every(Boolean);
 }
 async function buildSnapshot(store, scope, hash, skill, manifest, documents) {
   if (!await plainDirectory(scope, true)) return;
   let generation;
-  for (const candidate of [hash, digest2(`${hash}:rebuild:1`), digest2(`${hash}:rebuild:2`)]) {
-    const path3 = join5(scope, candidate);
+  for (const candidate of [hash, digest3(`${hash}:rebuild:1`), digest3(`${hash}:rebuild:2`)]) {
+    const path3 = join7(scope, candidate);
     if (!await lstat2(path3).catch(() => void 0)) {
       generation = candidate;
       break;
@@ -6975,20 +7244,20 @@ async function buildSnapshot(store, scope, hash, skill, manifest, documents) {
     if (await matchingSnapshot(path3, skill, manifest.references, documents)) return candidate;
   }
   if (!generation || !await reserve(store, manifest.bytes) || !await plainDirectory(scope, true)) return;
-  const stage = await mkdtemp2(join5(store, ".stage-"));
+  const stage = await mkdtemp2(join7(store, ".stage-"));
   try {
-    await mkdir2(join5(stage, "references"), { mode: 448 });
+    await mkdir3(join7(stage, "references"), { mode: 448 });
     const results = await Promise.allSettled([
-      writeFile2(join5(stage, "SKILL.md"), skill, { mode: 384 }),
-      writeFile2(join5(stage, "manifest.json"), JSON.stringify(manifest, null, 2), { mode: 384 }),
-      ...documents.map((doc, index) => writeFile2(join5(stage, manifest.references[index].path), doc.markdown, { mode: 384 }))
+      writeFile3(join7(stage, "SKILL.md"), skill, { mode: 384 }),
+      writeFile3(join7(stage, "manifest.json"), JSON.stringify(manifest, null, 2), { mode: 384 }),
+      ...documents.map((doc, index) => writeFile3(join7(stage, manifest.references[index].path), doc.markdown, { mode: 384 }))
     ]);
     const failure = results.find((result) => result.status === "rejected");
     if (failure) throw failure.reason;
-    await rename2(stage, join5(scope, generation));
+    await rename3(stage, join7(scope, generation));
     return generation;
   } finally {
-    await rm2(stage, { recursive: true, force: true }).catch(() => {
+    await rm3(stage, { recursive: true, force: true }).catch(() => {
     });
   }
 }
@@ -7003,7 +7272,7 @@ async function rebuildKit(identity) {
       const previous = await readCurrent(scope, identity.kit, target);
       const removed = new Set(identity.removeUrls);
       const invalidate = previous?.references.some((ref) => removed.has(ref.url));
-      const retireUnsafe = () => invalidate ? rm2(join5(scope, "current.json"), { force: true }).catch(() => {
+      const retireUnsafe = () => invalidate ? rm3(join7(scope, "current.json"), { force: true }).catch(() => {
       }) : void 0;
       try {
         const latest = /* @__PURE__ */ new Map();
@@ -7036,7 +7305,7 @@ async function rebuildKit(identity) {
         }
         documents.sort((a, b) => a.url.localeCompare(b.url));
         const references = documents.map(inputReference);
-        const hash = digest2(JSON.stringify(documents.map(
+        const hash = digest3(JSON.stringify(documents.map(
           ({ url, title, markdown, compatibility, minimumApi }) => [url, title, markdown, compatibility, minimumApi]
         )));
         const skill = skillFile(identity.kit, target, references);
@@ -7066,166 +7335,6 @@ async function rebuildKit(identity) {
     }
   } catch {
   }
-}
-
-// src/documentation/workspace-sdk.ts
-var import_json5 = __toESM(require_lib(), 1);
-import { constants as constants2 } from "node:fs";
-import { open as open3 } from "node:fs/promises";
-import { dirname, isAbsolute, join as join6, relative, resolve as resolve5, sep } from "node:path";
-var MAX_PROFILE_BYTES = 256 * 1024;
-function isObject(value) {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function version(value) {
-  if (typeof value !== "string" && typeof value !== "number") return;
-  const raw = String(value).trim();
-  const input = raw.replace(/^api(?:\s+version)?\s+/i, "");
-  const legacy = /^\d{1,2}\.\d{1,2}\.\d{1,2}\s*[(（]\s*([1-9]\d?)\s*[)）]$/.exec(input);
-  const integer = /^[1-9]\d{0,2}$/.exec(input);
-  const semantic = /^([1-9]\d{0,2})\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})$/.exec(input);
-  if (semantic && Number(semantic[1]) >= 26) {
-    return { level: Number(semantic[1]), version: input, raw };
-  }
-  if (!legacy && !integer) return;
-  const level = Number(legacy?.[1] ?? integer?.[0]);
-  return { level, version: level >= 26 ? `${level}.0.0` : String(level), raw };
-}
-function normalizeApiVersion(value) {
-  return version(value)?.version;
-}
-async function readProfile(path3) {
-  try {
-    const file = await open3(path3, constants2.O_RDONLY | (constants2.O_NONBLOCK ?? 0));
-    try {
-      const info = await file.stat();
-      if (!info.isFile() || info.size < 1 || info.size > MAX_PROFILE_BYTES) return "invalid";
-      const data = Buffer.alloc(info.size + 1);
-      let offset = 0;
-      while (offset < data.length) {
-        const { bytesRead } = await file.read(data, offset, data.length - offset, offset);
-        if (!bytesRead) break;
-        offset += bytesRead;
-      }
-      if (offset !== info.size) return "invalid";
-      const parsed = import_json5.default.parse(data.toString("utf8", 0, offset));
-      return isObject(parsed) ? parsed : "invalid";
-    } finally {
-      await file.close();
-    }
-  } catch (error) {
-    const code = error.code;
-    if (code === "ENOENT" || code === "ENOTDIR") return;
-    return "invalid";
-  }
-}
-async function findAppProfile(start) {
-  let directory = resolve5(start);
-  for (; ; ) {
-    const path3 = join6(directory, "build-profile.json5");
-    const profile = await readProfile(path3);
-    if (profile === "invalid") return { path: path3, root: directory };
-    if (profile && Object.hasOwn(profile, "app")) {
-      return { path: path3, root: directory, app: isObject(profile.app) ? profile.app : void 0, modules: profile.modules };
-    }
-    const parent = dirname(directory);
-    if (parent === directory) return;
-    directory = parent;
-  }
-}
-function within(base, target) {
-  const path3 = relative(base, target);
-  return path3 !== ".." && !path3.startsWith(".." + sep) && !isAbsolute(path3);
-}
-function moduleProducts(profile, start) {
-  if (!Array.isArray(profile.modules)) return;
-  const module = profile.modules.filter(isObject).flatMap((entry) => {
-    if (typeof entry.srcPath !== "string" || !entry.srcPath) return [];
-    const path3 = resolve5(profile.root, entry.srcPath);
-    if (path3 === profile.root || !within(profile.root, path3) || !within(path3, start)) return [];
-    return [{ path: path3, targets: entry.targets }];
-  }).sort((a, b) => b.path.length - a.path.length)[0];
-  if (!module || !Array.isArray(module.targets) || !module.targets.length) return;
-  const products = /* @__PURE__ */ new Set();
-  for (const target of module.targets) {
-    if (!isObject(target) || !Array.isArray(target.applyToProducts) || !target.applyToProducts.length || !target.applyToProducts.every((value) => typeof value === "string" && !!value)) return;
-    for (const name of target.applyToProducts) products.add(name);
-  }
-  return products;
-}
-function readProduct(fields, app) {
-  const data = { ...app, ...fields };
-  const os = data.runtimeOS;
-  return {
-    name: typeof fields.name === "string" && fields.name ? fields.name : void 0,
-    runtimeOS: os === "HarmonyOS" || os === "OpenHarmony" ? os : void 0,
-    compile: version(data.compileSdkVersion),
-    target: version(data.targetSdkVersion),
-    compatible: version(data.compatibleSdkVersion)
-  };
-}
-function signature(product) {
-  return JSON.stringify([
-    product.compile?.version,
-    product.target?.version,
-    product.compatible?.version,
-    product.runtimeOS
-  ]);
-}
-async function discoverWorkspaceSdk(start, options = {}) {
-  const override = version(options.apiVersion);
-  if (options.apiVersion !== void 0 && !override) return { status: "unknown", reason: "invalid-override" };
-  const profile = await findAppProfile(start);
-  const location = profile ? { profilePath: profile.path, workspaceRoot: profile.root } : {};
-  if (!profile?.app) {
-    if (options.product !== void 0) return { ...location, status: "unknown", reason: "unknown-product" };
-    if (override) return { ...location, status: "resolved", apiVersion: override.level, sdkVersion: override.version, source: "override" };
-    return { ...location, status: "unknown", reason: profile ? "invalid-profile" : "missing-profile" };
-  }
-  const app = profile.app;
-  const configured = Array.isArray(app.products) ? app.products.filter(isObject) : [];
-  const choices = (configured.length ? configured : [{}]).map((fields) => readProduct(fields, app));
-  const allowed = options.product === void 0 ? moduleProducts(profile, resolve5(start)) : void 0;
-  const eligible = options.product !== void 0 ? choices.filter((product) => product.name === options.product) : allowed ? choices.filter((product) => product.name && allowed.has(product.name)) : choices;
-  if (!eligible.length) {
-    const products2 = choices.flatMap((product) => product.name ? [product.name] : []);
-    return { ...location, status: "unknown", products: products2, reason: options.product === void 0 ? "no-applicable-products" : "unknown-product" };
-  }
-  const first = eligible[0];
-  const agrees = eligible.every((product) => signature(product) === signature(first));
-  const products = eligible.length > 1 ? eligible.flatMap((product) => product.name ? [product.name] : []) : void 0;
-  if (!agrees) {
-    const sameRuntime = eligible.every((product) => product.runtimeOS === first.runtimeOS);
-    if (!override || options.product !== void 0 || !sameRuntime) {
-      return { ...location, status: "ambiguous", products, reason: "conflicting-products" };
-    }
-    return {
-      ...location,
-      status: "resolved",
-      apiVersion: override.level,
-      sdkVersion: override.version,
-      source: "override",
-      products,
-      runtimeOS: first.runtimeOS
-    };
-  }
-  const { compile, target, compatible, runtimeOS } = first;
-  const info = {
-    ...location,
-    product: eligible.length === 1 ? first.name : void 0,
-    products,
-    runtimeOS,
-    compileApi: compile?.level,
-    targetApi: target?.level,
-    compatibleApi: compatible?.level,
-    compileSdkVersion: compile?.raw,
-    targetSdkVersion: target?.raw,
-    compatibleSdkVersion: compatible?.raw
-  };
-  const selected = override ?? compile ?? target ?? compatible;
-  if (!selected) return { ...info, status: "unknown", reason: "missing-version" };
-  const source = override ? "override" : compile ? "compile" : target ? "target" : "compatible";
-  return { ...info, status: "resolved", apiVersion: selected.level, sdkVersion: selected.version, source };
 }
 
 // src/documentation/adaptive.ts
@@ -7407,9 +7516,9 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
 
 // src/documentation/background.ts
 import { spawn } from "node:child_process";
-import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
-import { lstat as lstat3, mkdir as mkdir3, mkdtemp as mkdtemp3, readdir as readdir5, readFile as readFile4, rename as rename3, rm as rm3, rmdir as rmdir3, utimes as utimes2, writeFile as writeFile3 } from "node:fs/promises";
-import { join as join7, resolve as resolve6 } from "node:path";
+import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
+import { lstat as lstat3, mkdir as mkdir4, mkdtemp as mkdtemp3, readdir as readdir6, readFile as readFile4, rename as rename4, rm as rm4, rmdir as rmdir3, utimes as utimes2, writeFile as writeFile4 } from "node:fs/promises";
+import { join as join8, resolve as resolve7 } from "node:path";
 var KIT2 = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var LABEL2 = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 var TOKEN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -7420,12 +7529,12 @@ var MAX_PAYLOAD_BYTES = 8192;
 var WORKER_TIMEOUT_MS = 15e3;
 var QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5e3;
 var REFRESH_QUIET_MS = 6e4;
-function object(value) {
-  return !!value && typeof value === "object" && !Array.isArray(value);
+function object(value2) {
+  return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
 }
-function normalizeJob(value) {
-  if (!object(value)) return;
-  const { directory, kit, target, urls } = value;
+function normalizeJob(value2) {
+  if (!object(value2)) return;
+  const { directory, kit, target, urls } = value2;
   if (typeof directory !== "string" || !directory || directory.includes("\0") || typeof kit !== "string" || !KIT2.test(kit) || !object(target) || !Array.isArray(urls) || urls.length < 1 || urls.length > MAX_URLS || !urls.every((url) => typeof url === "string" && huaweiResourceKind(url) === "document")) return;
   const { runtime, product } = target;
   if (runtime !== void 0 && (typeof runtime !== "string" || !LABEL2.test(runtime))) return;
@@ -7436,23 +7545,23 @@ function normalizeJob(value) {
   const targetApi = normalizeApiVersion(target.targetApi);
   if (!api || target.minApi !== void 0 && !minApi || target.compileApi !== void 0 && !compileApi || target.targetApi !== void 0 && !targetApi) return;
   return {
-    directory: resolve6(directory),
+    directory: resolve7(directory),
     kit,
     target: { api, minApi, runtime, product, compileApi, targetApi },
     urls: [...new Set(urls.map((url) => new URL(url).href))]
   };
 }
 function leasePaths(job) {
-  const store = join7(job.directory, "background-refresh", "v1");
-  const key = createHash3("sha256").update(JSON.stringify([job.kit, job.target])).digest("hex");
-  return { store, scope: join7(store, key) };
+  const store = join8(job.directory, "background-refresh", "v1");
+  const key = createHash4("sha256").update(JSON.stringify([job.kit, job.target])).digest("hex");
+  return { store, scope: join8(store, key) };
 }
 function liveSince(modified, lifetime) {
   const age = Date.now() - modified;
   return age >= 0 && age < lifetime;
 }
 async function removeMarker(scope, marker) {
-  await rm3(join7(scope, marker), { force: true }).catch(() => {
+  await rm4(join8(scope, marker), { force: true }).catch(() => {
   });
   await rmdir3(scope).catch(() => {
   });
@@ -7463,14 +7572,14 @@ async function leaseAvailable(scope) {
   });
   if (!directory) return true;
   if (!directory.isDirectory()) return false;
-  const markers = await readdir5(scope).catch((error) => {
+  const markers = await readdir6(scope).catch((error) => {
     if (error.code !== "ENOENT") throw error;
     return [];
   });
   for (const marker of markers) {
     const match = MARKER.exec(marker);
     if (!match) return false;
-    const info = await lstat3(join7(scope, marker)).catch(() => void 0);
+    const info = await lstat3(join8(scope, marker)).catch(() => void 0);
     if (info?.isFile() && liveSince(info.mtimeMs, match[1] === "queued" ? QUEUE_LIFETIME_MS : REFRESH_QUIET_MS)) return false;
     await removeMarker(scope, marker);
   }
@@ -7479,12 +7588,12 @@ async function leaseAvailable(scope) {
   return true;
 }
 async function installLease(store, scope, marker, payload) {
-  const stage = await mkdtemp3(join7(store, ".stage-"));
+  const stage = await mkdtemp3(join8(store, ".stage-"));
   try {
-    await writeFile3(join7(stage, marker), payload, { flag: "wx", mode: 384 });
-    await rename3(stage, scope);
+    await writeFile4(join8(stage, marker), payload, { flag: "wx", mode: 384 });
+    await rename4(stage, scope);
   } finally {
-    await rm3(stage, { recursive: true, force: true }).catch(() => {
+    await rm4(stage, { recursive: true, force: true }).catch(() => {
     });
   }
 }
@@ -7492,12 +7601,12 @@ async function queueDocumentationRefresh(entrypoint, job) {
   try {
     const normalized2 = normalizeJob(job);
     if (!normalized2) return false;
-    const token = randomUUID3();
+    const token = randomUUID4();
     const payload = JSON.stringify({ ...normalized2, token });
     if (Buffer.byteLength(payload) > MAX_PAYLOAD_BYTES) return false;
     const { store, scope } = leasePaths(normalized2);
     if (!await leaseAvailable(scope)) return false;
-    await mkdir3(store, { recursive: true, mode: 448 });
+    await mkdir4(store, { recursive: true, mode: 448 });
     if (!(await lstat3(store)).isDirectory()) return false;
     const marker = `queued-${token}.json`;
     await installLease(store, scope, marker, payload);
@@ -7531,24 +7640,24 @@ async function runDocumentationRefresh(payload, refresh) {
     timeout = setTimeout(() => process.exit(0), WORKER_TIMEOUT_MS);
     const { store, scope } = leasePaths(job);
     if (!(await lstat3(scope)).isDirectory()) return;
-    const queued = join7(scope, `queued-${parsed.token}.json`);
-    const running = join7(scope, `running-${parsed.token}.json`);
+    const queued = join8(scope, `queued-${parsed.token}.json`);
+    const running = join8(scope, `running-${parsed.token}.json`);
     const info = await lstat3(queued);
     if (!info.isFile() || info.size !== Buffer.byteLength(payload) || !liveSince(info.mtimeMs, QUEUE_LIFETIME_MS) || await readFile4(queued, "utf8") !== payload) return;
-    await rename3(queued, running);
+    await rename4(queued, running);
     started = true;
     try {
       await refresh(job);
     } finally {
       const now = /* @__PURE__ */ new Date();
       await utimes2(running, now, now);
-      await rename3(running, join7(scope, `cooldown-${parsed.token}.json`));
-      const entries = await readdir5(store, { withFileTypes: true });
+      await rename4(running, join8(scope, `cooldown-${parsed.token}.json`));
+      const entries = await readdir6(store, { withFileTypes: true });
       await Promise.allSettled(entries.filter((entry) => entry.isDirectory()).map(async ({ name }) => {
-        const path3 = join7(store, name);
+        const path3 = join8(store, name);
         if (SCOPE2.test(name) && path3 !== scope) await leaseAvailable(path3);
         if (/^\.stage-[a-z0-9]{6}$/i.test(name) && !liveSince((await lstat3(path3)).mtimeMs, REFRESH_QUIET_MS)) {
-          await rm3(path3, { recursive: true, force: true });
+          await rm4(path3, { recursive: true, force: true });
         }
       }));
     }
@@ -7559,19 +7668,1363 @@ async function runDocumentationRefresh(payload, refresh) {
   }
 }
 
+// src/recipes/pipeline.ts
+import { createHash as createHash5 } from "node:crypto";
+
+// src/recipes/corpus.ts
+var import_json52 = __toESM(require_lib(), 1);
+import { constants as constants4 } from "node:fs";
+import { lstat as lstat4, open as open5, readdir as readdir7, realpath as realpath2 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute2, join as join9, relative as relative2, resolve as resolve8, sep as sep2 } from "node:path";
+var MAX_PROFILE_BYTES2 = 256 * 1024;
+var MAX_SOURCE_BYTES = 1024 * 1024;
+var ignored = /* @__PURE__ */ new Set([
+  "build",
+  "dist",
+  "out",
+  "coverage",
+  "generated",
+  "node_modules",
+  "oh_modules",
+  "vendor",
+  "third_party",
+  "third-party",
+  "test",
+  "tests",
+  "ohostest",
+  "testfixtures",
+  "__tests__",
+  "fixture",
+  "fixtures",
+  "__fixtures__",
+  "mock",
+  "mocks",
+  "__mocks__",
+  "resources",
+  "resource",
+  "rawfile",
+  "res",
+  "assets"
+]);
+function ignoredName(name) {
+  return name.startsWith(".") || ignored.has(name.toLowerCase());
+}
+function projectPath(root, path3) {
+  return relative2(root, path3).split(sep2).join("/") || ".";
+}
+function moduleScope(root, path3) {
+  const name = projectPath(root, path3);
+  if (name === "." || !isAbsolute2(name) && !name.split("/").some(ignoredName)) return name;
+}
+function object2(value2) {
+  return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
+}
+async function regularText(path3, maxBytes) {
+  let file;
+  try {
+    const entry = await lstat4(path3);
+    if (!entry.isFile() || entry.size < 1 || entry.size > maxBytes) return;
+    file = await open5(path3, constants4.O_RDONLY | (constants4.O_NONBLOCK ?? 0) | (constants4.O_NOFOLLOW ?? 0));
+    const info = await file.stat();
+    if (!info.isFile() || info.size !== entry.size || info.ino !== entry.ino || info.dev !== entry.dev) return;
+    const data = Buffer.alloc(info.size + 1);
+    let length = 0;
+    while (length < data.length) {
+      const { bytesRead } = await file.read(data, length, data.length - length, length);
+      if (!bytesRead) break;
+      length += bytesRead;
+    }
+    if (length === info.size) return data.toString("utf8", 0, length);
+  } catch (error) {
+    if (!["ENOENT", "ENOTDIR", "ELOOP"].includes(error.code ?? "")) throw error;
+  } finally {
+    await file?.close();
+  }
+}
+async function readConfig(path3) {
+  const text = await regularText(path3, MAX_PROFILE_BYTES2);
+  if (!text) return;
+  try {
+    return import_json52.default.parse(text);
+  } catch {
+  }
+}
+async function realDirectory(path3) {
+  try {
+    return await realpath2(path3) === path3 && (await lstat4(path3)).isDirectory();
+  } catch (error) {
+    if (["ENOENT", "ENOTDIR", "ELOOP"].includes(error.code ?? "")) return false;
+    throw error;
+  }
+}
+async function hvigorModules(directory) {
+  const config = await readConfig(join9(directory, "build-profile.json5"));
+  if (!object2(config) || !object2(config.app) || !Array.isArray(config.modules)) return [];
+  const modules = /* @__PURE__ */ new Set();
+  for (const module of config.modules) {
+    if (!object2(module) || typeof module.srcPath !== "string" || !module.srcPath.trim() || isAbsolute2(module.srcPath)) continue;
+    const path3 = resolve8(directory, module.srcPath);
+    const name = moduleScope(directory, path3);
+    if (name && await realDirectory(path3)) modules.add(name);
+  }
+  return [...modules].sort();
+}
+async function gradleModules(directory) {
+  const main2 = join9(directory, "entry", "src", "main");
+  if (!await realDirectory(main2)) return [];
+  const config = await readConfig(join9(main2, "config.json"));
+  return object2(config) && object2(config.app) && typeof config.app.bundleName === "string" && object2(config.module) ? ["entry"] : [];
+}
+async function discoverRecipeProjects(corpusDir) {
+  const root = await realpath2(corpusDir);
+  const projects = [];
+  async function visit(directory) {
+    const entries = await readdir7(directory, { withFileTypes: true });
+    const files = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
+    const hasGradle = (files.has("settings.gradle") || files.has("settings.gradle.kts")) && (files.has("build.gradle") || files.has("build.gradle.kts"));
+    const hvigor = files.has("build-profile.json5") ? await hvigorModules(directory) : [];
+    const modules = hvigor.length ? hvigor : hasGradle ? await gradleModules(directory) : [];
+    if (modules.length) projects.push({
+      root: directory,
+      id: projectPath(root, directory),
+      modules,
+      layout: hvigor.length ? "hvigor" : "gradle"
+    });
+    for (const entry of entries) {
+      if (entry.isDirectory() && !ignoredName(entry.name) && entry.name !== "src") await visit(join9(directory, entry.name));
+    }
+  }
+  await visit(root);
+  return projects.sort((a, b) => a.id < b.id ? -1 : a.id > b.id ? 1 : 0);
+}
+async function moduleSdk(project, module) {
+  if (project.layout === "gradle") return { status: "unknown" };
+  const root = resolve8(project.root);
+  for (let directory = module; directory !== root; directory = dirname3(directory)) {
+    try {
+      if (!(await lstat4(join9(directory, "build-profile.json5"))).isFile()) {
+        return { status: "unknown", reason: "invalid-profile" };
+      }
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+    }
+  }
+  const sdk = await discoverWorkspaceSdk(module);
+  return sdk.workspaceRoot === root ? sdk : { status: "unknown", reason: "invalid-profile" };
+}
+async function listRecipeSources(project) {
+  const sources = /* @__PURE__ */ new Map();
+  for (const scope of [...project.modules].sort((a, b) => b.split("/").length - a.split("/").length)) {
+    const module = resolve8(project.root, scope);
+    if (moduleScope(project.root, module) !== scope) continue;
+    const main2 = join9(module, "src", "main");
+    if (!await realDirectory(main2)) continue;
+    const sdk = await moduleSdk(project, module);
+    if (sdk.runtimeOS === "OpenHarmony") continue;
+    async function visit(directory) {
+      for (const entry of await readdir7(directory, { withFileTypes: true })) {
+        if (ignoredName(entry.name)) continue;
+        const absolutePath = join9(directory, entry.name);
+        if (entry.isDirectory()) await visit(absolutePath);
+        if (!entry.isFile() || !/\.(?:ets|ts|js)$/i.test(entry.name) || /\.(?:d|spec|test|generated)\.(?:ets|ts|js)$/i.test(entry.name)) continue;
+        const path3 = projectPath(project.root, absolutePath);
+        if (!sources.has(path3)) sources.set(path3, { path: path3, absolutePath, scope, sdk });
+      }
+    }
+    await visit(main2);
+  }
+  return [...sources.values()].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : 0);
+}
+function readRecipeSource(source) {
+  return regularText(source.absolutePath, MAX_SOURCE_BYTES);
+}
+
+// src/recipes/evidence.ts
+var legacyKits = new Map(Object.entries({
+  "@ohos.ability.featureAbility": "ability-kit",
+  "@ohos.abilityAccessCtrl": "ability-kit",
+  "@ohos.app.ability.AbilityConstant": "ability-kit",
+  "@ohos.app.ability.UIAbility": "ability-kit",
+  "@ohos.app.ability.Want": "ability-kit",
+  "@ohos.app.ability.abilityDelegatorRegistry": "ability-kit",
+  "@ohos.app.ability.common": "ability-kit",
+  "@ohos.app.ability.wantAgent": "ability-kit",
+  "@ohos.bundle.bundleManager": "ability-kit",
+  "@ohos.wantAgent": "ability-kit",
+  "@system.app": "ability-kit",
+  "@ohos.data.distributedDataObject": "arkdata",
+  "@ohos.data.distributedKVStore": "arkdata",
+  "@ohos.data.preferences": "arkdata",
+  "@ohos.data.relationalStore": "arkdata",
+  "@ohos.data.storage": "arkdata",
+  "@ohos.buffer": "arkts",
+  "@ohos.taskpool": "arkts",
+  "@ohos.util": "arkts",
+  "@ohos.util.HashMap": "arkts",
+  "@ohos.util.Queue": "arkts",
+  "@ohos.util.TreeMap": "arkts",
+  "@ohos.worker": "arkts",
+  "@ohos.curves": "arkui",
+  "@ohos.display": "arkui",
+  "@ohos.matrix4": "arkui",
+  "@ohos.mediaquery": "arkui",
+  "@ohos.promptAction": "arkui",
+  "@ohos.router": "arkui",
+  "@ohos.window": "arkui",
+  "@system.prompt": "arkui",
+  "@system.router": "arkui",
+  "@ohos.web.webview": "arkweb",
+  "@ohos.multimedia.audio": "audio-kit",
+  "@ohos.multimedia.avsession": "avsession-kit",
+  "@ohos.reminderAgentManager": "background-tasks-kit",
+  "@ohos.resourceschedule.backgroundTaskManager": "background-tasks-kit",
+  "@ohos.commonEventManager": "basic-services-kit",
+  "@ohos.deviceInfo": "basic-services-kit",
+  "@ohos.multimedia.camera": "camera-kit",
+  "@ohos.bluetooth.ble": "connectivity-kit",
+  "@ohos.contact": "contacts-kit",
+  "@ohos.distributedDeviceManager": "distributed-service-kit",
+  "@ohos.distributedHardware.deviceManager": "distributed-service-kit",
+  "@ohos.file.fs": "core-file-kit",
+  "@ohos.file.picker": "core-file-kit",
+  "@ohos.app.form.FormExtensionAbility": "form-kit",
+  "@ohos.app.form.formBindingData": "form-kit",
+  "@ohos.app.form.formInfo": "form-kit",
+  "@ohos.app.form.formProvider": "form-kit",
+  "@ohos.multimedia.image": "image-kit",
+  "@ohos.inputMethod": "ime-kit",
+  "@ohos.rpc": "ipc-kit",
+  "@ohos.i18n": "localization-kit",
+  "@ohos.intl": "localization-kit",
+  "@ohos.resourceManager": "localization-kit",
+  "@ohos.geoLocationManager": "location-kit",
+  "@ohos.multimedia.media": "media-kit",
+  "@ohos.file.photoAccessHelper": "media-library-kit",
+  "@ohos.multimedia.mediaLibrary": "media-library-kit",
+  "@ohos.net.connection": "network-kit",
+  "@ohos.net.http": "network-kit",
+  "@ohos.net.socket": "network-kit",
+  "@ohos.request": "basic-services-kit",
+  "@ohos.notificationManager": "notification-kit",
+  "@ohos.hilog": "performance-analysis-kit",
+  "@ohos.sensor": "sensor-service-kit"
+}));
+function templateEnd(source, start) {
+  const delimiters = ["`"];
+  for (let index = start + 1; index < source.length; index++) {
+    const character = source[index];
+    const delimiter = delimiters.at(-1);
+    if (character === "\\") {
+      index++;
+    } else if (character === delimiter) {
+      delimiters.pop();
+      if (!delimiters.length) return index + 1;
+    } else if (delimiter === "`" && character === "$" && source[index + 1] === "{") {
+      delimiters.push("}");
+      index++;
+    } else if (delimiter === "}") {
+      if (character === "{") delimiters.push("}");
+      if (character === "`" || character === '"' || character === "'") delimiters.push(character);
+      if (character === "/" && source[index + 1] === "/") {
+        while (index + 1 < source.length && !/[\r\n]/.test(source[index + 1])) index++;
+      } else if (character === "/" && source[index + 1] === "*") {
+        const end = source.indexOf("*/", index + 2);
+        if (end < 0) return source.length;
+        index = end + 1;
+      }
+    }
+  }
+  return source.length;
+}
+function lex(source) {
+  const scanner = /\/\/[^\r\n]*|\/\*[\s\S]*?(?:\*\/|$)|"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|[$_\p{ID_Start}][$_\p{ID_Continue}]*|\?\.|=>|\s+|[\s\S]/gu;
+  const regex = /\/(?:\\[^\r\n]|\[(?:\\[^\r\n]|[^\]\\\r\n])*\]|[^/\\[\r\n])+\/[a-z]*/iy;
+  const regexBoundaries = /* @__PURE__ */ new Set(["", "=", "(", "[", "{", ",", ":", ";", "return", "throw", "case", "=>", "?", "!"]);
+  const tokens = [];
+  let line = 1;
+  for (let match = scanner.exec(source); match; match = scanner.exec(source)) {
+    const text = match[0];
+    const startLine = line;
+    line += text.match(/\r\n?|\n/g)?.length ?? 0;
+    if (/^\s/u.test(text) || text.startsWith("//") || text.startsWith("/*")) continue;
+    if (text === "/" && regexBoundaries.has(tokens.at(-1)?.value ?? "")) {
+      regex.lastIndex = match.index;
+      if (regex.exec(source)) {
+        scanner.lastIndex = regex.lastIndex;
+        tokens.push({ kind: "literal", value: "", line: startLine, offset: match.index });
+        continue;
+      }
+    }
+    if (text === "`") {
+      scanner.lastIndex = templateEnd(source, match.index);
+      line += source.slice(match.index, scanner.lastIndex).match(/\r\n?|\n/g)?.length ?? 0;
+      tokens.push({ kind: "literal", value: "", line: startLine, offset: match.index });
+    } else if (text.startsWith('"') || text.startsWith("'")) tokens.push({ kind: "quoted", value: text.slice(1, -1), line: startLine, offset: match.index });
+    else tokens.push({ kind: /^[$_\p{ID_Start}]/u.test(text) ? "name" : "punctuation", value: text, line: startLine, offset: match.index });
+  }
+  return tokens;
+}
+function parseStaticImport(tokens, start) {
+  const bindings = [];
+  let index = start + 1;
+  const value2 = () => tokens[index]?.value;
+  const typeOnly = value2() === "type" && ![",", "from"].includes(tokens[index + 1]?.value);
+  if (typeOnly) index++;
+  if (tokens[index]?.kind === "name") {
+    bindings.push({ local: value2() });
+    index++;
+    if (value2() === ",") index++;
+  }
+  if (value2() === "*") {
+    index++;
+    if (value2() !== "as" || tokens[index + 1]?.kind !== "name") return;
+    bindings.push({ local: tokens[index + 1].value, namespace: true });
+    index += 2;
+  } else if (value2() === "{") {
+    index++;
+    while (value2() !== "}") {
+      const type2 = value2() === "type" && ![",", "}", "as"].includes(tokens[index + 1]?.value);
+      if (type2) index++;
+      if (tokens[index]?.kind !== "name") return;
+      const imported = value2();
+      index++;
+      let local = imported;
+      if (value2() === "as") {
+        index++;
+        if (tokens[index]?.kind !== "name") return;
+        local = value2();
+        index++;
+      }
+      if (!type2) bindings.push({ imported, local });
+      if (value2() === "}") break;
+      if (value2() !== ",") return;
+      index++;
+    }
+    index++;
+  }
+  if (value2() !== "from" || tokens[index + 1]?.kind !== "quoted") return;
+  return { end: index + 1, module: tokens[index + 1].value, bindings: typeOnly ? [] : bindings };
+}
+function punctuation(token, value2) {
+  return token?.kind === "punctuation" && token.value === value2;
+}
+function syntax(token) {
+  if (token?.kind === "name" || token?.kind === "punctuation") return token.value;
+}
+function classExtends(tokens, index) {
+  if (syntax(tokens[index - 1]) !== "extends") return false;
+  let typeArguments = 0;
+  for (let cursor = index - 2; cursor >= 0; cursor--) {
+    const token = syntax(tokens[cursor]);
+    if (token === ">") typeArguments++;
+    if (token === "<" && --typeArguments < 0) return false;
+    if (token === "class") {
+      const previous = syntax(tokens[cursor - 1]);
+      return previous !== "declare" && !(previous === "abstract" && syntax(tokens[cursor - 2]) === "declare");
+    }
+    if (["interface", "type", "{", "}", ";", "="].includes(token)) return false;
+  }
+  return false;
+}
+function runtimeUse(tokens, index, parenEnd) {
+  const previous = syntax(tokens[index - 1]);
+  if ([".", "?.", "function", "class", "interface", "type"].includes(previous)) return;
+  let cursor = index + 1;
+  const members = [];
+  while (tokens[cursor]) {
+    if (punctuation(tokens[cursor], "[") && tokens[cursor + 1]?.kind === "quoted" && punctuation(tokens[cursor + 2], "]")) {
+      members.push(tokens[cursor + 1].value);
+      cursor += 3;
+    } else if (punctuation(tokens[cursor], ".") || punctuation(tokens[cursor], "?.")) {
+      cursor++;
+      if (tokens[cursor]?.kind === "name") members.push(tokens[cursor++].value);
+    } else break;
+  }
+  if (previous === "new" || classExtends(tokens, index)) return { members, call: false };
+  if (punctuation(tokens[cursor], "(")) {
+    const end = parenEnd.get(cursor);
+    if (end !== void 0 && (members.length || !["{", ":"].includes(syntax(tokens[end + 1])))) return { members, call: true };
+  }
+}
+function declarationShadows(tokens, index, enclosingParen, parenEnd) {
+  const previous = syntax(tokens[index - 1]);
+  const next = syntax(tokens[index + 1]);
+  if (["const", "let", "var", "function", "class"].includes(previous) || next === "=>") return true;
+  if (!["(", ","].includes(previous) || enclosingParen === void 0) return false;
+  if (next === ":") return true;
+  const end = parenEnd.get(enclosingParen);
+  if (end === void 0) return false;
+  const caller = syntax(tokens[enclosingParen - 1]);
+  const tail = syntax(tokens[end + 1]);
+  return tail === "=>" || tail === "{" && !["for", "if", "switch", "while", "with"].includes(caller) || ["function", "catch"].includes(caller) || syntax(tokens[enclosingParen - 2]) === "function";
+}
+function legacySymbol(module) {
+  return module.startsWith("@kit.") ? void 0 : module.slice(module.lastIndexOf(".") + 1);
+}
+function pairs2(tokens, left, right) {
+  const result = /* @__PURE__ */ new Map();
+  const open6 = [];
+  for (let index = 0; index < tokens.length; index++) {
+    if (punctuation(tokens[index], left)) open6.push(index);
+    if (punctuation(tokens[index], right) && open6.length) result.set(open6.pop(), index);
+  }
+  return result;
+}
+function afterGenerics(tokens, start) {
+  if (!punctuation(tokens[start], "<")) return start;
+  let depth = 0;
+  for (let index = start; index < tokens.length; index++) {
+    if (punctuation(tokens[index], "<")) depth++;
+    if (punctuation(tokens[index], ">") && --depth === 0) return index + 1;
+    if (punctuation(tokens[index], ";")) break;
+  }
+  return start;
+}
+function bodyAfterParameters(tokens, params, braces) {
+  let index = params + 1;
+  if (punctuation(tokens[index], ":")) {
+    index++;
+    if (braces.has(index)) index = braces.get(index) + 1;
+    while (tokens[index]?.kind === "name" || [".", "[", "]", "?", "|", "&"].includes(syntax(tokens[index]))) {
+      index++;
+      index = afterGenerics(tokens, index);
+    }
+  }
+  if (punctuation(tokens[index], "=>")) index++;
+  if (braces.has(index)) return index;
+}
+function receiverType(tokens, start) {
+  if (tokens[start]?.kind !== "name") return;
+  const binding = tokens[start].value;
+  if (punctuation(tokens[start + 1], ".") && tokens[start + 2]?.kind === "name") {
+    return { binding, member: tokens[start + 2].value, end: start + 3 };
+  }
+  return { binding, end: start + 1 };
+}
+function sameReceiverType(a, b) {
+  return !!b && a.binding === b.binding && a.member === b.member;
+}
+function fieldAt(tokens, start) {
+  const token = tokens[start];
+  if (token?.kind !== "name") return;
+  let cursor = start + 1;
+  if (["?", "!"].includes(syntax(tokens[cursor]))) cursor++;
+  const annotated = punctuation(tokens[cursor], ":");
+  const typed = annotated ? receiverType(tokens, ++cursor) : void 0;
+  if (typed) cursor = typed.end;
+  while (punctuation(tokens[cursor], "|") && ["null", "undefined"].includes(syntax(tokens[cursor + 1]))) cursor += 2;
+  const initialized = punctuation(tokens[cursor], "=");
+  const constructed = initialized && syntax(tokens[cursor + 1]) === "new" ? receiverType(tokens, cursor + 2) : void 0;
+  if (typed && ["|", "&", "[", "<", "."].includes(syntax(tokens[cursor]))) return;
+  if (typed && constructed && !sameReceiverType(typed, constructed)) return;
+  const type2 = typed ?? constructed;
+  if (!type2 || constructed && !punctuation(tokens[constructed.end], "(")) return;
+  if (!initialized && !punctuation(tokens[cursor], ";") && !punctuation(tokens[cursor], "}") && tokens[cursor]?.line <= tokens[cursor - 1].line) return;
+  return { field: token.value, type: type2, line: token.line, typed: !!typed };
+}
+function callableRegions(tokens, parens, braces) {
+  const result = [];
+  const value2 = (index) => syntax(tokens[index]);
+  function record2(start, declaration, name, owner, exportName, ownerStart, instance) {
+    const end = braces.get(start);
+    if (end === void 0) return;
+    result.push({ start, end, declaration, name, owner, exportName, ownerStart, instance });
+    return end;
+  }
+  function methods(start, end, owner, exported, kind) {
+    for (let index = start + 1; index < end; index++) {
+      const params = parens.get(afterGenerics(tokens, index + 1));
+      const name = tokens[index]?.kind === "name" ? tokens[index].value : void 0;
+      const previous = value2(index - 1);
+      if (params !== void 0 && name && ![".", "?.", "=", "return", "new", "@"].includes(previous)) {
+        const body = bodyAfterParameters(tokens, params, braces);
+        if (body !== void 0) {
+          const isStatic = kind === "object" || previous === "static" || previous === "async" && value2(index - 2) === "static";
+          const instance = kind === "class" && !isStatic && name !== "constructor" && !["private", "protected"].includes(previous) && !(previous === "async" && ["private", "protected"].includes(value2(index - 2)));
+          index = record2(
+            body,
+            index,
+            name,
+            owner,
+            exported && isStatic ? `${exported}.${name}` : void 0,
+            kind === "object" ? void 0 : start,
+            instance
+          );
+          continue;
+        }
+      }
+      index = braces.get(index) ?? parens.get(index) ?? index;
+    }
+  }
+  for (let index = 0; index < tokens.length; index++) {
+    let declaration = index;
+    const exported = value2(declaration) === "export";
+    if (exported) declaration++;
+    const isDefault = exported && value2(declaration) === "default";
+    if (isDefault) declaration++;
+    if (value2(declaration) === "async" || value2(declaration) === "abstract") declaration++;
+    const kind = value2(declaration);
+    const name = tokens[declaration + 1]?.kind === "name" ? tokens[declaration + 1].value : void 0;
+    const exportName = exported ? isDefault ? "default" : name : void 0;
+    if (kind === "function" && !["declare", "=", "(", ",", ":"].includes(value2(index - 1))) {
+      const params = parens.get(afterGenerics(tokens, declaration + (name ? 2 : 1)));
+      const body = params === void 0 ? void 0 : bodyAfterParameters(tokens, params, braces);
+      if (body !== void 0) index = record2(body, index, name, void 0, exportName);
+    } else if (["const", "let", "var"].includes(kind) && name && value2(declaration + 2) === "=") {
+      let expression = declaration + 3;
+      if (value2(expression) === "async") expression++;
+      expression = afterGenerics(tokens, expression);
+      const params = parens.get(expression);
+      const signature2 = params ?? (tokens[expression]?.kind === "name" ? expression : void 0);
+      if (signature2 !== void 0 && ["=>", ":"].includes(value2(signature2 + 1))) {
+        const body = bodyAfterParameters(tokens, signature2, braces);
+        if (body !== void 0) index = record2(body, index, name, void 0, exportName);
+      }
+    } else if (["class", "struct"].includes(kind) && name) {
+      for (let cursor = afterGenerics(tokens, declaration + 2); cursor < tokens.length; cursor++) {
+        const end = braces.get(cursor);
+        if (end !== void 0) {
+          methods(cursor, end, name, exportName && kind === "class" ? exportName : void 0, kind);
+          index = end;
+          break;
+        }
+        if (value2(cursor) === ";" || value2(cursor) === "=") break;
+        const next = afterGenerics(tokens, cursor);
+        if (next > cursor) cursor = next - 1;
+      }
+    } else if (isDefault && braces.has(declaration)) {
+      const end = braces.get(declaration);
+      methods(declaration, end, void 0, "default", "object");
+      index = end;
+    }
+    index = braces.get(index) ?? parens.get(index) ?? index;
+  }
+  return result;
+}
+function defaultInstance(tokens, parens, braces) {
+  const bindings = /* @__PURE__ */ new Map();
+  const value2 = (index) => syntax(tokens[index]);
+  const boundary = (end) => !tokens[end + 1] || value2(end + 1) === ";" || tokens[end].line < tokens[end + 1].line && ["export", "const", "let", "var", "class", "function", "@"].includes(value2(end + 1));
+  const construct = (start) => {
+    const klass = tokens[start + 1]?.kind === "name" ? tokens[start + 1].value : void 0;
+    const end = parens.get(start + 2);
+    if (value2(start) === "new" && klass && end !== void 0 && boundary(end)) return klass;
+  };
+  let target;
+  let alias;
+  let hasDefault = false;
+  for (let index = 0; index < tokens.length; index++) {
+    if (["const", "let", "var"].includes(value2(index)) && tokens[index + 1]?.kind === "name") {
+      const name = tokens[index + 1].value;
+      const assigned = value2(index + 2) === ":" ? index + 4 : index + 2;
+      const klass = value2(assigned) === "=" ? construct(assigned + 1) : void 0;
+      if (klass && (assigned === index + 2 || value2(index + 3) === klass)) {
+        if (bindings.has(name)) bindings.delete(name);
+        else bindings.set(name, klass);
+      }
+    }
+    if (value2(index) === "export" && value2(index + 1) === "default") {
+      if (hasDefault) return;
+      hasDefault = true;
+      const name = value2(index + 2);
+      const klass = name ? bindings.get(name) : void 0;
+      const asserted = value2(index + 3) === "as" && value2(index + 4) === klass && boundary(index + 4);
+      target = construct(index + 2);
+      if (!target && klass && (boundary(index + 2) || asserted)) {
+        target = klass;
+        alias = name;
+      }
+    }
+    index = braces.get(index) ?? parens.get(index) ?? index;
+  }
+  if (alias && tokens.some((token, index) => syntax(token) === alias && value2(index + 1) === "=" && value2(index + 2) !== "=" && !["const", "let", "var", ".", "?."].includes(value2(index - 1)))) return;
+  return target;
+}
+function ordinaryFunctionBlocks(tokens, parens, braces) {
+  const markers = /* @__PURE__ */ new Map();
+  for (let index = 0; index < tokens.length; index++) {
+    if (syntax(tokens[index]) !== "function") continue;
+    const next = tokens[index + 1]?.kind === "name" ? index + 2 : index + 1;
+    const params = parens.get(afterGenerics(tokens, next));
+    const body = params === void 0 ? void 0 : bodyAfterParameters(tokens, params, braces);
+    if (body !== void 0) {
+      const end = braces.get(body);
+      markers.set(body, (markers.get(body) ?? 0) + 1);
+      markers.set(end, (markers.get(end) ?? 0) - 1);
+    }
+  }
+  return markers;
+}
+function ownerFields(tokens, regions, parens, braces) {
+  const owners = /* @__PURE__ */ new Map();
+  for (const { ownerStart } of regions) {
+    if (ownerStart === void 0 || owners.has(ownerStart)) continue;
+    const fields = /* @__PURE__ */ new Map();
+    const duplicates = /* @__PURE__ */ new Set();
+    const end = braces.get(ownerStart);
+    for (let index = ownerStart + 1; index < end; index++) {
+      const field = fieldAt(tokens, index);
+      if (field) {
+        if (fields.has(field.field)) duplicates.add(field.field);
+        fields.set(field.field, field);
+      }
+      index = braces.get(index) ?? parens.get(index) ?? index;
+    }
+    for (const name of duplicates) fields.delete(name);
+    owners.set(ownerStart, fields);
+  }
+  for (const region of regions) {
+    const fields = region.ownerStart === void 0 ? void 0 : owners.get(region.ownerStart);
+    if (!fields?.size) continue;
+    for (let index = region.start + 1; index < region.end; index++) {
+      if (syntax(tokens[index]) !== "this" || !punctuation(tokens[index + 1], ".") || !punctuation(tokens[index + 3], "=") || punctuation(tokens[index + 4], "=")) continue;
+      const field = fields.get(tokens[index + 2]?.value);
+      if (!field) continue;
+      const rhs = tokens[index + 4];
+      const value2 = syntax(rhs);
+      if (value2 === "new" ? !sameReceiverType(field.type, receiverType(tokens, index + 5)) : !field.typed || rhs?.kind === "quoted" || rhs?.kind === "literal" || /^(?:\d|\[|\{|true$|false$)/.test(value2 ?? "")) {
+        fields.delete(field.field);
+      }
+    }
+  }
+  return owners;
+}
+function analyzeRecipeSource(source, knownKits) {
+  const modernKits = new Map([...knownKits].map((kit) => [kit.replace(/-/g, "").toLowerCase(), kit]));
+  const tokens = lex(source);
+  const imports = /* @__PURE__ */ new Map();
+  const localImports = /* @__PURE__ */ new Map();
+  const runtimeTokens = [];
+  let depth = 0;
+  for (let index = 0; index < tokens.length; index++) {
+    const token = tokens[index];
+    const preceding = tokens[index - 1];
+    if (depth === 0 && token.kind === "name" && token.value === "import" && (!preceding || preceding.line < token.line || [";", "}"].includes(syntax(preceding)))) {
+      const statement = parseStaticImport(tokens, index);
+      if (statement) {
+        const { module } = statement;
+        const kit = /^@kit\.[a-z][a-z0-9]*$/i.test(module) ? modernKits.get(module.slice(5).toLowerCase()) : legacyKits.get(module);
+        if (kit && knownKits.has(kit)) {
+          for (const { imported, local } of statement.bindings) {
+            const evidence2 = imports.get(local) ?? [];
+            evidence2.push({ kit, module, line: token.line, symbol: imported ?? legacySymbol(module) });
+            imports.set(local, evidence2);
+          }
+        } else if (!/^@(?:kit|ohos|system)\./.test(module)) {
+          for (const binding of statement.bindings) {
+            const entries = localImports.get(binding.local) ?? [];
+            entries.push({ ...binding, module });
+            localImports.set(binding.local, entries);
+          }
+        }
+        index = statement.end;
+        runtimeTokens.push({ ...token, kind: "punctuation", value: ";" });
+        continue;
+      }
+    }
+    if (punctuation(token, "{")) depth++;
+    if (punctuation(token, "}")) depth = Math.max(0, depth - 1);
+    runtimeTokens.push(token);
+  }
+  const shadowed = /* @__PURE__ */ new Set();
+  const parenEnd = pairs2(runtimeTokens, "(", ")");
+  const braceEnd = pairs2(runtimeTokens, "{", "}");
+  const parens = [];
+  for (let index = 0; index < runtimeTokens.length; index++) {
+    const token = runtimeTokens[index];
+    if (punctuation(token, "(")) parens.push(index);
+    if (punctuation(token, ")")) parens.pop();
+    if (token.kind === "name" && (imports.has(token.value) || localImports.has(token.value)) && declarationShadows(runtimeTokens, index, parens.at(-1), parenEnd)) {
+      shadowed.add(token.value);
+    }
+  }
+  const evidence = [];
+  const uses = [];
+  const localCalls = [];
+  const used = /* @__PURE__ */ new Set();
+  const regions = callableRegions(runtimeTokens, parenEnd, braceEnd);
+  const fields = ownerFields(runtimeTokens, regions, parenEnd, braceEnd);
+  const ordinaryBlocks = ordinaryFunctionBlocks(runtimeTokens, parenEnd, braceEnd);
+  const topLevel = {
+    line: 1,
+    endLine: tokens.at(-1)?.line ?? 1,
+    startOffset: 0,
+    endOffset: source.length,
+    evidence: [],
+    localCalls: []
+  };
+  const exports = /* @__PURE__ */ new Map();
+  const seenExports = /* @__PURE__ */ new Set();
+  const instance = defaultInstance(runtimeTokens, parenEnd, braceEnd);
+  const owners = new Set(regions.filter((region) => region.owner === instance).map((region) => region.ownerStart));
+  const callables = regions.map((region) => {
+    const callable = {
+      name: region.name,
+      owner: region.owner,
+      line: runtimeTokens[region.declaration].line,
+      endLine: runtimeTokens[region.end].line,
+      startOffset: runtimeTokens[region.start].offset,
+      endOffset: runtimeTokens[region.end].offset + 1,
+      evidence: [],
+      localCalls: []
+    };
+    const exportName = region.exportName ?? (instance && owners.size === 1 && region.owner === instance && region.instance ? `default.${region.name}` : void 0);
+    if (exportName) {
+      if (seenExports.has(exportName)) exports.delete(exportName);
+      else exports.set(exportName, callable);
+      seenExports.add(exportName);
+    }
+    return callable;
+  });
+  let regionIndex = 0;
+  let nonLexicalThis = 0;
+  for (let index = 0; index < runtimeTokens.length; index++) {
+    const token = runtimeTokens[index];
+    nonLexicalThis += ordinaryBlocks.get(index) ?? 0;
+    if (token.kind !== "name" || shadowed.has(token.value)) continue;
+    while (regions[regionIndex]?.end < index) regionIndex++;
+    const region = regions[regionIndex]?.start < index ? regions[regionIndex] : void 0;
+    const scope = region ? callables[regionIndex] : topLevel;
+    if (token.value === "this" && region?.ownerStart !== void 0 && nonLexicalThis === 0) {
+      const use2 = runtimeUse(runtimeTokens, index, parenEnd);
+      if (use2?.call && use2.members.length === 2) {
+        const field = fields.get(region.ownerStart)?.get(use2.members[0]);
+        const references2 = field && !shadowed.has(field.type.binding) ? imports.get(field.type.binding) : void 0;
+        if (field && references2?.length === 1) {
+          const ref = references2[0];
+          const item = {
+            ...ref,
+            symbol: ref.symbol ?? field.type.member,
+            member: use2.members[1],
+            useLine: token.line,
+            useOffset: token.offset,
+            declarationLine: field.line
+          };
+          scope.evidence.push(item);
+          uses.push(item);
+        }
+      }
+      continue;
+    }
+    const references = imports.get(token.value);
+    const bindings = localImports.get(token.value);
+    if ((references?.length ?? 0) + (bindings?.length ?? 0) !== 1) continue;
+    const use = runtimeUse(runtimeTokens, index, parenEnd);
+    if (!use) continue;
+    if (references) {
+      const reference = references[0];
+      const member = use.members[0];
+      const item = { ...reference, symbol: reference.symbol ?? member, member, useLine: token.line };
+      const scopedUse = { ...item, useOffset: token.offset };
+      scope.evidence.push(scopedUse);
+      uses.push(scopedUse);
+      if (!used.has(token.value)) evidence.push(item);
+      used.add(token.value);
+    } else if (bindings && use.call) {
+      const binding = bindings[0];
+      const exportName = (binding.namespace ? use.members : [binding.imported ?? "default", ...use.members]).join(".");
+      if (!exportName) continue;
+      const call = { module: binding.module, exportName, line: token.line, offset: token.offset };
+      localCalls.push(call);
+      scope.localCalls.push(call);
+    }
+  }
+  evidence.sort((a, b) => a.line - b.line || a.useLine - b.useLine);
+  return { evidence, uses, localCalls, callables, topLevel, exports };
+}
+
+// src/recipes/arkui.ts
+var components = /* @__PURE__ */ new Set([
+  "Button",
+  "Checkbox",
+  "CheckboxGroup",
+  "Column",
+  "Counter",
+  "DatePicker",
+  "Flex",
+  "Grid",
+  "GridItem",
+  "Image",
+  "List",
+  "ListItem",
+  "LocationButton",
+  "MenuItem",
+  "Navigation",
+  "PasteButton",
+  "Radio",
+  "Refresh",
+  "Row",
+  "SaveButton",
+  "Scroll",
+  "Search",
+  "Select",
+  "Slider",
+  "Stack",
+  "Swiper",
+  "TabContent",
+  "Tabs",
+  "Text",
+  "TextArea",
+  "TextInput",
+  "TimePicker",
+  "Toggle",
+  "XComponent"
+]);
+var events = /* @__PURE__ */ new Set(["onAppear", "onChange", "onClick", "onDisAppear", "onRefresh", "onSelect", "onSubmit", "onTouch"]);
+var renderers = /* @__PURE__ */ new Set([...components, "ForEach", "LazyForEach"]);
+var lifecycleNames = /* @__PURE__ */ new Set(["aboutToAppear", "onPageShow"]);
+function value(tokens, index) {
+  const token = tokens[index];
+  return token?.kind === "name" || token?.kind === "punctuation" ? token.value : void 0;
+}
+function delimiterPairs(tokens) {
+  const opening = /* @__PURE__ */ new Set(["(", "[", "{"]);
+  const closing = /* @__PURE__ */ new Map([[")", "("], ["]", "["], ["}", "{"]]);
+  const stack = [];
+  const pairs3 = /* @__PURE__ */ new Map();
+  for (const [index, token] of tokens.entries()) {
+    if (token.kind !== "punctuation") continue;
+    if (opening.has(token.value)) {
+      stack.push(index);
+    } else if (closing.has(token.value)) {
+      const start = stack.pop();
+      if (start !== void 0 && tokens[start].value === closing.get(token.value)) {
+        pairs3.set(start, index);
+        pairs3.set(index, start);
+      } else {
+        stack.length = 0;
+      }
+    }
+  }
+  return pairs3;
+}
+function componentStruct(tokens, start, pairs3) {
+  let index = start - 1;
+  while (value(tokens, index) === "export" || value(tokens, index) === "default") index--;
+  while (index > 0) {
+    if (value(tokens, index) === ")") index = (pairs3.get(index) ?? 0) - 1;
+    if (tokens[index]?.kind !== "name" || value(tokens, index - 1) !== "@") return false;
+    if (tokens[index].value === "Component" || tokens[index].value === "ComponentV2") return true;
+    index -= 2;
+  }
+  return false;
+}
+function structMembers(tokens, start, end, pairs3) {
+  const builders = /* @__PURE__ */ new Set(["build"]);
+  const state = /* @__PURE__ */ new Set();
+  for (let index = start + 1; index < end; index++) {
+    const token = value(tokens, index);
+    if (token === "{" || token === "(" || token === "[") {
+      index = pairs3.get(index) ?? index;
+      continue;
+    }
+    if (token !== "@") continue;
+    const decorator = value(tokens, index + 1);
+    let name = index + 2;
+    while (["public", "private", "protected", "async"].includes(value(tokens, name) ?? "")) name++;
+    if (tokens[name]?.kind !== "name") continue;
+    if (decorator === "Builder" && value(tokens, name + 1) === "(") builders.add(tokens[name].value);
+    if ((decorator === "State" || decorator === "Local") && ["=", ":"].includes(value(tokens, name + 1) ?? "")) state.add(tokens[name].value);
+  }
+  return { builders, state };
+}
+function declaredComponentNames(tokens) {
+  const names = /* @__PURE__ */ new Set();
+  for (const [index, token] of tokens.entries()) {
+    if (token.kind !== "name" || !renderers.has(token.value)) continue;
+    const previous = value(tokens, index - 1);
+    const next = value(tokens, index + 1);
+    if (["as", "let", "const", "var", "function", "class", "struct", "import"].includes(previous ?? "") || next === ":" || next === "as" || next === "from") {
+      names.add(token.value);
+    } else if (["{", ","].includes(previous ?? "")) {
+      let cursor = index - 1;
+      while (value(tokens, cursor) === "," || tokens[cursor]?.kind === "name") cursor--;
+      if (value(tokens, cursor) === "{" && ["import", "const", "let", "var"].includes(value(tokens, cursor - 1) ?? "")) {
+        names.add(token.value);
+      }
+    }
+  }
+  return names;
+}
+function receiver(tokens, end, floor, pairs3) {
+  for (let index = end; index >= floor; ) {
+    if (value(tokens, index) === "}") {
+      const open7 = pairs3.get(index);
+      if (open7 === void 0 || open7 <= floor) return;
+      index = open7 - 1;
+    }
+    if (value(tokens, index) !== ")") return;
+    const open6 = pairs3.get(index);
+    if (open6 === void 0 || open6 <= floor || tokens[open6 - 1]?.kind !== "name") return;
+    const name = tokens[open6 - 1].value;
+    const previous = value(tokens, open6 - 2);
+    if (previous !== ".") return previous !== "new" && previous !== "?." && components.has(name) ? name : void 0;
+    index = open6 - 3;
+  }
+}
+function methodCall(tokens, index) {
+  if (value(tokens, index) !== "this" || value(tokens, index + 1) !== "." || tokens[index + 2]?.kind !== "name") return;
+  const method = tokens[index + 2];
+  return { name: method.value, line: method.line, offset: tokens[index].offset };
+}
+function firstTokenAt(tokens, offset) {
+  let low = 0;
+  let high = tokens.length;
+  while (low < high) {
+    const middle = low + high >>> 1;
+    if (tokens[middle].offset < offset) low = middle + 1;
+    else high = middle;
+  }
+  return low;
+}
+function memberPath(tokens, start, state) {
+  if (value(tokens, start) !== "this" || value(tokens, start + 1) !== "." || !state.has(value(tokens, start + 2) ?? "")) return;
+  const fields = [tokens[start + 2].value];
+  let end = start + 3;
+  while (value(tokens, end) === "." && tokens[end + 1]?.kind === "name") {
+    fields.push(tokens[end + 1].value);
+    end += 2;
+  }
+  return { path: fields.join("."), end };
+}
+function qualifiedCall(tokens, start, pairs3) {
+  if (tokens[start]?.kind !== "name") return;
+  let cursor = start + 1;
+  while (value(tokens, cursor) === "." && tokens[cursor + 1]?.kind === "name") cursor += 2;
+  if (value(tokens, cursor) === "(") return pairs3.get(cursor);
+}
+function promiseReceiver(tokens, binding, assignment, floor, pairs3) {
+  const parameterName = tokens[binding];
+  if (parameterName?.kind !== "name") return;
+  let valueEnd = binding + 1;
+  while (value(tokens, valueEnd) === "." && tokens[valueEnd + 1]?.kind === "name") valueEnd += 2;
+  const next = tokens[valueEnd];
+  if (next && next.line === tokens[valueEnd - 1].line && ![";", "}", ","].includes(value(tokens, valueEnd) ?? "")) return;
+  for (let index = assignment - 1; index > floor; index--) {
+    if (value(tokens, index) !== "then" || value(tokens, index - 1) !== "." || value(tokens, index + 1) !== "(") continue;
+    const close = pairs3.get(index + 1);
+    if (close === void 0 || close <= binding) continue;
+    let first = index + 2;
+    if (value(tokens, first) === "async") first++;
+    const wrapped = value(tokens, first) === "(";
+    const last = wrapped ? pairs3.get(first) : first;
+    const name = first + (wrapped ? 1 : 0);
+    if (last === void 0 || tokens[name]?.kind !== "name" || tokens[name].value !== parameterName.value || value(tokens, last + 1) !== "=>" || value(tokens, last + 2) !== "{") continue;
+    const bodyEnd = pairs3.get(last + 2);
+    if (bodyEnd === void 0 || assignment <= last + 2 || binding >= bodyEnd) continue;
+    const receiverEnd = index - 2;
+    const receiverOpen = value(tokens, receiverEnd) === ")" ? pairs3.get(receiverEnd) : void 0;
+    if (receiverOpen === void 0) continue;
+    let receiver2 = receiverOpen - 1;
+    while (value(tokens, receiver2 - 1) === "." && tokens[receiver2 - 2]?.kind === "name") receiver2 -= 2;
+    if (receiver2 < floor || value(tokens, receiver2 - 1) === "." || qualifiedCall(tokens, receiver2, pairs3) !== receiverEnd) continue;
+    return { start: receiver2, end: receiverEnd };
+  }
+}
+function assignmentValue(tokens, assignment, equals, floor, pairs3) {
+  let start = equals + 1;
+  if (value(tokens, start) === "await") start++;
+  const end = qualifiedCall(tokens, start, pairs3);
+  const range = end === void 0 ? promiseReceiver(tokens, start, assignment, floor, pairs3) : { start, end };
+  if (!range) return;
+  const method = methodCall(tokens, range.start);
+  return {
+    startOffset: tokens[range.start].offset,
+    endOffset: tokens[range.end].offset + 1,
+    valueLine: tokens[range.start].line,
+    methodCalls: method ? [method] : []
+  };
+}
+function lifecycleBindings(tokens, owner, members, builders, state, shadowed, pairs3) {
+  const lifecycles = members.filter((scope) => scope.name && lifecycleNames.has(scope.name));
+  if (!state.size || !lifecycles.length) return [];
+  const reads = /* @__PURE__ */ new Map();
+  for (const builder of builders) {
+    for (let cursor = firstTokenAt(tokens, builder.startOffset); tokens[cursor]?.offset < builder.endOffset; cursor++) {
+      const token = tokens[cursor];
+      if (token.kind !== "name" || !renderers.has(token.value) || shadowed.has(token.value) || value(tokens, cursor + 1) !== "(" || [".", "?.", "new"].includes(value(tokens, cursor - 1) ?? "")) continue;
+      const read = memberPath(tokens, cursor + 2, state);
+      if (read && [",", ")"].includes(value(tokens, read.end) ?? "") && !reads.has(read.path)) {
+        reads.set(read.path, { component: token.value, line: token.line });
+      }
+    }
+  }
+  if (!reads.size) return [];
+  const handlers = [];
+  for (const lifecycle of lifecycles) {
+    const start = firstTokenAt(tokens, lifecycle.startOffset);
+    const writers = /* @__PURE__ */ new Set([lifecycle]);
+    for (let cursor = start; tokens[cursor]?.offset < lifecycle.endOffset; cursor++) {
+      const call = value(tokens, cursor + 3) === "(" ? methodCall(tokens, cursor) : void 0;
+      const matches = call ? members.filter((scope) => scope.name === call.name) : [];
+      if (matches.length === 1) writers.add(matches[0]);
+    }
+    for (const writer of writers) {
+      const writerStart = firstTokenAt(tokens, writer.startOffset);
+      for (let cursor = writerStart; tokens[cursor]?.offset < writer.endOffset; cursor++) {
+        const property = memberPath(tokens, cursor, state);
+        const read = property ? reads.get(property.path) : void 0;
+        if (!property || !read || value(tokens, property.end) !== "=" || value(tokens, property.end + 1) === "=") continue;
+        const result = assignmentValue(tokens, cursor, property.end, writerStart, pairs3);
+        if (!result) continue;
+        handlers.push({
+          owner,
+          component: read.component,
+          event: lifecycle.name,
+          line: tokens[start].line,
+          startOffset: result.startOffset,
+          endOffset: result.endOffset,
+          methodCalls: result.methodCalls,
+          stateBinding: { path: property.path, writeLine: tokens[cursor].line, renderLine: read.line, valueLine: result.valueLine }
+        });
+      }
+    }
+  }
+  return handlers;
+}
+function callback(tokens, open6, close, pairs3) {
+  const direct = open6 + 4 === close ? methodCall(tokens, open6 + 1) : void 0;
+  if (direct) return { startOffset: direct.offset, endOffset: direct.offset, methodCalls: [direct] };
+  let start = open6 + 1;
+  if (value(tokens, start) === "async") start++;
+  if (value(tokens, start) === "(") start = (pairs3.get(start) ?? close) + 1;
+  else if (tokens[start]?.kind === "name") start++;
+  if (value(tokens, start) !== "=>" || start + 1 >= close) return;
+  start++;
+  let end = close;
+  if (value(tokens, start) === "{") {
+    if (pairs3.get(start) !== close - 1) return;
+    start++;
+    end--;
+  }
+  const methodCalls = [];
+  for (let index = start; index < end; index++) {
+    const call = value(tokens, index + 3) === "(" ? methodCall(tokens, index) : void 0;
+    if (call) methodCalls.push(call);
+  }
+  return { startOffset: tokens[start].offset, endOffset: tokens[end].offset, methodCalls };
+}
+function findArkUiHandlers(source, callables) {
+  if (!callables.length || !source.includes("@Component")) return [];
+  const tokens = lex(source);
+  const pairs3 = delimiterPairs(tokens);
+  const shadowed = declaredComponentNames(tokens);
+  const handlers = [];
+  for (const [index, token] of tokens.entries()) {
+    if (token.kind !== "name" || token.value !== "struct" || tokens[index + 1]?.kind !== "name" || value(tokens, index + 2) !== "{" || !componentStruct(tokens, index, pairs3)) continue;
+    const end = pairs3.get(index + 2);
+    if (end === void 0) continue;
+    const owner = tokens[index + 1].value;
+    const { builders, state } = structMembers(tokens, index + 2, end, pairs3);
+    const members = callables.filter((scope) => scope.owner === owner && scope.startOffset > token.offset && scope.endOffset <= tokens[end].offset);
+    const declarations = members.filter((scope) => scope.name && builders.has(scope.name));
+    if (!declarations.length) continue;
+    for (let cursor = index + 3; cursor < end; cursor++) {
+      const event = tokens[cursor];
+      if (event.kind !== "name" || !events.has(event.value) || value(tokens, cursor - 1) !== "." || value(tokens, cursor + 1) !== "(") continue;
+      const builder = declarations.find((scope) => scope.startOffset <= event.offset && event.offset < scope.endOffset);
+      if (!builder) continue;
+      const component = receiver(tokens, cursor - 2, index + 3, pairs3);
+      if (!component || shadowed.has(component)) continue;
+      const close = pairs3.get(cursor + 1);
+      if (close === void 0 || tokens[close].offset >= builder.endOffset) continue;
+      const body = callback(tokens, cursor + 1, close, pairs3);
+      if (body) handlers.push({ owner, component, event: event.value, line: event.line, ...body });
+    }
+    handlers.push(...lifecycleBindings(tokens, owner, members, declarations, state, shadowed, pairs3));
+  }
+  return handlers;
+}
+
+// src/recipes/links.ts
+import { posix } from "node:path";
+var extensions = [".ets", ".ts", ".js"];
+var maxHops = 2;
+var maxLinks = 12;
+function importTarget(from, specifier, files) {
+  if (!/^\.{1,2}\//.test(specifier) || specifier.includes("\\")) return;
+  const path3 = posix.normalize(posix.join(posix.dirname(from), specifier));
+  if (path3.startsWith("../") || path3 === "..") return;
+  if (extensions.includes(posix.extname(path3))) return files.get(path3);
+  const matches = extensions.flatMap((extension) => [
+    path3 + extension,
+    posix.join(path3, "index" + extension),
+    posix.join(path3, "Index" + extension)
+  ]).flatMap((name) => files.get(name) ?? []);
+  if (matches.length === 1) return matches[0];
+}
+function compatible(a, b) {
+  if (a.scope === b.scope) return true;
+  const first = a.sdk;
+  const second = b.sdk;
+  return first.status === "resolved" && second.status === "resolved" && first.sdkVersion === second.sdkVersion && first.runtimeOS === second.runtimeOS && normalizeApiVersion(first.compileSdkVersion) === normalizeApiVersion(second.compileSdkVersion) && normalizeApiVersion(first.targetSdkVersion) === normalizeApiVersion(second.targetSdkVersion) && normalizeApiVersion(first.compatibleSdkVersion) === normalizeApiVersion(second.compatibleSdkVersion);
+}
+function locateEvidence(file, items) {
+  return items.map(({ useOffset: _offset, ...item }) => ({ ...item, file }));
+}
+function traceLocalCalls(root, calls, files, isFeature) {
+  let steps = 0;
+  const visited = /* @__PURE__ */ new Map();
+  const evidence = [];
+  const links = [];
+  const sources = /* @__PURE__ */ new Map([[root.source.path, root.sha256]]);
+  function visit(caller, localCalls, depth) {
+    let reachesKit = false;
+    for (const call of localCalls) {
+      const file = importTarget(caller.source.path, call.module, files);
+      if (!file || file === caller || !compatible(caller.source, file.source)) continue;
+      const callable = file.analysis.exports.get(call.exportName);
+      if (!callable) continue;
+      const key = JSON.stringify([file.source.path, call.exportName]);
+      if ((visited.get(key) ?? Infinity) <= depth) continue;
+      visited.set(key, depth);
+      if (++steps > maxLinks) return reachesKit;
+      const nestedEvidence = depth < maxHops && visit(file, callable.localCalls, depth + 1);
+      if (!callable.evidence.some(isFeature) && !nestedEvidence) continue;
+      reachesKit = true;
+      evidence.push(...locateEvidence(file.source.path, callable.evidence));
+      links.push({
+        from: caller.source.path,
+        line: call.line,
+        to: file.source.path,
+        export: call.exportName,
+        declaration_line: callable.line
+      });
+      sources.set(file.source.path, file.sha256);
+    }
+    return reachesKit;
+  }
+  visit(root, calls, 1);
+  if (steps > maxLinks || !links.length) return;
+  return { evidence, links: links.reverse(), sources: [...sources].map(([file, sha256]) => ({ file, sha256 })) };
+}
+
+// src/recipes/pipeline.ts
+var scaffoldKits = /* @__PURE__ */ new Set(["ability-kit", "arkts", "arkui", "performance-analysis-kit"]);
+var slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+function digest4(value2) {
+  return createHash5("sha256").update(value2).digest("hex");
+}
+function featureEvidence(evidence) {
+  if (evidence.kind === "arkui-handler") return true;
+  if (evidence.kit === "ability-kit") {
+    return /(?:^|\.)wantagent$/i.test(evidence.module) || /^wantagent$/i.test(evidence.symbol ?? "");
+  }
+  return !scaffoldKits.has(evidence.kit);
+}
+function featureKits(evidence) {
+  return [...new Set(evidence.filter(featureEvidence).map((item) => item.kit))].sort();
+}
+function insideHandler(handler, offset) {
+  return offset !== void 0 && offset >= handler.startOffset && offset < handler.endOffset;
+}
+function independentProjects(observations) {
+  const parents = /* @__PURE__ */ new Map();
+  const families = /* @__PURE__ */ new Set();
+  function representative(key) {
+    while (parents.has(key)) key = parents.get(key);
+    return key;
+  }
+  for (const observation of observations) {
+    const family = "project:" + observation.project.split("/").at(-1).normalize("NFKC").toLowerCase();
+    families.add(family);
+    const project = representative(family);
+    const fingerprints = observation.sources?.map((item) => item.sha256).sort();
+    const source = representative("source:" + (fingerprints && fingerprints.length > 1 ? digest4(JSON.stringify(fingerprints)) : observation.source_sha256));
+    if (source !== project) parents.set(source, project);
+  }
+  return new Set([...families].map(representative)).size;
+}
+function compareText(a, b) {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+async function extractRecipes(corpus, knownKits, existing, minProjects = 1) {
+  const projects = await discoverRecipeProjects(corpus);
+  const groups = /* @__PURE__ */ new Map();
+  const stats = {
+    projects: projects.length,
+    source_files: 0,
+    unreadable_or_oversize_files: 0,
+    files_with_kit_evidence: 0,
+    files_with_candidate_evidence: 0,
+    files_over_kit_limit: 0,
+    same_callable_observations: 0,
+    linked_observations: 0,
+    arkui_handler_observations: 0
+  };
+  function recordObservation(project, file, data) {
+    const skills = featureKits(data.evidence);
+    if (skills.length < 2 || skills.length > 5) return false;
+    const id = skills.join("+");
+    let candidate = groups.get(id);
+    if (!candidate) {
+      candidate = {
+        id,
+        skills,
+        independent_projects: 0,
+        observations: [],
+        existing_recipe_ids: existing.filter((recipe) => Array.isArray(recipe?.skills) && skills.every((kit) => recipe.skills.includes(kit))).map((recipe) => recipe.id).filter((id2) => typeof id2 === "string").sort()
+      };
+      groups.set(id, candidate);
+    }
+    const { profile_path: _path, ...sdk } = workspaceSdkSummary(file.source.sdk);
+    const fingerprint = [project, file.source.path, file.sha256, sdk, data.evidence];
+    if (data.kind) fingerprint.push(data.kind, data.anchor_line, data.sources, data.links, data.state_binding);
+    const observationId = digest4(JSON.stringify(fingerprint));
+    if (candidate.observations.some((item) => item.id === observationId)) return false;
+    candidate.observations.push({
+      id: observationId,
+      project,
+      module: file.source.scope,
+      file: file.source.path,
+      source_sha256: file.sha256,
+      sdk,
+      ...data
+    });
+    return true;
+  }
+  for (const project of projects) {
+    const files = /* @__PURE__ */ new Map();
+    for (const file of await listRecipeSources(project)) {
+      stats.source_files++;
+      const source = await readRecipeSource(file);
+      if (source === void 0) {
+        stats.unreadable_or_oversize_files++;
+        continue;
+      }
+      const analysis = analyzeRecipeSource(source, knownKits);
+      const handlers = knownKits.has("arkui") && file.path.endsWith(".ets") ? findArkUiHandlers(source, analysis.callables) : [];
+      files.set(file.path, { source: file, sha256: digest4(source.replace(/\r\n/g, "\n")), analysis, handlers });
+    }
+    for (const [path3, file] of files) {
+      const { analysis } = file;
+      const evidence = analysis.evidence;
+      const fileSkills = featureKits(evidence);
+      if (evidence.length) stats.files_with_kit_evidence++;
+      if (fileSkills.length > 5) stats.files_over_kit_limit++;
+      if (recordObservation(project.id, file, { evidence })) stats.files_with_candidate_evidence++;
+      const outsideHandlers = (offset) => !file.handlers.some((handler) => insideHandler(handler, offset));
+      for (const callable of [analysis.topLevel, ...analysis.callables]) {
+        const ownEvidence = locateEvidence(path3, callable.evidence.filter((item) => outsideHandlers(item.useOffset)));
+        const ownSkills = featureKits(ownEvidence);
+        if (ownSkills.join("+") !== fileSkills.join("+") && recordObservation(project.id, file, {
+          kind: "same-callable",
+          anchor_line: callable.line,
+          evidence: ownEvidence
+        })) stats.same_callable_observations++;
+        const linked = traceLocalCalls(file, callable.localCalls.filter((call) => outsideHandlers(call.offset)), files, featureEvidence);
+        if (linked && featureKits(linked.evidence).some((kit) => !ownSkills.includes(kit)) && recordObservation(project.id, file, {
+          ...linked,
+          kind: "linked-calls",
+          anchor_line: callable.line,
+          evidence: [...ownEvidence, ...linked.evidence]
+        })) stats.linked_observations++;
+      }
+      for (const handler of file.handlers) {
+        const uiUses = analysis.uses.filter((item) => insideHandler(handler, item.useOffset));
+        const calls = analysis.localCalls.filter((call) => insideHandler(handler, call.offset));
+        for (const method of handler.methodCalls) {
+          const members = analysis.callables.filter((callable) => callable.owner === handler.owner && callable.name === method.name);
+          if (members.length !== 1) continue;
+          uiUses.push(...members[0].evidence);
+          calls.push(...members[0].localCalls);
+        }
+        const linked = traceLocalCalls(file, calls, files, featureEvidence);
+        const handlerEvidence = {
+          file: path3,
+          kit: "arkui",
+          kind: "arkui-handler",
+          module: "ArkUI",
+          line: handler.line,
+          useLine: handler.line,
+          symbol: handler.component,
+          member: handler.event
+        };
+        const observed = [...locateEvidence(path3, uiUses), ...linked?.evidence ?? []];
+        const evidence2 = [handlerEvidence, ...new Map(observed.map((item) => [JSON.stringify(item), item])).values()];
+        const binding = handler.stateBinding;
+        if (recordObservation(project.id, file, {
+          kind: "arkui-handler",
+          anchor_line: handler.line,
+          evidence: evidence2,
+          links: linked?.links,
+          sources: linked?.sources,
+          state_binding: binding && {
+            property: binding.path,
+            value_line: binding.valueLine,
+            write_line: binding.writeLine,
+            render_line: binding.renderLine
+          }
+        })) stats.arkui_handler_observations++;
+      }
+    }
+  }
+  const candidates = [...groups.values()].map((candidate) => ({
+    ...candidate,
+    independent_projects: independentProjects(candidate.observations)
+  })).filter((candidate) => candidate.independent_projects >= minProjects).sort((a, b) => b.independent_projects - a.independent_projects || compareText(a.id, b.id));
+  return { format: "verikit-recipe-candidates/v1", min_projects: minProjects, stats, candidates };
+}
+function record(value2) {
+  return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
+}
+function nonempty(value2) {
+  return typeof value2 === "string" && value2.trim().length > 0;
+}
+function reviewedDate(value2) {
+  if (typeof value2 !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value2)) return false;
+  const date = new Date(value2);
+  return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value2;
+}
+function compileReviewedRecipes(base, review, candidates) {
+  if (!record(base) || !Array.isArray(base.compositions)) throw new Error("base catalog must contain a compositions array");
+  if (!record(review) || review.format !== "verikit-recipe-reviews/v1" || !Array.isArray(review.recipes) || !review.recipes.length) {
+    throw new Error("review file must use verikit-recipe-reviews/v1 and contain at least one recipe");
+  }
+  const observations = new Map(candidates.flatMap((candidate) => candidate.observations.map((observation) => [observation.id, { observation, primary: new Set(candidate.skills) }])));
+  const ids = new Set(base.compositions.map((recipe) => recipe?.id));
+  const approved = review.recipes.map((item, index) => {
+    const label = `review recipe ${index + 1}`;
+    if (!record(item)) throw new Error(`${label} must be an object`);
+    const { id, name, when, skills, notes, evidence_id, reviewed_by, reviewed_at } = item;
+    if (typeof id !== "string" || !slug.test(id) || ids.has(id)) throw new Error(`${label} must have a unique kebab-case id`);
+    ids.add(id);
+    if (!nonempty(name) || !nonempty(notes) || !nonempty(reviewed_by) || !reviewedDate(reviewed_at) || !Array.isArray(when) || !when.length || !when.every(nonempty)) {
+      throw new Error(`${label} requires a name, trigger phrases, guidance notes, reviewer, and ISO date`);
+    }
+    const match = typeof evidence_id === "string" ? observations.get(evidence_id) : void 0;
+    if (!match) throw new Error(`${label} points to missing or changed source evidence. Extract candidates again and review the current source.`);
+    const { observation, primary } = match;
+    const supported = new Set(observation.evidence.map((item2) => item2.kit));
+    if (!Array.isArray(skills) || skills.length > 5 || new Set(skills).size !== skills.length || !skills.every((kit) => typeof kit === "string" && supported.has(kit)) || skills.filter((kit) => primary.has(kit)).length < 2) {
+      throw new Error(`${label} requires two or more feature Kits supported by the selected evidence and may include other observed Kits`);
+    }
+    return {
+      id,
+      name: name.trim(),
+      when: [...new Set(when.map((phrase) => phrase.trim()))],
+      skills,
+      notes: notes.trim(),
+      lifecycle: { status: "reviewed", reviewed: { by: reviewed_by.trim(), at: reviewed_at } },
+      source_evidence: { ...observation, evidence: observation.evidence.filter((item2) => skills.includes(item2.kit)) }
+    };
+  });
+  return { ...base, format: "skill-compositions/v1", compositions: [...base.compositions, ...approved] };
+}
+
 // src/verikit-cli.ts
 var __filename = fileURLToPath(import.meta.url);
-var __dirname = dirname2(__filename);
-var PLUGIN_ROOT = resolve7(__dirname, "..");
+var __dirname = dirname4(__filename);
+var PLUGIN_ROOT = resolve9(__dirname, "..");
 function resolveCatalog(rootArg) {
-  const root = resolve7(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
-  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join8(root, dir)));
-  const data = flat ? root : join8(root, "dist");
+  const root = resolve9(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
+  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join10(root, dir)));
+  const data = flat ? root : join10(root, "dist");
   return {
     root,
-    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join8(data, "contracts"),
-    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join8(data, "manifests"),
-    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join8(data, "compositions", "recipes.json")
+    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join10(data, "contracts"),
+    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join10(data, "manifests"),
+    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join10(data, "compositions", "recipes.json")
   };
 }
 async function readCatalogJson(path3) {
@@ -7585,7 +9038,7 @@ async function readCatalogJson(path3) {
   }
 }
 async function loadReferenceManifest(kit, catalog) {
-  const manifest = await readCatalogJson(join8(catalog.manifests, `${kit}.json`));
+  const manifest = await readCatalogJson(join10(catalog.manifests, `${kit}.json`));
   if (manifest?.skill === kit && Array.isArray(manifest.references) && manifest.references.every((ref) => typeof ref?.path === "string" && typeof ref.title === "string" && typeof ref.snippet === "string")) {
     return manifest;
   }
@@ -7606,7 +9059,11 @@ var VALUE_FLAGS = /* @__PURE__ */ new Set([
   "docs",
   "workspace",
   "api-version",
-  "product"
+  "product",
+  "corpus",
+  "min-projects",
+  "reviews",
+  "feedback-scope"
 ]);
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -7644,12 +9101,12 @@ function fail(msg, code = 1) {
 function positiveInteger(flags, name, defaultValue, max = Number.MAX_SAFE_INTEGER) {
   const raw = flags.get(name);
   if (raw === void 0) return defaultValue;
-  const value = Number(raw);
-  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value) || value < 1 || value > max) {
+  const value2 = Number(raw);
+  if (!/^\d+$/.test(raw) || !Number.isSafeInteger(value2) || value2 < 1 || value2 > max) {
     const range = max === Number.MAX_SAFE_INTEGER ? "a positive integer" : `an integer from 1 to ${max}`;
     fail(`--${name} must be ${range}`);
   }
-  return value;
+  return value2;
 }
 async function loadSkills(catalog) {
   const files = await discoverSkillFiles([catalog.root]);
@@ -7670,7 +9127,7 @@ async function loadSkills(catalog) {
 `);
     }
   }
-  if (skills.length === 0) fail(`no skills found under ${join8(catalog.root, "skills")}`);
+  if (skills.length === 0) fail(`no skills found under ${join10(catalog.root, "skills")}`);
   process.stderr.write(`verikit: discovered ${skills.length} skill(s) under ${catalog.root}
 `);
   try {
@@ -7697,6 +9154,44 @@ async function cmdListSkills(args) {
     };
     process.stdout.write(JSON.stringify(out) + "\n");
   }
+}
+async function cmdRecipes(args, compile) {
+  const corpus = args.flags.get("corpus");
+  if (!corpus?.trim()) fail("--corpus is required");
+  const reviews = args.flags.get("reviews");
+  if (compile && !reviews?.trim()) fail("--reviews is required");
+  const catalog = resolveCatalog(args.flags.get("root"));
+  const knownKits = new Set((await loadSkills(catalog)).map((skill) => skill.name));
+  const base = compile ? JSON.parse(await readFile5(catalog.compositions, "utf8")) : await loadCompositions(catalog);
+  const minProjects = compile ? 1 : positiveInteger(args.flags, "min-projects", 1);
+  const report = await extractRecipes(corpus, knownKits, Array.isArray(base?.compositions) ? base.compositions : [], minProjects);
+  const output = compile ? compileReviewedRecipes(base, JSON.parse(await readFile5(reviews, "utf8")), report.candidates) : report;
+  process.stdout.write(JSON.stringify(output, null, 2) + "\n");
+}
+function projectOption(args) {
+  return args.flags.get("product") ?? (process.env.VERIKIT_SDK_PRODUCT || void 0);
+}
+async function resolveSdk(args, workspace, product) {
+  const sdk = await discoverWorkspaceSdk(workspace, {
+    apiVersion: args.flags.get("api-version") ?? (process.env.VERIKIT_API_VERSION || void 0),
+    product
+  });
+  if (sdk.reason === "invalid-override") fail("invalid SDK version: use --api-version with a supported HarmonyOS version format");
+  if (product && sdk.reason === "unknown-product") fail(`unknown workspace product: ${product}`);
+  return sdk;
+}
+function catalogForFeedback(catalog) {
+  return catalog.root === PLUGIN_ROOT ? "bundled" : catalog.root;
+}
+async function cmdForgetFeedback(args) {
+  const task = args.flags.get("task") ?? "";
+  if (!task.trim()) fail("--task is required");
+  const workspace = args.flags.get("workspace") ?? process.cwd();
+  const catalog = resolveCatalog(args.flags.get("root"));
+  const sdk = await resolveSdk(args, workspace, projectOption(args));
+  const intent = analyzeTask(task, /* @__PURE__ */ new Set());
+  const location = await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation);
+  process.stdout.write(JSON.stringify({ status: await forgetFeedback(location) }) + "\n");
 }
 async function addReferences(out, catalog, task, kits, limit, docsMode, selectedKits, sdk) {
   const references = /* @__PURE__ */ Object.create(null);
@@ -7757,19 +9252,21 @@ async function cmdRoute(args) {
   const deep = args.flags.has("deep");
   const compose = args.flags.has("compose");
   const selection = args.flags.get("kit");
+  const remember = args.flags.get("remember") === "true";
+  const expectedScope = args.flags.get("feedback-scope");
+  if (remember && selection === void 0) fail("--remember requires an explicit --kit selection");
+  if (expectedScope !== void 0 && (!remember || !/^[a-f0-9]{64}$/.test(expectedScope))) {
+    fail("--feedback-scope requires --remember and a valid scope fingerprint");
+  }
   if (selection !== void 0 && !deep) fail("--kit requires --deep");
   if (args.flags.has("docs") && !deep) fail("--docs requires --deep");
   if (!deep && (args.flags.has("api-version") || args.flags.has("product"))) {
     fail("--api-version and --product require --deep");
   }
   const docsMode = deep ? documentationMode(args.flags.get("docs") ?? process.env.VERIKIT_DOCS_MODE) : "offline";
-  const product = args.flags.get("product") ?? (process.env.VERIKIT_SDK_PRODUCT || void 0);
-  const sdk = deep ? await discoverWorkspaceSdk(args.flags.get("workspace") ?? process.cwd(), {
-    apiVersion: args.flags.get("api-version") ?? (process.env.VERIKIT_API_VERSION || void 0),
-    product
-  }) : void 0;
-  if (sdk?.reason === "invalid-override") fail("invalid SDK version: use --api-version with a supported HarmonyOS version format");
-  if (product && sdk?.reason === "unknown-product") fail(`unknown workspace product: ${product}`);
+  const product = projectOption(args);
+  const workspace = args.flags.get("workspace") ?? process.cwd();
+  const sdk = deep ? await resolveSdk(args, workspace, product) : void 0;
   const catalog = resolveCatalog(args.flags.get("root"));
   const skills = await loadSkills(catalog);
   const skillNames = new Set(skills.map((skill) => skill.name));
@@ -7778,18 +9275,25 @@ async function cmdRoute(args) {
     out.workspace_sdk = workspaceSdkSummary(sdk);
   }
   const intent = analyzeTask(task, skillNames);
+  const ctx = { instruction: intent.searchTask, files: [] };
+  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform;
+  const trustedContext = intent.explicitPlatform || project;
+  const location = (remember || compose) && sdk && trustedContext && !intent.otherPlatform ? await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation) : void 0;
   if (selection !== void 0) {
     const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))];
     for (const kit of kits) if (!skillNames.has(kit)) fail(`unknown Kit: ${kit || "(empty)"}`);
     out.selected_kits = kits;
+    if (remember) {
+      if (kits.length > 5) fail("--remember accepts up to five Kit slugs");
+      const sameScope = expectedScope === void 0 || expectedScope === location?.scope;
+      const compatible2 = kits.every((kit) => !intent.excludedKits.has(kit)) && intent.namedKits.every((kit) => kits.includes(kit)) && !new SkillRanker(skills).rank(ctx).some((kit) => kit.disqualified && kits.includes(kit.name));
+      out.feedback = { status: sameScope && compatible2 && await recordFeedback(location, kits) ? "recorded" : "unavailable" };
+    }
     await addReferences(out, catalog, intent.positiveTask, kits, refsK, docsMode, kits, sdk);
     process.stdout.write(JSON.stringify(out) + "\n");
     return;
   }
   const ranker = new SkillRanker(skills);
-  const ctx = { instruction: intent.searchTask, files: [] };
-  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform;
-  const trustedContext = intent.explicitPlatform || project;
   const directKits = new Set(trustedContext ? intent.directKits : []);
   const rankedAll = ranker.rank(ctx).map((kit) => {
     const directMatch = directKits.has(kit.name) && !kit.disqualified && !intent.excludedKits.has(kit.name);
@@ -7819,6 +9323,18 @@ async function cmdRoute(args) {
     (recipe) => recipe && recipeStatus(recipe) !== "deprecated" && Array.isArray(recipe?.skills) && recipe.skills.length > 0 && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string") && typeof recipe.name === "string" && typeof recipe.id === "string" && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit)) && requiredKits.every((kit) => recipe.skills.includes(kit)) && intent.allowsRecipe(recipe) && intent.matchesAny([recipe.name, ...recipe.when], !trustedContext)
   );
   const relevant = intent.explicitPlatform && intent.hasEvidence || !intent.otherPlatform && (kitEvidence || recipes.length > 0);
+  const saved = compose && location ? await recallFeedback(location, (kits, match) => kits.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit)) && intent.namedKits.every((kit) => kits.includes(kit)) && (match === "exact" || relevant && requiredKits.every((kit) => kits.includes(kit)))) : void 0;
+  if (saved) {
+    const directive = `Use [${saved.kits.join(", ")}] from the user's saved workspace choice and consult the matching references.`;
+    out.routing = { status: "remembered", relevant: true, directive };
+    out.bundle = saved.kits;
+    out.bundle_source = "feedback";
+    out.feedback = { status: "reused", match: saved.match };
+    out.recommendation = directive;
+    await addReferences(out, catalog, intent.positiveTask, saved.kits, refsK, docsMode, saved.kits, sdk);
+    process.stdout.write(JSON.stringify(out) + "\n");
+    return;
+  }
   if (compose) {
     if (files.provenance) out.provenance = files.provenance;
     const recipeMatches = relevant ? matchCompositions(intent.searchTask, recipes, { minScore: 0.5, maxResults: 3 }) : [];
@@ -7828,6 +9344,7 @@ async function cmdRoute(args) {
       skills: composition.skills,
       notes: composition.notes,
       lifecycle: recipeStatus(composition),
+      observed_sdk: composition.source_evidence?.sdk,
       score
     }));
     const chains = relevant ? findLinearChains(eligible, { minScore: 0.3, maxChains: 5 }) : [];
@@ -7866,6 +9383,7 @@ async function cmdRoute(args) {
     let bundle = [];
     let bundleSource = "none";
     if (cls.status === "conflict" && cls.recipe) {
+      if (location) out.feedback_scope = location.scope;
       const alternative = kitOpts.map((kit) => `${kit.name} (${kit.combinedScore.toFixed(2)})`).join(", ");
       routing.directive = `The recipe and top-ranked Kit disagree. Ask the user to choose:
 1. Recipe "${cls.recipe.id}" [${cls.recipe.skills.join(", ")}] (${maturity}).
@@ -7950,8 +9468,12 @@ Commands:
   verikit route --task <text> [--root <dir>] [--project] [--top <n>]
                 [--compose] [--deep] [--refs <k>] [--kit <slug[,slug...]>]
                 [--docs <auto|offline|refresh>]
-                [--workspace <dir>] [--product <name>] [--api-version <version>]
+                [--workspace <dir>] [--product <name>] [--api-version <version>] [--remember]
+  verikit forget-feedback --task <text> [--workspace <dir>] [--root <dir>]
+                          [--product <name>] [--api-version <version>]
   verikit verify --skill <name> --output <text>|@file|- [--root <dir>]
+  verikit extract-recipes --corpus <dir> [--min-projects <n>] [--root <dir>]
+  verikit compile-recipes --corpus <dir> --reviews <file> [--root <dir>]
 
 The hook and slash command rank up to five Kits and five references per Kit.
 Use --deep --kit to rank references for an explicit Kit selection.
@@ -7963,6 +9485,9 @@ snapshots. Use --product to select a build-profile product or --api-version
 to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
+Recipe extraction scans local source for draft combinations. Compilation checks
+reviewed recipes against current source evidence and adds them to the catalog.
+Use --kit and --remember together to save a Kit selection for the workspace.
 
 Environment:
   VERIKIT_SKILL_ROOT     Override the catalog root (must contain skills/).
@@ -7973,6 +9498,8 @@ Environment:
   VERIKIT_DOCS_CACHE_DIR Override the local documentation cache directory.
   VERIKIT_API_VERSION   Override the workspace SDK version.
   VERIKIT_SDK_PRODUCT   Select a workspace build-profile product.
+  VERIKIT_FEEDBACK_DIR  Override the local Kit feedback directory.
+  VERIKIT_FEEDBACK      Set to off to disable saving and reusing Kit choices.
 `);
 }
 async function main() {
@@ -7986,6 +9513,12 @@ async function main() {
       return cmdRoute(args);
     case "verify":
       return cmdVerify(args);
+    case "extract-recipes":
+      return cmdRecipes(args, false);
+    case "compile-recipes":
+      return cmdRecipes(args, true);
+    case "forget-feedback":
+      return cmdForgetFeedback(args);
     case "":
     case "help":
     case "--help":

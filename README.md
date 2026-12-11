@@ -105,6 +105,34 @@ node dist/verikit-cli.js route --workspace "/path/to/HarmonyOS-project" \
 
 Run `node dist/verikit-cli.js --help` for Kit selection and verification options.
 
+### Remember a Kit correction
+
+In Claude Code, Codex, or OpenCode, submit the original task with your preferred Kit slugs.
+
+```text
+verikit remember network-kit,arkui | Make an HTTP GET request and render a JSON list.
+```
+
+OpenCode also accepts `/verikit-remember` in place of `verikit remember`.
+
+Claude Code also saves a different Kit list explicitly named in response to a displayed
+conflict menu. A remembered choice is used for the same workspace and SDK when you repeat
+the task or make a small wording change such as adding “please.”
+The current prompt's Kit requirements and exclusions still apply.
+
+With the standalone CLI, add `--remember` to an explicit `route --deep --kit …` selection.
+Use `route --compose --deep` to see whether the saved choice applies.
+To clear a choice for an original task, run the following from the VeriKit checkout.
+
+```bash
+node dist/verikit-cli.js forget-feedback --workspace /path/to/workspace \
+  --task "Make an HTTP GET request and render a JSON list."
+```
+
+Feedback stores Kit slugs and task fingerprints locally under `~/.verikit/feedback`.
+Set `VERIKIT_FEEDBACK_DIR` to share a specific directory across agents, or set
+`VERIKIT_FEEDBACK=off` to disable saving and reusing choices.
+
 ### SDK and offline use
 
 VeriKit reads the workspace's `build-profile.json5` and uses the compile SDK when available,
@@ -136,6 +164,54 @@ cache directory. If VeriKit uses a bundled fallback, check API availability agai
     "options": { "nodePath": "/absolute/path/to/node" }
   }
   ```
+
+### Extract recipes from past projects
+
+Scan a local directory of HarmonyOS projects and save the draft evidence report.
+
+```bash
+node dist/verikit-cli.js extract-recipes --corpus /path/to/codelabs > recipe-candidates.json
+```
+
+Each candidate needs at least two feature Kits with evidence from the same production file,
+direct calls to local helpers, or an ArkUI interaction or state update tied to an API. The scan
+follows exact calls up to two steps from the feature and records files, usage lines, call links,
+and the observed SDK.
+It counts versioned copies and identical source as one project family and flags existing recipes
+that already contain the Kits. Use `--min-projects 2` to focus on repeated combinations.
+
+Read the cited source and check how the APIs work together. Write the feature's trigger
+phrases and guidance in a `verikit-recipe-reviews/v1` review file. Put the headline Kit first
+in `skills` and copy `evidence_id` from the chosen observation's `id`.
+
+```json
+{
+  "format": "verikit-recipe-reviews/v1",
+  "recipes": [{
+    "id": "tappable-download-progress",
+    "name": "Tappable download-progress notification",
+    "when": ["Show download progress in a notification that opens the app when tapped"],
+    "skills": ["notification-kit", "ability-kit"],
+    "notes": "Create a WantAgent for the destination and attach it to the published notification.",
+    "evidence_id": "paste the observation id here",
+    "reviewed_by": "Your name",
+    "reviewed_at": "2026-12-11"
+  }]
+}
+```
+
+```bash
+node dist/verikit-cli.js compile-recipes --corpus /path/to/codelabs \
+  --reviews recipe-reviews.json > reviewed-recipes.json
+```
+
+Compilation rescans the corpus and checks each source in the selected evidence. It rejects changed
+evidence, unsupported Kits, and duplicate recipe IDs. The output includes the existing catalog plus
+the reviewed recipes. Set
+`VERIKIT_COMPOSITIONS_FILE` to its absolute path in the agent or server environment. Before
+adopting a recipe, run `route --compose` on a matching prompt and a similar prompt that needs
+a different feature. The observed SDK describes the historical source. Verify API availability
+and build the feature on the target SDK before treating a recipe as validated.
 
 ## 中文
 
