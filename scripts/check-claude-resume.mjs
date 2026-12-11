@@ -4,11 +4,11 @@ import { once } from "node:events"
 import { mkdtemp, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { join, resolve } from "node:path"
 import { createInterface } from "node:readline"
 import { fileURLToPath } from "node:url"
 
-const root = fileURLToPath(new URL("../", import.meta.url))
+const root = resolve(process.argv[2] ?? fileURLToPath(new URL("../", import.meta.url)))
 const task = "Make an HTTP GET request and render a JSON list."
 const kits = ["network-kit", "arkui"]
 const menu = "Which Kits should I use?\n1. Recipe http-fetch-and-render [network-kit, arkui, arkts].\n3. Your own Kit list."

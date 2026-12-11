@@ -6,7 +6,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hooks/run-hook.js"],
             "timeout": 17,
             "onFailure": "continue"
           }
@@ -20,7 +20,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hooks/run-hook.js"],
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -33,7 +33,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hooks/run-hook.js"],
             "timeout": 5,
             "onFailure": "continue"
           }
@@ -46,7 +46,7 @@
           {
             "type": "command",
             "command": "node",
-            "args": ["${CLAUDE_PLUGIN_ROOT}/hooks/run-hook.js"],
+            "args": ["${CLAUDE_PLUGIN_ROOT}/integrations/claude-code/hooks/run-hook.js"],
             "timeout": 5,
             "onFailure": "continue"
           }

@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs"
 import { isAbsolute } from "node:path"
-import { hasRecommendation, parseRememberPrompt, routeContext, runRoute, taskText } from "../integrations/routing.js"
+import { hasRecommendation, parseRememberPrompt, routeContext, runRoute, taskText } from "../routing.js"
 
 const event = "UserPromptSubmit"
 // The desktop composer serializes a selected skill as a Markdown link.

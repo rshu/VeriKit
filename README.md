@@ -265,6 +265,10 @@ VeriKit 根据 `build-profile.json5` 检测 SDK 版本。默认优先返回匹�
 
 ## Development
 
+Agent integrations live in `integrations/claude-code/`, `integrations/codex/`, and
+`integrations/opencode/`. They share the router and Kit catalog shipped in `dist/` and
+`skills/`. Install from the repository root, where the plugin discovery manifests live.
+
 ```bash
 npm ci
 npm run build
@@ -272,8 +276,9 @@ npm test
 npm run check:build
 ```
 
-Run the host smoke tests with the respective agent installed. The Codex desktop check uses
-its app-server protocol. Set the optional executable path to test a binary bundled with a desktop app.
+Run the host smoke tests with the respective agent installed. CI runs them against an extracted
+npm package. The Codex desktop check uses its app-server protocol. Set the optional executable
+path to test a binary bundled with a desktop app.
 
 | Agent | Smoke test | Desktop executable override |
 | --- | --- | --- |

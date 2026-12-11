@@ -193,7 +193,7 @@ async function installCli(cwd, env) {
   assert.equal(install.pluginId, pluginId)
   const installed = JSON.parse(await run(["plugin", "list", "--marketplace", "verikit-codex", "--json"], cwd, env))
   assert.ok(installed.installed.some(plugin => plugin.pluginId === pluginId && plugin.enabled))
-  assert.match(await readFile(join(install.installedPath, "codex", "skills", "verikit-route", "SKILL.md"), "utf8"), /^name: verikit-route$/m)
+  assert.match(await readFile(join(install.installedPath, "integrations", "codex", "skills", "verikit-route", "SKILL.md"), "utf8"), /^name: verikit-route$/m)
 }
 
 async function installDesktop(server, cwd) {
