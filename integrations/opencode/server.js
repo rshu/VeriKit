@@ -1,5 +1,5 @@
 import { isAbsolute } from "node:path"
-import { hasRecommendation, kitSlug, parseRememberPrompt, routeContext, runRoute, taskText } from "../integrations/routing.js"
+import { hasRecommendation, kitSlug, parseRememberPrompt, routeContext, runRoute, taskText } from "../routing.js"
 
 const routeCommand = /^\/verikit-route(?=\s|$)/
 const manualRouteMetadata = "verikit.manualRoute"

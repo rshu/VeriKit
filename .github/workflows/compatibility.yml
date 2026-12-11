@@ -44,8 +44,13 @@ jobs:
           node-version: 24
       - run: npm install --global @anthropic-ai/claude-code@latest
       - run: claude --version
-      - run: npm run check:claude
-      - run: npm run check:claude-resume
+      - name: Test the packaged Claude Code plugin
+        run: |
+          verikit_package_dir="$(mktemp -d "$RUNNER_TEMP/verikit-claude.XXXXXX")"
+          npm pack --silent --ignore-scripts --pack-destination "$verikit_package_dir"
+          tar -xzf "$verikit_package_dir"/verikit-claude-code-plugin-*.tgz -C "$verikit_package_dir"
+          npm run check:claude -- "$verikit_package_dir/package"
+          npm run check:claude-resume -- "$verikit_package_dir/package"
 
   codex:
     name: Latest Codex CLI and app-server

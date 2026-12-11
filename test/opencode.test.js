@@ -5,7 +5,7 @@ import { tmpdir } from "node:os"
 import { join } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
-import plugin from "../opencode/server.js"
+import plugin from "@verikit/claude-code-plugin/server"
 import { DocumentationCache } from "../src/documentation/cache.ts"
 
 const preferencesUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-references/api/js-apis-data-preferences.md"

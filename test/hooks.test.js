@@ -3,12 +3,13 @@ import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, utimesSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { dirname, join } from 'node:path'
 import test from 'node:test'
 import { fileURLToPath } from 'node:url'
 
-const hookSource = fileURLToPath(new URL('../hooks', import.meta.url))
-const integrationsSource = fileURLToPath(new URL('../integrations', import.meta.url))
+const pluginRoot = fileURLToPath(new URL('../', import.meta.url))
+const manifest = JSON.parse(readFileSync(join(pluginRoot, '.claude-plugin', 'plugin.json'), 'utf8'))
+const hookDirectory = dirname(manifest.hooks)
 const initialTask = 'Build a notification reminder that links back to a todo.'
 const recipeKits = ['notification-kit', 'ability-kit', 'arkts']
 const initialFeedbackScope = 'a'.repeat(64)
@@ -32,8 +33,8 @@ function hookFixture(t, { feedbackAvailable = true, feedbackScope = initialFeedb
   for (const name of [...recipeKits, 'ringtone-kit', 'share-kit', 'arkdata']) {
     mkdirSync(join(root, 'skills', name), { recursive: true })
   }
-  cpSync(hookSource, join(root, 'hooks'), { recursive: true })
-  cpSync(integrationsSource, join(root, 'integrations'), { recursive: true })
+  cpSync(join(pluginRoot, hookDirectory), join(root, hookDirectory), { recursive: true })
+  cpSync(join(pluginRoot, 'integrations', 'routing.js'), join(root, 'integrations', 'routing.js'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'module' }))
   writeFileSync(join(root, 'dist', 'verikit-cli.js'), [
     'import { appendFileSync } from "node:fs"',
@@ -67,7 +68,7 @@ function hookFixture(t, { feedbackAvailable = true, feedbackScope = initialFeedb
     'if (task === "simulate a router failure") process.exit(1)',
     'process.stdout.write(JSON.stringify(result))',
   ].join('\n'))
-  const config = JSON.parse(readFileSync(join(root, 'hooks', 'hooks.json'), 'utf8'))
+  const config = JSON.parse(readFileSync(join(root, manifest.hooks), 'utf8'))
 
   function invoke(event, fields = {}, raw) {
     const { command, args, onFailure } = config.hooks[event][0].hooks[0]

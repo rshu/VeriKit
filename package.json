@@ -5,7 +5,7 @@
   "license": "MIT",
   "type": "module",
   "exports": {
-    "./server": "./opencode/server.js"
+    "./server": "./integrations/opencode/server.js"
   },
   "bin": {
     "verikit": "./dist/verikit-cli.js"
@@ -33,10 +33,6 @@
     ".claude-plugin/plugin.json",
     ".codex-plugin",
     ".agents/plugins/marketplace.json",
-    "commands",
-    "hooks",
-    "opencode",
-    "codex",
     "integrations",
     "dist",
     "skills",

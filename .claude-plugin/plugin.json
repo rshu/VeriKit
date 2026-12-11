@@ -6,6 +6,8 @@
     "name": "VeriKit"
   },
   "license": "MIT",
+  "commands": "./integrations/claude-code/commands/",
+  "hooks": "./integrations/claude-code/hooks/hooks.json",
   "keywords": [
     "harmonyos",
     "arkts",

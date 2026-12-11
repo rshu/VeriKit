@@ -3,10 +3,10 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseRememberPrompt } from '../integrations/routing.js'
+import { parseRememberPrompt } from '../../routing.js'
 import { catalogKits, flushEditAdvisories, kitReply, monitorEdit, transcriptFile } from './monitor.js'
 
-const pluginRoot = fileURLToPath(new URL('../', import.meta.url))
+const pluginRoot = fileURLToPath(new URL('../../../', import.meta.url))
 const cli = join(pluginRoot, 'dist', 'verikit-cli.js')
 const proceed = { continue: true }
 const commandPrefix = /^\/(?:verikit:)?verikit-route(?=\s|$)/i

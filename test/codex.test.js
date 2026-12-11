@@ -7,7 +7,7 @@ import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { DocumentationCache } from "../src/documentation/cache.ts"
 
-const hook = fileURLToPath(new URL("../codex/run-hook.js", import.meta.url))
+const hook = fileURLToPath(new URL("../integrations/codex/run-hook.js", import.meta.url))
 const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
 const preferencesUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-references/api/js-apis-data-preferences.md"
 const task = "Use HarmonyOS ArkData Preferences to persist a dark mode setting."
@@ -104,8 +104,8 @@ test("Codex skips unrelated prompts, explicit skill invocations, and invalid eve
     { prompt: "Write a Python function that returns the current date." },
     { prompt: `$verikit-route ${task}` },
     { prompt: `$verikit:verikit-route ${task}` },
-    { prompt: `[$verikit:verikit-route](</plugin path/codex/skills/verikit-route/SKILL.md>) ${task}` },
-    { prompt: `[$verikit-route](/plugin/codex/skills/verikit-route/SKILL.md) ${task}` },
+    { prompt: `[$verikit:verikit-route](</plugin path/integrations/codex/skills/verikit-route/SKILL.md>) ${task}` },
+    { prompt: `[$verikit-route](/plugin/integrations/codex/skills/verikit-route/SKILL.md) ${task}` },
     { prompt: `/review ${task}` },
     { hook_event_name: "Stop" },
     { cwd: "entry/src/main" },
