@@ -22,6 +22,7 @@ async function fixture(t) {
   const pluginData = join(temp, "Codex plugin data")
   const env = {
     ...process.env, XDG_CACHE_HOME: xdg, PLUGIN_DATA: pluginData, CLAUDE_PLUGIN_DATA: pluginData,
+    XDG_DATA_HOME: join(temp, "data"), VERIKIT_FEEDBACK_DIR: join(temp, "feedback"), VERIKIT_FEEDBACK: "",
     VERIKIT_DOCS_MODE: "offline", VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "",
   }
   for (const variable of ["VERIKIT_DOCS_CACHE_DIR", "VERIKIT_SKILL_ROOT", "VERIKIT_MANIFESTS_DIR",
@@ -123,4 +124,30 @@ test("Codex keeps routing conflicts pending and offers the explicit skill for th
   assert.match(route.routing.directive, /http-fetch-and-render/)
   assert.match(context, /wait for the user to choose/)
   assert.match(context, /\$verikit:verikit-route skill with their original task and chosen Kit slugs/)
+  assert.match(context, /verikit remember/)
+})
+
+test("Codex remembers a direct user command and uses the choice in a later session", async t => {
+  const { invoke } = await fixture(t)
+  const task = "Make an HTTP GET request and render a JSON list."
+  const command = `verikit remember network-kit,arkui | ${task}`
+  const initial = readRoute(invoke({ prompt: task })).route
+  assert.equal(initial.routing.status, "conflict")
+
+  assert.deepEqual(invoke({ prompt: command, hook_event_name: "Stop" }), { continue: true })
+  const malformed = invoke({ prompt: "verikit remember network-kit" })
+  assert.match(malformed.hookSpecificOutput.additionalContext, /verikit remember <kit-slug/)
+  const unknown = invoke({ prompt: `verikit remember unknown-kit | ${task}` })
+  assert.match(unknown.hookSpecificOutput.additionalContext, /could not save/)
+  assert.equal(readRoute(invoke({ prompt: task })).route.routing.status, "conflict")
+
+  const saved = readRoute(invoke({ prompt: command })).route
+  assert.deepEqual(saved.selected_kits, ["network-kit", "arkui"])
+  assert.equal(saved.feedback.status, "recorded")
+
+  const later = readRoute(invoke({ prompt: task, session_id: "different-session" })).route
+  assert.equal(later.routing.status, "remembered")
+  assert.deepEqual(later.feedback, { status: "reused", match: "exact" })
+  assert.deepEqual(later.bundle, ["network-kit", "arkui"])
+  assert.deepEqual(invoke({ prompt: "Write a Python greeting." }), { continue: true })
 })

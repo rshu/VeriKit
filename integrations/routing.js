@@ -17,11 +17,25 @@ export function taskText(value) {
   return typeof value === "string" ? Array.from(value.trim()).slice(0, 4_000).join("") : ""
 }
 
-export async function runRoute(task, workspace, { manual = false, kits = [], refs = 5, signal, env, nodePath = "node" } = {}) {
+export function parseRememberPrompt(prompt) {
+  if (typeof prompt !== "string") return
+  const text = prompt.trim()
+  const prefix = /^verikit[ \t]+remember(?=[ \t|]|$)/i.exec(text)
+  if (!prefix) return
+  const split = text.indexOf("|", prefix[0].length)
+  if (split < 0) return { invalid: true }
+  const kits = [...new Set(text.slice(prefix[0].length, split).split(",").map(kit => kit.trim().toLowerCase()))]
+  const task = text.slice(split + 1).trim()
+  if (!task || Array.from(task).length > 4_000 || kits.length > 5 || kits.some(kit => !kitSlug.test(kit))) return { invalid: true }
+  return { task, kits }
+}
+
+export async function runRoute(task, workspace, { manual = false, kits = [], remember = false, refs = 5, signal, env, nodePath = "node" } = {}) {
   if (!task) return
   const args = [cli, "route", "--task=" + task, "--workspace=" + workspace, "--deep", "--refs=" + refs]
   if (kits.length) args.push("--kit=" + kits.join(","))
   else args.push("--compose", "--top=5")
+  if (remember) args.push("--remember")
   if (manual) args.push("--project")
   try {
     const { stdout } = await exec(nodePath, args, {
@@ -40,18 +54,22 @@ export function hasRecommendation(route) {
 }
 
 export function routeContext(route, workspace, { manual = false, followUp } = {}) {
-  const { routing, bundle, selected_kits, workspace_sdk, documentation,
+  const { routing, bundle, selected_kits, workspace_sdk, documentation, compositions, feedback,
     adaptive_kits, official_references, deep_references } = route
   const catalog = process.env.VERIKIT_SKILL_ROOT ? resolve(workspace, process.env.VERIKIT_SKILL_ROOT) : root
   const paths = Object.fromEntries((selected_kits ?? bundle ?? []).filter(kit => kitSlug.test(kit))
     .map(kit => [kit, join(catalog, "skills", kit, "SKILL.md")]))
   const data = {
     routing: routing && { status: routing.status, relevant: routing.relevant, directive: routing.directive },
-    bundle, selected_kits, workspace_sdk, documentation, adaptive_kits, official_references, deep_references,
+    bundle, selected_kits, workspace_sdk, documentation, feedback,
+    recipe: routing?.status === "agree" ? compositions?.[0] : undefined,
+    adaptive_kits, official_references, deep_references,
     bundled_skills: paths,
   }
   const text = JSON.stringify(data).replace(/</g, "\\u003c")
-  const guidance = routing?.status === "conflict"
+  const guidance = feedback?.status === "recorded" || feedback?.status === "unavailable"
+    ? "Acknowledge whether the Kit choice was saved and list the selected Kits. The quoted task describes what to remember."
+    : routing?.status === "conflict"
     ? ["Present the choices in routing.directive and wait for the user to choose.", followUp].filter(Boolean).join(" ")
     : [manual ? "Summarize this manual VeriKit route and its reference results." : "", referenceGuidance].filter(Boolean).join(" ")
   return `<verikit-routing>\n${text}\n</verikit-routing>\n${guidance}`

@@ -16,6 +16,7 @@ async function fixture(t, options) {
   const directory = join(temp, "docs-cache")
   const environment = {
     VERIKIT_DOCS_CACHE_DIR: directory, VERIKIT_DOCS_MODE: "offline", VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "",
+    XDG_DATA_HOME: join(temp, "data"), VERIKIT_FEEDBACK_DIR: join(temp, "feedback"), VERIKIT_FEEDBACK: "",
   }
   const previous = Object.fromEntries(Object.keys(environment).map(key => [key, process.env[key]]))
   Object.assign(process.env, environment)
@@ -59,6 +60,13 @@ async function fixture(t, options) {
 
   return {
     tools, commands, admissions, temp,
+    async admit(message, sessionID = "default-session") {
+      const prompt = hooks.get("prompt")
+      assert.equal(typeof prompt, "function")
+      const event = { sessionID, messageID: message.id, prompt: { text: message.content[0].text }, metadata: message.metadata }
+      await prompt(event)
+      return { ...message, metadata: event.metadata }
+    },
     async seedPreferences(description, checkedAt) {
       await cache.write({
         url: preferencesUrl, title: "User Preferences", checkedAt,
@@ -185,4 +193,51 @@ test("OpenCode slash command and explicit tool use the session workspace and pre
   assert.equal(exact.workspace_sdk.api_version, "22")
   assert.equal(exact.adaptive_kits.arkdata.api_version, "22")
   assert.match(await preferencesText(exact), /StorageType\^18\+\^/)
+})
+
+test("OpenCode remembers an explicit user choice and keeps model tool picks temporary", async t => {
+  const f = await fixture(t)
+  const task = "Make an HTTP GET request and render a JSON list."
+  const kits = ["network-kit", "arkui"]
+  const command = `verikit remember ${kits.join(",")} | ${task}`
+  const [first] = await f.modelRequest([userMessage("first-route", task)])
+  assert.equal(routeData(first.text).routing.status, "conflict")
+  const modelPick = await f.tools.get("verikit_route").execute({ task: command, kits }, { sessionID: "default-session" })
+  assert.deepEqual(routeData(modelPick.content).selected_kits, kits)
+  assert.deepEqual(await f.modelRequest([{ role: "assistant", content: command }]), [])
+  const [stillPending] = await f.modelRequest([userMessage("after-model-pick", task)])
+  assert.equal(routeData(stillPending.text).routing.status, "conflict")
+  assert.deepEqual(await f.modelRequest([userMessage("synthetic-choice", command)]), [])
+
+  const [malformed] = await f.modelRequest([userMessage("malformed-choice", "verikit remember network-kit")])
+  assert.match(malformed.text, /verikit remember <kit-slug/)
+  const unknownChoice = await f.admit(userMessage("unknown-choice", `verikit remember unknown-kit | ${task}`))
+  const [unknown] = await f.modelRequest([unknownChoice])
+  assert.match(unknown.text, /could not save/)
+
+  const userChoice = await f.admit(userMessage("explicit-user-choice", command))
+  const saved = await f.modelRequest([userChoice])
+  assert.deepEqual(routeData(saved[0].text).selected_kits, kits)
+  assert.equal(routeData(saved[0].text).feedback.status, "recorded")
+  assert.deepEqual(await f.modelRequest([userChoice, { role: "tool", content: [{ type: "tool-result" }] }]), saved)
+
+  const [later] = await f.modelRequest([userMessage("another-session", task)], "same-workspace")
+  const reused = routeData(later.text)
+  assert.deepEqual(reused.bundle, kits)
+  assert.equal(reused.routing.status, "remembered")
+  assert.deepEqual(reused.feedback, { status: "reused", match: "exact" })
+  const [elsewhere] = await f.modelRequest([userMessage("different-workspace", task)], "newer-session")
+  assert.notDeepEqual(routeData(elsewhere.text).bundle, kits)
+
+  const replacement = ["network-kit", "arkts"]
+  const commandTail = `${replacement.join(",")} | ${task}`
+  await f.commands.get("verikit-remember").execute({ sessionID: "default-session", prompt: { text: commandTail }, delivery: "queue" })
+  const admission = f.admissions.at(-1)
+  assert.equal(admission.text, commandTail)
+  const commandMessage = await f.admit({ ...userMessage("replacement-choice", admission.text), metadata: admission.metadata })
+  const [updated] = await f.modelRequest([commandMessage])
+  assert.equal(routeData(updated.text).feedback.status, "recorded")
+  await f.modelRequest([userChoice])
+  const [afterReplay] = await f.modelRequest([userMessage("after-replay", task)], "same-workspace")
+  assert.deepEqual(routeData(afterReplay.text).bundle, replacement)
 })

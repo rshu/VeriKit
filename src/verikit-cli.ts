@@ -60,6 +60,8 @@ import { AUTO_ARTICLE_LIMIT, documentationCacheDirectory, documentationMode, off
 import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, workspaceSdkSummary } from "./documentation/adaptive.js"
 import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentation/background.js"
 import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
+import { compileReviewedRecipes, extractRecipes } from "./recipes/pipeline.js"
+import { feedbackLocation, forgetFeedback, recallFeedback, recordFeedback } from "./feedback.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -93,6 +95,10 @@ interface ReferenceManifest {
 interface CompositionsFile {
   provenance?: Record<string, unknown>
   compositions: Composition[]
+}
+
+type SourcedComposition = Composition & {
+  source_evidence?: { sdk?: { status?: string; api_version?: string; runtime?: string; source?: string } }
 }
 
 async function readCatalogJson<T>(path: string): Promise<T | undefined> {
@@ -129,7 +135,7 @@ interface ParsedArgs {
 
 const VALUE_FLAGS = new Set([
   "task", "root", "top", "top-k", "refs", "kit", "skill", "output", "docs",
-  "workspace", "api-version", "product",
+  "workspace", "api-version", "product", "corpus", "min-projects", "reviews", "feedback-scope",
 ])
 
 function parseArgs(argv: string[]): ParsedArgs {
@@ -230,6 +236,48 @@ async function cmdListSkills(args: ParsedArgs) {
   }
 }
 
+async function cmdRecipes(args: ParsedArgs, compile: boolean) {
+  const corpus = args.flags.get("corpus")
+  if (!corpus?.trim()) fail("--corpus is required")
+  const reviews = args.flags.get("reviews")
+  if (compile && !reviews?.trim()) fail("--reviews is required")
+  const catalog = resolveCatalog(args.flags.get("root"))
+  const knownKits = new Set((await loadSkills(catalog)).map(skill => skill.name))
+  const base = compile ? JSON.parse(await readFile(catalog.compositions, "utf8")) : await loadCompositions(catalog)
+  const minProjects = compile ? 1 : positiveInteger(args.flags, "min-projects", 1)
+  const report = await extractRecipes(corpus, knownKits, Array.isArray(base?.compositions) ? base.compositions : [], minProjects)
+  const output = compile ? compileReviewedRecipes(base, JSON.parse(await readFile(reviews!, "utf8")), report.candidates) : report
+  process.stdout.write(JSON.stringify(output, null, 2) + "\n")
+}
+
+function projectOption(args: ParsedArgs) {
+  return args.flags.get("product") ?? (process.env.VERIKIT_SDK_PRODUCT || undefined)
+}
+
+async function resolveSdk(args: ParsedArgs, workspace: string, product: string | undefined) {
+  const sdk = await discoverWorkspaceSdk(workspace, {
+    apiVersion: args.flags.get("api-version") ?? (process.env.VERIKIT_API_VERSION || undefined), product,
+  })
+  if (sdk.reason === "invalid-override") fail("invalid SDK version: use --api-version with a supported HarmonyOS version format")
+  if (product && sdk.reason === "unknown-product") fail(`unknown workspace product: ${product}`)
+  return sdk
+}
+
+function catalogForFeedback(catalog: CatalogPaths) {
+  return catalog.root === PLUGIN_ROOT ? "bundled" : catalog.root
+}
+
+async function cmdForgetFeedback(args: ParsedArgs) {
+  const task = args.flags.get("task") ?? ""
+  if (!task.trim()) fail("--task is required")
+  const workspace = args.flags.get("workspace") ?? process.cwd()
+  const catalog = resolveCatalog(args.flags.get("root"))
+  const sdk = await resolveSdk(args, workspace, projectOption(args))
+  const intent = analyzeTask(task, new Set())
+  const location = await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation)
+  process.stdout.write(JSON.stringify({ status: await forgetFeedback(location) }) + "\n")
+}
+
 async function addReferences(
   out: Record<string, unknown>,
   catalog: CatalogPaths,
@@ -303,19 +351,21 @@ async function cmdRoute(args: ParsedArgs) {
   const deep = args.flags.has("deep")
   const compose = args.flags.has("compose")
   const selection = args.flags.get("kit")
+  const remember = args.flags.get("remember") === "true"
+  const expectedScope = args.flags.get("feedback-scope")
+  if (remember && selection === undefined) fail("--remember requires an explicit --kit selection")
+  if (expectedScope !== undefined && (!remember || !/^[a-f0-9]{64}$/.test(expectedScope))) {
+    fail("--feedback-scope requires --remember and a valid scope fingerprint")
+  }
   if (selection !== undefined && !deep) fail("--kit requires --deep")
   if (args.flags.has("docs") && !deep) fail("--docs requires --deep")
   if (!deep && (args.flags.has("api-version") || args.flags.has("product"))) {
     fail("--api-version and --product require --deep")
   }
   const docsMode = deep ? documentationMode(args.flags.get("docs") ?? process.env.VERIKIT_DOCS_MODE) : "offline"
-  const product = args.flags.get("product") ?? (process.env.VERIKIT_SDK_PRODUCT || undefined)
-  const sdk = deep ? await discoverWorkspaceSdk(args.flags.get("workspace") ?? process.cwd(), {
-    apiVersion: args.flags.get("api-version") ?? (process.env.VERIKIT_API_VERSION || undefined),
-    product,
-  }) : undefined
-  if (sdk?.reason === "invalid-override") fail("invalid SDK version: use --api-version with a supported HarmonyOS version format")
-  if (product && sdk?.reason === "unknown-product") fail(`unknown workspace product: ${product}`)
+  const product = projectOption(args)
+  const workspace = args.flags.get("workspace") ?? process.cwd()
+  const sdk = deep ? await resolveSdk(args, workspace, product) : undefined
 
   const catalog = resolveCatalog(args.flags.get("root"))
   const skills = await loadSkills(catalog)
@@ -325,20 +375,30 @@ async function cmdRoute(args: ParsedArgs) {
     out.workspace_sdk = workspaceSdkSummary(sdk)
   }
   const intent = analyzeTask(task, skillNames)
+  const ctx: TaskContext = { instruction: intent.searchTask, files: [] }
+  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform
+  const trustedContext = intent.explicitPlatform || project
+  const location = (remember || compose) && sdk && trustedContext && !intent.otherPlatform
+    ? await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation)
+    : undefined
 
   if (selection !== undefined) {
     const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))]
     for (const kit of kits) if (!skillNames.has(kit)) fail(`unknown Kit: ${kit || "(empty)"}`)
     out.selected_kits = kits
+    if (remember) {
+      if (kits.length > 5) fail("--remember accepts up to five Kit slugs")
+      const sameScope = expectedScope === undefined || expectedScope === location?.scope
+      const compatible = kits.every(kit => !intent.excludedKits.has(kit)) && intent.namedKits.every(kit => kits.includes(kit)) &&
+        !new SkillRanker(skills).rank(ctx).some(kit => kit.disqualified && kits.includes(kit.name))
+      out.feedback = { status: sameScope && compatible && await recordFeedback(location, kits) ? "recorded" : "unavailable" }
+    }
     await addReferences(out, catalog, intent.positiveTask, kits, refsK, docsMode, kits, sdk)
     process.stdout.write(JSON.stringify(out) + "\n")
     return
   }
 
   const ranker = new SkillRanker(skills)
-  const ctx: TaskContext = { instruction: intent.searchTask, files: [] }
-  const project = (args.flags.get("project") === "true" || !!sdk?.profilePath) && !intent.otherPlatform
-  const trustedContext = intent.explicitPlatform || project
   const directKits = new Set(trustedContext ? intent.directKits : [])
   const rankedAll = ranker.rank(ctx).map((kit) => {
     const directMatch = directKits.has(kit.name) && !kit.disqualified && !intent.excludedKits.has(kit.name)
@@ -383,6 +443,21 @@ async function cmdRoute(args: ParsedArgs) {
     !intent.otherPlatform && (kitEvidence || recipes.length > 0)
   )
 
+  const saved = compose && location ? await recallFeedback(location, (kits, match) =>
+    kits.every(kit => skillNames.has(kit) && !disallowedKits.has(kit)) && intent.namedKits.every(kit => kits.includes(kit)) &&
+    (match === "exact" || (relevant && requiredKits.every(kit => kits.includes(kit))))) : undefined
+  if (saved) {
+    const directive = `Use [${saved.kits.join(", ")}] from the user's saved workspace choice and consult the matching references.`
+    out.routing = { status: "remembered", relevant: true, directive }
+    out.bundle = saved.kits
+    out.bundle_source = "feedback"
+    out.feedback = { status: "reused", match: saved.match }
+    out.recommendation = directive
+    await addReferences(out, catalog, intent.positiveTask, saved.kits, refsK, docsMode, saved.kits, sdk)
+    process.stdout.write(JSON.stringify(out) + "\n")
+    return
+  }
+
   if (compose) {
     if (files.provenance) out.provenance = files.provenance
     const recipeMatches = relevant
@@ -394,6 +469,7 @@ async function cmdRoute(args: ParsedArgs) {
       skills: composition.skills,
       notes: composition.notes,
       lifecycle: recipeStatus(composition),
+      observed_sdk: (composition as SourcedComposition).source_evidence?.sdk,
       score,
     }))
     const chains = relevant ? findLinearChains(eligible, { minScore: 0.3, maxChains: 5 }) : []
@@ -435,6 +511,7 @@ async function cmdRoute(args: ParsedArgs) {
     let bundle: string[] = []
     let bundleSource = "none"
     if (cls.status === "conflict" && cls.recipe) {
+      if (location) out.feedback_scope = location.scope
       const alternative = kitOpts.map((kit) => `${kit.name} (${kit.combinedScore.toFixed(2)})`).join(", ")
       routing.directive =
         "The recipe and top-ranked Kit disagree. Ask the user to choose:\n" +
@@ -531,8 +608,12 @@ Commands:
   verikit route --task <text> [--root <dir>] [--project] [--top <n>]
                 [--compose] [--deep] [--refs <k>] [--kit <slug[,slug...]>]
                 [--docs <auto|offline|refresh>]
-                [--workspace <dir>] [--product <name>] [--api-version <version>]
+                [--workspace <dir>] [--product <name>] [--api-version <version>] [--remember]
+  verikit forget-feedback --task <text> [--workspace <dir>] [--root <dir>]
+                          [--product <name>] [--api-version <version>]
   verikit verify --skill <name> --output <text>|@file|- [--root <dir>]
+  verikit extract-recipes --corpus <dir> [--min-projects <n>] [--root <dir>]
+  verikit compile-recipes --corpus <dir> --reviews <file> [--root <dir>]
 
 The hook and slash command rank up to five Kits and five references per Kit.
 Use --deep --kit to rank references for an explicit Kit selection.
@@ -544,6 +625,9 @@ snapshots. Use --product to select a build-profile product or --api-version
 to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
+Recipe extraction scans local source for draft combinations. Compilation checks
+reviewed recipes against current source evidence and adds them to the catalog.
+Use --kit and --remember together to save a Kit selection for the workspace.
 
 Environment:
   VERIKIT_SKILL_ROOT     Override the catalog root (must contain skills/).
@@ -554,6 +638,8 @@ Environment:
   VERIKIT_DOCS_CACHE_DIR Override the local documentation cache directory.
   VERIKIT_API_VERSION   Override the workspace SDK version.
   VERIKIT_SDK_PRODUCT   Select a workspace build-profile product.
+  VERIKIT_FEEDBACK_DIR  Override the local Kit feedback directory.
+  VERIKIT_FEEDBACK      Set to off to disable saving and reusing Kit choices.
 `)
 }
 
@@ -568,6 +654,12 @@ async function main() {
       return cmdRoute(args)
     case "verify":
       return cmdVerify(args)
+    case "extract-recipes":
+      return cmdRecipes(args, false)
+    case "compile-recipes":
+      return cmdRecipes(args, true)
+    case "forget-feedback":
+      return cmdForgetFeedback(args)
     case "":
     case "help":
     case "--help":

@@ -16,6 +16,9 @@ const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) 
   /^(path|pathext|systemroot|windir|comspec|lang)$/i.test(key),
 ))
 const task = "Use ArkData Preferences for local ToDo items and check API availability of StorageType in a HarmonyOS ArkTS app."
+const feedbackTask = "Make an HTTP GET request and render a JSON list."
+const feedbackKits = ["network-kit", "arkui"]
+const feedbackCommand = `${feedbackKits.join(",")} | ${feedbackTask}`
 const unrelated = "Write a Python function that returns the current date."
 const toolPrompt = "Call the VeriKit routing tool once for this test."
 const attachmentName = "routing-note.txt"
@@ -50,7 +53,7 @@ function routing(text) {
   const result = JSON.parse(blocks[0][1])
   assert.equal(result.workspace_sdk.api_version, expectedApi)
   assert.equal(result.workspace_sdk.runtime, "HarmonyOS")
-  assert.equal(result.documentation.mode, "offline")
+  if (result.routing?.status !== "conflict") assert.equal(result.documentation.mode, "offline")
   return result
 }
 
@@ -135,7 +138,7 @@ async function run(prompt, cwd, env, allowTools = false) {
   }
 }
 
-async function runCommand(cwd, env) {
+async function runCommands(cwd, env) {
   const password = randomUUID()
   const auth = `Basic ${Buffer.from(`opencode:${password}`).toString("base64")}`
   const native = start(["serve", "--hostname", "127.0.0.1", "--port", "0"], cwd, { ...env, OPENCODE_PASSWORD: password })
@@ -169,6 +172,11 @@ async function runCommand(cwd, env) {
     const admitted = messages.find(message => message.type === "user")
     assert.equal(admitted?.text, commandTask)
     assert.deepEqual(admitted.files[0]?.mention, mention)
+
+    const sinceFeedback = requests.length
+    await request("POST", `${session}/command`, 204, { name: "verikit-remember", text: feedbackCommand })
+    await request("POST", session.replace("/api/", "/api/experimental/") + "/wait", 204)
+    return sinceFeedback
   } finally {
     native.child.kill("SIGKILL")
     await native.closed
@@ -204,6 +212,7 @@ try {
     XDG_DATA_HOME: join(scratch, "data"), XDG_STATE_HOME: join(scratch, "state"),
     TMPDIR: temp, TEMP: temp, TMP: temp, OPENCODE_DB: ":memory:", OPENCODE_DISABLE_FREE_MODELS: "1",
     VERIKIT_DOCS_MODE: "offline", VERIKIT_DOCS_CACHE_DIR: join(scratch, "docs"), NO_PROXY: "*",
+    VERIKIT_FEEDBACK_DIR: join(scratch, "feedback"),
   }
 
   let since = requests.length
@@ -223,10 +232,15 @@ try {
   const called = events.find(event => event.type === "tool_use" && event.part?.tool === requestedTool.function.name)
   assert.equal(called?.part.state.status, "completed", JSON.stringify(events))
   assert.deepEqual(routing(called.part.state.output).selected_kits, ["arkdata"])
+  await assert.rejects(access(env.VERIKIT_FEEDBACK_DIR), { code: "ENOENT" })
 
   since = requests.length
-  await runCommand(cwd, env)
-  const manualRequest = requests.slice(since).find(request => systemText(request).includes("<verikit-routing>"))
+  await run(feedbackTask, cwd, env)
+  assert.equal(routing(routedSystem(feedbackTask, since)).routing.status, "conflict")
+
+  since = requests.length
+  const sinceFeedback = await runCommands(cwd, env)
+  const manualRequest = requests.slice(since, sinceFeedback).find(request => systemText(request).includes("<verikit-routing>"))
   assert.ok(manualRequest, "The command did not send VeriKit routing to the local provider")
   assert.ok(manualRequest.messages.some(message => message.role === "user" && messageText(message).includes(attachmentText)))
   const manualText = systemText(manualRequest)
@@ -235,7 +249,18 @@ try {
   assert.deepEqual(manual.bundle, ["arkdata"])
   assert.match(manualText, /manual VeriKit route/i)
 
-  console.log(`OpenCode ran automatic and unrelated prompts, verikit_route, and the registered /verikit-route command on API ${expectedApi}.`)
+  const saved = routing(routedSystem(feedbackCommand, sinceFeedback))
+  assert.equal(saved.feedback?.status, "recorded")
+  assert.deepEqual(saved.selected_kits, feedbackKits)
+
+  since = requests.length
+  await run(feedbackTask, cwd, env)
+  const reused = routing(routedSystem(feedbackTask, since))
+  assert.equal(reused.routing.status, "remembered")
+  assert.equal(reused.feedback?.status, "reused")
+  assert.deepEqual(reused.bundle, feedbackKits)
+
+  console.log(`OpenCode verified automatic and manual routing, the routing tool, and feedback reuse across fresh API ${expectedApi} processes.`)
 } finally {
   fixture.closeAllConnections()
   await new Promise(done => fixture.close(done))

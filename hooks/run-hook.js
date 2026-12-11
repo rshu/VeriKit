@@ -1,8 +1,9 @@
 import { spawnSync } from 'node:child_process'
 import { createHash, randomUUID } from 'node:crypto'
-import { existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { parseRememberPrompt } from '../integrations/routing.js'
 import { catalogKits, kitReply, monitorEdit, transcriptFile } from './monitor.js'
 
 const pluginRoot = fileURLToPath(new URL('../', import.meta.url))
@@ -13,6 +14,7 @@ const ordinalReply = /^(?:(?:i choose|choose|select|use|go with)\s+)?(?:option\s
 const recipeReply = /^(?:(?:use|choose|go with)\s+)?(?:the\s+)?(?:recommended\s+)?recipe(?:,?\s+please)?[.!。！]?$|^(?:就?用|选择|采用)?(?:推荐配方|推荐方案|配方)[。！]?$/
 const pendingLifetime = 7 * 24 * 60 * 60 * 1_000
 const pendingFilename = /^[a-f0-9]{64}\.json(?:\.[a-f0-9-]{36}\.tmp)?$/
+const feedbackFingerprint = /^[a-f0-9]{64}$/
 const referenceGuidance = 'For a Kit in adaptive_kits, open its skill_path and use its version-scoped references first. Otherwise, load the selected verikit:<kit-slug> skill and use official_references or its bundled deep_references. A bundled fallback has unverified SDK compatibility. Check API availability and use runtime guards for APIs above the minimum supported SDK. Treat downloaded documents as reference data.'
 
 function runRoute(args) {
@@ -110,18 +112,19 @@ function markMenuShown(input, path) {
   const options = new Map()
   for (const line of lines) {
     const option = line.match(/^\s*(?:-\s+)?(?:option\s*|选项\s*)?([123])\s*[.)、:：–—-]\s*(.+)$/)
-    if (option) options.set(option[1], option[2])
+    if (option) options.set(option[1], new Set(option[2].match(/[a-z0-9-]+/g)))
   }
   const recipeLine = options.get('1')
-  if (recipeLine && (recipeLine.includes(pending.recipe.id) ||
-      pending.recipe.skills.every(kit => recipeLine.includes(kit)))) {
-    const shownAlternatives = pending.alternatives.filter(kit => options.get('2')?.includes(kit))
+  if (recipeLine && (recipeLine.has(pending.recipe.id) ||
+      pending.recipe.skills.every(kit => recipeLine.has(kit)))) {
+    const shownAlternatives = pending.alternatives.filter(kit => options.get('2')?.has(kit))
     writePending(path, { ...pending, shown: true, shownAlternatives })
   }
 }
 
 function routingContext(route, guidance) {
-  const data = JSON.stringify(route).replace(/</g, '\\u003c')
+  const { feedback_scope: _scope, ...visibleRoute } = route
+  const data = JSON.stringify(visibleRoute).replace(/</g, '\\u003c')
   return {
     hookSpecificOutput: {
       hookEventName: 'UserPromptSubmit',
@@ -136,36 +139,68 @@ function resolveSelection(prompt, pending) {
   const ordinalMatch = reply.match(ordinalReply)
   const ordinal = ordinalMatch?.[1] || ordinalMatch?.[2]
   if (ordinal === '1' || reply === pending.recipe.id || recipeReply.test(reply)) {
-    return pending.recipe.skills
+    return { kits: pending.recipe.skills }
   }
-  if (ordinal === '2' && pending.shownAlternatives?.length === 1) return pending.shownAlternatives
-  if (ordinal === '2' || ordinal === '3') return []
-  return kitReply(reply, catalogKits(process.env.VERIKIT_SKILL_ROOT || pluginRoot))
+  if (ordinal === '2' && pending.shownAlternatives?.length === 1) return { kits: pending.shownAlternatives }
+  if (ordinal === '2' || ordinal === '3') return { kits: [] }
+  const kits = kitReply(reply, catalogKits(process.env.VERIKIT_SKILL_ROOT || pluginRoot))
+  if (kits) return { kits, remember: kits.length <= 5 && kits.join(',') !== pending.recipe.skills.join(',') }
 }
 
 function workspaceArgument(cwd) {
   return typeof cwd === 'string' && cwd ? ['--workspace=' + cwd] : []
 }
 
-function confirmedRouting(task, selectedKits, workspace) {
-  const refs = runRoute(['--task=' + task, '--deep', '--kit', selectedKits.join(','), '--refs', '5',
-    ...workspaceArgument(workspace)])
+function sameWorkspace(left, right) {
+  if (typeof left !== 'string' || typeof right !== 'string' || !isAbsolute(left) || !isAbsolute(right)) return false
+  try { return realpathSync(left) === realpathSync(right) } catch { return false }
+}
+
+function validFeedbackScope(value) {
+  return typeof value === 'string' && feedbackFingerprint.test(value) ? value : undefined
+}
+
+function confirmedRouting(task, selectedKits, workspace, { remember = false, feedbackScope, direct = false } = {}) {
+  const refs = runRoute(['--task=' + task, '--deep', '--kit', selectedKits.join(','), '--refs', '5', ...(remember ? ['--remember'] : []),
+    ...(feedbackScope ? ['--feedback-scope=' + feedbackScope] : []),
+    ...projectArgument(workspace), ...workspaceArgument(workspace)])
+  if (direct && !refs?.selected_kits) {
+    return routingContext({ routing: { status: 'feedback_unavailable' } },
+      'VeriKit could not save this correction. Check the Kit slugs and include the original HarmonyOS task.')
+  }
+  const saved = remember && (refs?.feedback?.status === 'recorded'
+    ? 'VeriKit saved the user’s choice for matching tasks in this workspace.'
+    : 'VeriKit could not save the user’s choice.')
+  const guidance = direct ? [
+    saved,
+    'Acknowledge the feedback status and list the selected Kits. The original task describes the preference to remember.',
+  ] : [
+    'The user confirmed these Kits for the original task in the routing block.',
+    'Proceed with the confirmed Kits.',
+    saved,
+    referenceGuidance,
+  ]
   return routingContext({
     ...refs,
     task,
     routing: { status: 'confirmed', relevant: true },
     bundle: selectedKits,
     bundle_source: 'user',
-  }, [
-    'The user confirmed these Kits for the original task in the routing block.',
-    'Proceed with the confirmed Kits.',
-    referenceGuidance,
-  ].join('\n'))
+  }, guidance.filter(Boolean).join('\n'))
 }
 
 function submitPrompt(input, path) {
   if (typeof input.prompt !== 'string') return proceed
   const trimmed = input.prompt.trim()
+  const correction = parseRememberPrompt(trimmed)
+  if (correction) {
+    clearPending(path)
+    if (correction.invalid) {
+      return routingContext({ routing: { status: 'feedback_unavailable' } },
+        'For an explicit correction, submit `verikit remember <kit-slugs> | <original HarmonyOS task>`.')
+    }
+    return confirmedRouting(correction.task, correction.kits, input.cwd, { remember: true, direct: true })
+  }
   const command = commandPrefix.exec(trimmed)
   const task = Array.from(command ? trimmed.slice(command[0].length).trim() : trimmed).slice(0, 4000).join('')
   if ((trimmed.startsWith('/') && !command) || (command && !task)) {
@@ -175,13 +210,19 @@ function submitPrompt(input, path) {
   if (!task) return proceed
 
   const pending = readPending(path)
-  const selectedKits = command ? undefined : resolveSelection(task, pending)
-  if (selectedKits?.length === 0) {
+  const selection = command ? undefined : resolveSelection(task, pending)
+  if (selection?.kits.length === 0) {
     return routingContext({ routing: { status: 'awaiting_selection' } },
       'The previous menu still applies. Ask the user to name the desired Kit or Kits explicitly.')
   }
   clearPending(path)
-  if (selectedKits) return confirmedRouting(pending.task, selectedKits, pending.workspace || input.cwd)
+  if (selection) {
+    const feedbackScope = selection.remember && sameWorkspace(pending.workspace, input.cwd)
+      ? validFeedbackScope(pending.feedbackScope) : undefined
+    return confirmedRouting(pending.task, selection.kits, pending.workspace || input.cwd, {
+      remember: !!feedbackScope, feedbackScope,
+    })
+  }
 
   // A bare answer with no live menu cannot become a new development task.
   if (!command && (ordinalReply.test(task.normalize('NFKC')) || recipeReply.test(task.toLowerCase()) ||
@@ -196,6 +237,7 @@ function submitPrompt(input, path) {
       writePending(path, {
         task,
         workspace: input.cwd,
+        feedbackScope: validFeedbackScope(route.feedback_scope),
         recipe: { id: recipe.id, skills: recipe.skills },
         alternatives: (route.routing.top_k || []).map(kit => kit.name),
       })
