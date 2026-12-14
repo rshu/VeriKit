@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { appendFileSync, mkdirSync, readFileSync, readdirSync, renameSync, rmSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
+import { legacyModuleKits } from '../../kit-module-aliases.js'
 
 const normalizeSlug = value => value.toLowerCase().replace(/[^a-z0-9]/g, '')
 
@@ -28,7 +29,7 @@ function importedModules(toolInput) {
   if (Array.isArray(toolInput.edits)) parts.push(...toolInput.edits.map(edit => edit?.new_string))
   const code = parts.filter(part => typeof part === 'string').join('\n')
     .replace(/\/\*[\s\S]*?\*\/|^[\t ]*\/\/.*$/gm, '')
-  const imports = code.matchAll(/^[\t ]*import\s+(?:[^'";]*?\bfrom\s+)?(['"])(@(?:kit|ohos|hms)\.[^'"\r\n]+)\1/gm)
+  const imports = code.matchAll(/^[\t ]*import\s+(?:[^'";]*?\bfrom\s+)?(['"])(@(?:kit|ohos|hms|system)\.[^'"\r\n]+)\1/gm)
   return [...imports].map(match => match[2])
 }
 
@@ -105,7 +106,9 @@ export function monitorEdit(input, pluginRoot) {
 
   const knownKits = catalogKits(pluginRoot)
   if (!knownKits.length) return
-  const expectedNames = new Set(modules.filter(name => name.startsWith('@kit.')).map(name => normalizeSlug(name.slice(5))))
+  const expectedNames = new Set(modules
+    .map(name => name.startsWith('@kit.') ? name.slice(5) : legacyModuleKits.get(name))
+    .filter(Boolean).map(normalizeSlug))
   const expected = knownKits.filter(kit => expectedNames.has(normalizeSlug(kit)))
   const record = {
     ts: new Date().toISOString(),

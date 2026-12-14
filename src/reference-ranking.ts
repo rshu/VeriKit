@@ -37,7 +37,11 @@ const DIAGNOSTIC = /\b(?:debug\w*|troubleshoot\w*|faq)\b|调试|常见问题/i
 
 export function coversReferenceTopics(task: string, references: readonly { title: string }[]): boolean {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task))
-  return topics.length < 2 || topics.every(({ title }) => references.some(reference => title.test(reference.title)))
+  return topics.every(({ title }) => references.some(reference => title.test(reference.title)))
+}
+
+export function sharesReferenceTopic(task: string, title: string): boolean {
+  return TOPICS.some(topic => topic.task.test(task) && topic.title.test(title))
 }
 
 export function rankTaskReferences(task: string, refs: ReferenceDoc[], limit: number) {

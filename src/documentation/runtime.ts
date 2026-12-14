@@ -85,42 +85,51 @@ export async function officialDocumentation({
   let successful = 0
   const missingSelectedArticles = new Set<string>()
 
+  function cachedResult(resource: CachedResource, maxAge: number): LoadedResource {
+    return { resource, source: isFresh(resource, now(), maxAge) ? "cache" : "stale-cache" }
+  }
+
   async function load(url: string, maxAge: number, force: boolean): Promise<LoadedResource | undefined> {
     const cached = await cache.read(url)
-    const fallback: LoadedResource | undefined = cached
-      ? { resource: cached, source: isFresh(cached, now(), maxAge) ? "cache" : "stale-cache" }
-      : undefined
+    const fallback = cached ? cachedResult(cached, maxAge) : undefined
     if (mode === "offline" || coolingDown || controller.signal.aborted || (mode === "auto" && !force && fallback?.source === "cache")) {
       return fallback
     }
     attempted++
     try {
+      const requestStartedAt = now()
       const response = await fetchResource(url, {
         signal: controller.signal,
         etag: cached?.etag,
         lastModified: cached?.lastModified,
       })
-      let resource: CachedResource
       if (response.status === "not_modified") {
         if (!cached) return undefined
-        resource = {
+        const revalidated = {
           ...cached,
           checkedAt: now(),
+          requestStartedAt: cached.requestStartedAt ?? cached.checkedAt,
           etag: response.etag ?? cached.etag,
           lastModified: response.lastModified ?? cached.lastModified,
         }
-      } else {
-        resource = {
-          url,
-          content: response.text,
-          checkedAt: now(),
-          title: response.title,
-          etag: response.etag,
-          lastModified: response.lastModified,
-        }
+        const current = await cache.write(revalidated, cached) ?? await cache.read(url)
+        successful++
+        if (current === revalidated) return { resource: current, source: "live" }
+        if (!current) return fallback
+        return cachedResult(current, maxAge)
       }
-      await cache.write(resource)
+      const resource = {
+        url,
+        content: response.text,
+        checkedAt: now(),
+        requestStartedAt,
+        title: response.title,
+        etag: response.etag,
+        lastModified: response.lastModified,
+      }
+      const current = await cache.write(resource)
       successful++
+      if (current && current !== resource) return cachedResult(current, maxAge)
       return { resource, source: "live" }
     } catch (error) {
       if (refreshArticles?.urls.includes(url) && error instanceof HuaweiFetchError && (error.status === 404 || error.status === 410)) {

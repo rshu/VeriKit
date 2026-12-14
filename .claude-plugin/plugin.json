@@ -1,7 +1,7 @@
 {
   "name": "verikit",
   "description": "Route HarmonyOS development tasks to the relevant SDK Kits, feature recipes, and reference docs.",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "author": {
     "name": "VeriKit"
   },

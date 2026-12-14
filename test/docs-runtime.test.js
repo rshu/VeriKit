@@ -13,6 +13,7 @@ const references = host + "/llms/docs-references.txt"
 const newPage = host + "/doc/doccenter-references/api/calendar-resumable-events.md"
 const task = "Use Calendar Kit resumable events in a HarmonyOS ArkTS app"
 const markdown = "# Resumable Events\n\nAPI 26 example for an already authorized app.\n"
+const selected = { refreshArticles: { kit: "calendar-kit", urls: [newPage] } }
 const bodies = new Map([
   [HUAWEI_INDEX_URL, `# Root\n- [Guides](${guides})\n- [API Reference](${references})\n`],
   [guides, "# Guide Index\n"],
@@ -33,6 +34,7 @@ function fixture(t) {
     return { status: "ok", url, text: bodies.get(url), title: "Resumable Events", etag: '"sample-v1"' }
   }
   return {
+    cache,
     calls,
     advance(millis) { current += millis },
     lookup(mode, overrides = {}) {
@@ -41,6 +43,21 @@ function fixture(t) {
         now: () => current,
         ...overrides,
       })
+    },
+  }
+}
+
+function pauseFetch(response) {
+  let markStarted, finishRequest
+  const started = new Promise(resolve => { markStarted = resolve })
+  const release = new Promise(resolve => { finishRequest = resolve })
+  return {
+    started,
+    finish: finishRequest,
+    async fetchResource(url, options) {
+      markStarted(options.etag)
+      await release
+      return response(url, options)
     },
   }
 }
@@ -74,6 +91,86 @@ test("force refresh uses validators and offline mode can read a stale snapshot",
   assert.equal(refresh.official_references["calendar-kit"][0].checked_at, "2026-12-03T00:00:00.000Z")
   assert.ok(f.calls.slice(count).some(call => call.url === newPage && !!call.etag))
   assert.equal(readFileSync(refresh.official_references["calendar-kit"][0].local_path, "utf8"), markdown)
+})
+
+test("a delayed 304 cannot replace a newer official article", async t => {
+  const f = fixture(t)
+  await f.lookup("refresh", selected)
+
+  const paused = pauseFetch((url, options) => ({ status: "not_modified", url, etag: options.etag }))
+  const delayed = f.lookup("refresh", { ...selected, fetchResource: paused.fetchResource })
+  const revised = "# Resumable Events\n\nNew upstream article.\n"
+  try {
+    assert.equal(await Promise.race([paused.started, delayed]), '"sample-v1"')
+    f.advance(1_000)
+    const newer = await f.lookup("refresh", {
+      ...selected,
+      fetchResource: async url => ({ status: "ok", url, text: revised, etag: '"sample-v2"' }),
+    })
+    assert.equal(newer.official_references["calendar-kit"][0].source, "live")
+    f.advance(1_000)
+  } finally {
+    paused.finish()
+  }
+
+  const [revalidated] = (await delayed).official_references["calendar-kit"]
+  assert.equal(revalidated.source, "cache")
+  assert.equal(revalidated.checked_at, "2026-12-01T00:00:01.000Z")
+  assert.equal(readFileSync(revalidated.local_path, "utf8"), revised)
+  const [offline] = (await f.lookup("offline", selected)).official_references["calendar-kit"]
+  assert.equal(readFileSync(offline.local_path, "utf8"), revised)
+  await f.lookup("refresh", selected)
+  assert.equal(f.calls.at(-1).etag, '"sample-v2"')
+})
+
+test("a delayed 200 retains the body from the later-started request", async t => {
+  const f = fixture(t)
+  await f.lookup("refresh", selected)
+  f.advance(1_000)
+  const paused = pauseFetch(url => ({ status: "ok", url, text: "Earlier body", etag: '"sample-v2"' }))
+  const delayed = f.lookup("refresh", { ...selected, fetchResource: paused.fetchResource })
+  try {
+    assert.equal(await Promise.race([paused.started, delayed]), '"sample-v1"')
+    f.advance(1_000)
+    await f.lookup("refresh", {
+      ...selected,
+      fetchResource: async url => ({ status: "ok", url, text: "Later body", etag: '"sample-v3"' }),
+    })
+    f.advance(1_000)
+  } finally {
+    paused.finish()
+  }
+
+  const [reference] = (await delayed).official_references["calendar-kit"]
+  assert.equal(reference.source, "cache")
+  assert.equal(reference.checked_at, "2026-12-01T00:00:02.000Z")
+  assert.equal(readFileSync(reference.local_path, "utf8"), "Later body")
+  assert.equal((await f.cache.read(newPage)).etag, '"sample-v3"')
+})
+
+test("304 revalidation preserves the request order of a legacy cached body", async t => {
+  const f = fixture(t)
+  const originalCheck = Date.parse("2026-12-01T00:00:00Z")
+  await f.cache.write({ url: newPage, content: markdown, checkedAt: originalCheck, etag: '"sample-v1"' })
+  f.advance(1_000)
+  const paused = pauseFetch(url => ({ status: "ok", url, text: "Revised body", etag: '"sample-v2"' }))
+  const delayed = f.lookup("refresh", { ...selected, fetchResource: paused.fetchResource })
+  try {
+    assert.equal(await Promise.race([paused.started, delayed]), '"sample-v1"')
+    f.advance(1_000)
+    await f.lookup("refresh", selected)
+    const revalidated = await f.cache.read(newPage)
+    assert.equal(revalidated.checkedAt, originalCheck + 2_000)
+    assert.equal(revalidated.requestStartedAt, originalCheck)
+    f.advance(1_000)
+  } finally {
+    paused.finish()
+  }
+
+  const [reference] = (await delayed).official_references["calendar-kit"]
+  assert.equal(reference.source, "live")
+  assert.equal(readFileSync(reference.local_path, "utf8"), "Revised body")
+  assert.equal((await f.cache.read(newPage)).requestStartedAt, originalCheck + 1_000)
 })
 
 test("offline misses preserve bundled references and auto backs off when Huawei is unreachable", async t => {

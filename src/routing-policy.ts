@@ -3,7 +3,9 @@ import { feedbackTokens, normalizeFeedbackTask } from "./feedback.js"
 
 const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i
 const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i
-const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)[^.!?;,:\n。！？；，：])*)/giu
+const REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi
+const CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi
+const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|[^.!?;,:\n。！？；，：]))*)/giu
 const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
 const GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
@@ -83,7 +85,7 @@ function phraseMatches(query: Set<string>, clause: string, strict: boolean): boo
   })
 }
 
-export function analyzeTask(task: string, skillNames: Set<string>) {
+export function analyzeTask(task: string, skillNames: Set<string>, project = false) {
   const exclusions: string[] = []
   const positiveTask = task.replace(NEGATION, (...args) => {
     const scope = (args.at(-1) as { scope: string }).scope
@@ -93,8 +95,23 @@ export function analyzeTask(task: string, skillNames: Set<string>) {
   const query = evidenceTokens(positiveTask)
   const rawTokens = new Set(tokenize(positiveTask))
   const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token))
-  const namedKits = (text: string) => (text.toLowerCase().match(/\b[a-z][a-z0-9-]*\b/g) ?? [])
-    .filter((word) => skillNames.has(word))
+  const platform = PLATFORM.test(positiveTask)
+  const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"))
+  const sdkKits = new Map([...skillNames].map(kit => [kit.replaceAll("-", ""), kit]))
+  const displayNames = [...skillNames].filter(kit => /^[a-z0-9]+(?:-[a-z0-9]+)*-kit$/.test(kit))
+    .map(kit => kit.replaceAll("-", String.raw`[^\S\r\n]+`))
+  const names = [...displayNames, String.raw`[a-z][a-z0-9-]*`].join("|")
+  const kitMentions = new RegExp(String.raw`@kit[./]([a-z][a-z0-9]*)\b|\b(${names})\b`, "gi")
+  const namedKits = (text: string) => [...text.matchAll(kitMentions)].flatMap(([, module, label]) => {
+    // Phrases such as "test kit" also occur in ordinary requests.
+    if (label && /\s/.test(label) && !platform && (otherPlatform || (!project && !/^[A-Z].*\sKit$/.test(label)))) return []
+    const kit = module ? sdkKits.get(module.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-")
+    return kit && skillNames.has(kit) ? [kit] : []
+  })
+  const positiveKits = new Set(namedKits(positiveTask))
+  const explicitCoreKits = new Set([...positiveTask.matchAll(CORE_KIT_REQUEST)]
+    .flatMap(([, first, second]) => [first, second].filter(Boolean).map(kit => kit.toLowerCase())))
+  const explicitKits = [...positiveKits].filter(kit => (kit !== "arkts" && kit !== "arkui") || explicitCoreKits.has(kit))
   const excludedKits = new Set(exclusions.flatMap(namedKits))
   const genericExclusions = exclusions.map((scope) => scope.replace(PUSH_ONLY, () => {
     excludedKits.add("push-kit")
@@ -112,9 +129,10 @@ export function analyzeTask(task: string, skillNames: Set<string>) {
     searchTask: [positiveTask, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized,
-    namedKits: [...new Set(namedKits(positiveTask))].filter(kit => kit !== "arkts" && kit !== "arkui"),
-    explicitPlatform: PLATFORM.test(positiveTask) || namedKits(positiveTask).length > 0,
-    otherPlatform: OTHER_PLATFORM.test(positiveTask),
+    namedKits: explicitKits,
+    requestedKits: explicitKits.filter(kit => kit !== "harmonyos-sdk-skill"),
+    explicitPlatform: platform || positiveKits.size > 0,
+    otherPlatform,
     hasEvidence: query.size > 0,
     excludedKits,
     directKits: DIRECT_CAPABILITIES.flatMap(({ kits, cues }) =>

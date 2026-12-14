@@ -30,11 +30,12 @@ function hookFixture(t, { feedbackAvailable = true, feedbackScope = initialFeedb
   let currentFeedbackScope = feedbackScope
   writeFileSync(transcript, '')
   mkdirSync(join(root, 'dist'))
-  for (const name of [...recipeKits, 'ringtone-kit', 'share-kit', 'arkdata']) {
+  for (const name of [...recipeKits, 'ringtone-kit', 'share-kit', 'arkdata', 'arkui', 'network-kit']) {
     mkdirSync(join(root, 'skills', name), { recursive: true })
   }
   cpSync(join(pluginRoot, hookDirectory), join(root, hookDirectory), { recursive: true })
   cpSync(join(pluginRoot, 'integrations', 'routing.js'), join(root, 'integrations', 'routing.js'))
+  cpSync(join(pluginRoot, 'integrations', 'kit-module-aliases.js'), join(root, 'integrations', 'kit-module-aliases.js'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'module' }))
   writeFileSync(join(root, 'dist', 'verikit-cli.js'), [
     'import { appendFileSync } from "node:fs"',
@@ -345,6 +346,30 @@ test('the edit monitor ignores comments and remains log-only for a different Kit
   assert.deepEqual(invoke('PreToolUse', input), { continue: true })
   const record = JSON.parse(readFileSync(join(logDir, 'gate.log'), 'utf8'))
   assert.deepEqual(record.kits, ['arkdata'])
+})
+
+test('a legacy HTTP import requires Network Kit even when the transcript names ArkUI', t => {
+  const { root, logDir, invoke } = hookFixture(t)
+  const transcript = join(root, 'transcript.jsonl')
+  const log = join(logDir, 'gate.log')
+  const input = {
+    transcript_path: transcript,
+    tool_name: 'Edit',
+    tool_use_id: 'http-edit',
+    tool_input: { file_path: 'Index.ets', new_string: "import http from '@ohos.net.http';" },
+  }
+  for (const assistantText of ['I will use ArkUI.', 'I will use ArkUI and Network Kit.']) {
+    const messages = [
+      { role: 'user', content: 'Load the Todo list from the network.' },
+      { role: 'assistant', content: [{ type: 'text', text: assistantText }, { type: 'tool_use', id: input.tool_use_id }] },
+    ]
+    writeFileSync(transcript, messages.map(message => JSON.stringify({ message })).join('\n'))
+    assert.deepEqual(invoke('PreToolUse', input), { continue: true })
+    const entries = readFileSync(log, 'utf8').trim().split('\n').map(line => JSON.parse(line))
+    assert.equal(entries.length, 1)
+    assert.deepEqual(entries[0].kits, ['network-kit'])
+    assert.equal(entries[0].status, undefined)
+  }
 })
 
 test('an early ArkTS edit is checked once its own transcript entry is available', t => {

@@ -8,6 +8,7 @@ export interface CachedResource {
   url: string
   content: string
   checkedAt: number
+  requestStartedAt?: number
   etag?: string
   lastModified?: string
   title?: string
@@ -41,14 +42,18 @@ function validHeader(value: unknown): boolean {
   return value === undefined || (typeof value === "string" && !/[\r\n]/.test(value))
 }
 
+function validTimestamp(value: unknown): value is number {
+  return typeof value === "number" && Number.isSafeInteger(value) && value >= 0 && value <= MAX_DATE_MS
+}
+
 function isCachedResource(value: unknown): value is CachedResource & { version: 1 } {
   if (!value || typeof value !== "object") return false
   const entry = value as Record<string, unknown>
   return entry.version === 1
     && typeof entry.url === "string" && entry.url.length > 0
     && typeof entry.content === "string" && entry.content.length > 0
-    && typeof entry.checkedAt === "number" && Number.isSafeInteger(entry.checkedAt)
-    && entry.checkedAt >= 0 && entry.checkedAt <= MAX_DATE_MS
+    && validTimestamp(entry.checkedAt)
+    && (entry.requestStartedAt === undefined || validTimestamp(entry.requestStartedAt))
     && validHeader(entry.etag) && validHeader(entry.lastModified)
     && (entry.title === undefined || typeof entry.title === "string")
 }
@@ -168,7 +173,7 @@ export class DocumentationCache {
     }
   }
 
-  async write(resource: CachedResource): Promise<void> {
+  async write(resource: CachedResource, ifMatching?: CachedResource): Promise<CachedResource | undefined> {
     const entry = { version: 1, ...resource }
     if (!isCachedResource(entry)) return
     try {
@@ -178,10 +183,24 @@ export class DocumentationCache {
       if (!unlock) return
       try {
         const previous = await this.read(resource.url)
-        if (previous && previous.checkedAt > resource.checkedAt) return
+        if (ifMatching) {
+          // A 304 only validates the representation used to make the request.
+          if (!previous || previous.checkedAt !== ifMatching.checkedAt
+            || previous.requestStartedAt !== ifMatching.requestStartedAt
+            || previous.etag !== ifMatching.etag || previous.lastModified !== ifMatching.lastModified
+            || previous.content !== ifMatching.content || previous.checkedAt > resource.checkedAt) return previous
+        } else if (previous) {
+          // An earlier HTTP request can finish after a newer one. When their
+          // recorded start times tie, keep the first body already committed.
+          const superseded = resource.requestStartedAt === undefined
+            ? previous.checkedAt > resource.checkedAt
+            : (previous.requestStartedAt ?? previous.checkedAt) >= resource.requestStartedAt
+          if (superseded) return previous
+        }
         const key = cacheKey(resource.url)
         await atomicWrite(join(this.directory, `${key}.json`), encoded)
         await this.prune(key)
+        return resource
       } finally {
         await unlock()
       }

@@ -1,6 +1,6 @@
 {
   "name": "@verikit/claude-code-plugin",
-  "version": "0.0.9",
+  "version": "0.0.10",
   "description": "HarmonyOS SDK Kit selection and workspace-compatible references for the CLI and desktop apps of Claude Code, Codex, and OpenCode.",
   "license": "MIT",
   "type": "module",
@@ -11,7 +11,7 @@
     "verikit": "./dist/verikit-cli.js"
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "scripts": {
     "build": "node scripts/build.mjs",
@@ -29,6 +29,7 @@
     "tsx": "4.21.0"
   },
   "files": [
+    ".claude-plugin/icon.png",
     ".claude-plugin/marketplace.json",
     ".claude-plugin/plugin.json",
     ".codex-plugin",

@@ -16,12 +16,19 @@ and in local desktop sessions.
 
 ### Install
 
-Use **Node.js 20 or later** on the `PATH` of the agent session or server. For Codex and
-OpenCode, clone VeriKit and use the checkout's absolute path in the steps below.
+Use **Node.js 22 or later** on the `PATH` of the agent session or server.
+
+For a versioned install, download the `.tgz` and `SHA256SUMS` from the same
+[GitHub release](https://github.com/rshu/VeriKit/releases). In the download directory,
+verify and extract the package.
 
 ```bash
-git clone https://github.com/rshu/VeriKit.git
+shasum -a 256 -c SHA256SUMS && tar -xzf verikit-claude-code-plugin-*.tgz
 ```
+
+Use the extracted `package` directory's absolute path in the steps below, shown as
+`/absolute/path/to/VeriKit`. To follow development, clone the repository and use the
+checkout directory instead.
 
 #### Claude Code
 
@@ -31,11 +38,11 @@ Use Claude Code **2.1.295 or later**.
 installation with local sessions in the Claude desktop app.
 
 ```text
-/plugin marketplace add rshu/VeriKit
+/plugin marketplace add /absolute/path/to/VeriKit
 /plugin install verikit@verikit-local
 ```
 
-**Desktop.** If the marketplace is new, run `claude plugin marketplace add rshu/VeriKit`
+**Desktop.** If the marketplace is new, run `claude plugin marketplace add "/absolute/path/to/VeriKit"`
 in your shell. Open a local session in the Claude app's **Code** tab. Next to the prompt box,
 choose **+ → Add plugins** or **Plugins → Browse plugins**, then select `verikit` and install
 it. If you installed it at user scope in the CLI, open a new local desktop session to use it.
@@ -45,7 +52,7 @@ it. If you installed it at user scope in the CLI, open a new local desktop sessi
 
 ##### Codex CLI
 
-Run these in your shell with the absolute path to your VeriKit checkout.
+Use Codex **0.164.0 or later**. Run these in your shell with the absolute path to VeriKit.
 
 ```bash
 codex plugin marketplace add "/absolute/path/to/VeriKit"
@@ -54,7 +61,7 @@ codex plugin add verikit@verikit-codex
 
 ##### Codex desktop
 
-1. In Codex in the ChatGPT desktop app, add your VeriKit checkout as a local project and restart the app.
+1. In Codex in the ChatGPT desktop app, add your VeriKit directory as a local project and restart the app.
 2. Open **Plugins**, select the **VeriKit for Codex** source, and install **VeriKit**.
 3. Open your HarmonyOS project in a new local chat.
 
@@ -64,7 +71,8 @@ codex plugin add verikit@verikit-codex
 
 #### OpenCode 2.x
 
-**CLI and desktop.** Add the checkout to `plugins` in `opencode.jsonc` or `opencode.json`.
+**CLI and desktop.** Use OpenCode **2.2.5 or later in the 2.x series**. Add the VeriKit
+directory to `plugins` in `opencode.jsonc` or `opencode.json`.
 Use the `~/.config/opencode/` directory for all projects, or the HarmonyOS project root for
 one project. Keep any existing plugin entries.
 
@@ -76,7 +84,7 @@ one project. Keep any existing plugin entries.
 ```
 
 Start the CLI or open the project in OpenCode Desktop. Restart OpenCode if it was already
-running. If Desktop connects to a separate server, use that server's config and a checkout
+running. If Desktop connects to a separate server, use that server's config and a plugin
 path it can access. The terminal package is `@opencode/cli`.
 [OpenCode configuration](https://opencode.ai/docs/config/) · [OpenCode plugins](https://opencode.ai/docs/plugins/#desktop)
 
@@ -96,7 +104,7 @@ these commands before your task.
 | Codex | `$verikit:verikit-route` or select the VeriKit routing skill from the desktop skill picker |
 | OpenCode | `/verikit-route` |
 
-You can also run the bundled router from the VeriKit checkout.
+You can also run the bundled router from the VeriKit directory.
 
 ```bash
 node dist/verikit-cli.js route --workspace "/path/to/HarmonyOS-project" \
@@ -148,14 +156,15 @@ set `VERIKIT_SDK_PRODUCT` or `VERIKIT_API_VERSION` in the environment.
 | `offline` | Use cached or bundled references without fetching docs. |
 | `refresh` | Recheck the selected official references immediately. |
 
-Add `--docs offline` to the bundled CLI command, or set `VERIKIT_DOCS_MODE=offline` in the
-environment that runs the agent or its server. Set `VERIKIT_DOCS_CACHE_DIR` to use a specific
-cache directory. If VeriKit uses a bundled fallback, check API availability against the workspace SDK.
+VeriKit fetches public reference pages from `developer.huawei.com`. Add `--docs offline`
+to the bundled CLI command, or set `VERIKIT_DOCS_MODE=offline` in the agent or server environment.
+Set `VERIKIT_DOCS_CACHE_DIR` to use a specific cache directory. For topics covered by a bundled
+fallback, check API availability against the workspace SDK.
 
 ### Updates and troubleshooting
 
-- **Claude Code**. Run `/plugin marketplace update verikit-local`, then `/plugin update verikit@verikit-local`. Restart Claude Code after updating.
-- **Codex and OpenCode**. Update the local VeriKit checkout and restart the agent or server. If Codex still loads an older copy, reinstall it from the same marketplace.
+- **Release installs**. Download and verify the desired release before replacing files in the registered VeriKit directory. Reinstall the plugin from the same marketplace in Claude Code or Codex. Restart the agent or server. To roll back, repeat these steps with the earlier release.
+- **Source checkouts**. Update the checkout and restart the agent or server. Refresh the local marketplace and update the installed plugin in Claude Code, or reinstall the plugin in Codex.
 - **Node.js**. If routing fails in a desktop session, check that the session or server can run `node --version`. In OpenCode, you can use an explicit executable path by replacing the VeriKit string in `plugins` with this entry.
 
   ```jsonc
@@ -164,6 +173,25 @@ cache directory. If VeriKit uses a bundled fallback, check API availability agai
     "options": { "nodePath": "/absolute/path/to/node" }
   }
   ```
+
+### Verify output
+
+Use the bundled CLI to run a Kit's declared checks on a captured answer or source file.
+
+```bash
+node dist/verikit-cli.js verify --skill arkdata --output @answer.txt \
+  --judge /absolute/path/to/trusted-judge.mjs
+```
+
+VeriKit runs a judge only when you supply its path. The script receives one JSON object
+per invocation on stdin with `skill`, the check's `prompt`, and the captured `text`.
+It must print a JSON object with a `verdict` of `pass`, `fail`, or `uncertain`. Use a
+script you trust with the captured content. The judge has a 30-second total budget,
+a 2 MiB input limit per check, and a 16 KiB output limit per check.
+
+The exit codes are 0 when all checks pass, 1 when any check fails, and 2 when verification
+is inconclusive. Semantic checks defer without a judge. Run the target SDK build and
+relevant device tests to verify that the implementation works in the workspace.
 
 ### Extract recipes from past projects
 
@@ -216,34 +244,38 @@ and build the feature on the target SDK before treating a recipe as validated.
 ## 中文
 
 VeriKit 根据 HarmonyOS 工作区选择 SDK Kit 和参考文档，支持 Claude Code、Codex 和 OpenCode
-的命令行与本地桌面会话。运行代理或服务端的环境需要 Node.js 20 或更新版本。
+的命令行与本地桌面会话。运行代理或服务端的环境需要 Node.js 22 或更新版本。
 
 ### 安装
+
+从 [GitHub Releases](https://github.com/rshu/VeriKit/releases) 下载校验文件和安装包，
+校验后解压。以下示例中的 `/absolute/path/to/VeriKit` 是解压后的 `package` 目录绝对路径。
+[校验和解压步骤](#install)
 
 **Claude Code 2.1.295+**。在终端 Claude Code 会话中运行以下命令，选择用户范围后，
 同一台机器上的桌面应用也可使用这份安装。
 
 ```text
-/plugin marketplace add rshu/VeriKit
+/plugin marketplace add /absolute/path/to/VeriKit
 /plugin install verikit@verikit-local
 ```
 
-从桌面安装时，先在终端运行 `claude plugin marketplace add rshu/VeriKit` 添加市场。然后在
+从桌面安装时，先在终端运行 `claude plugin marketplace add "/absolute/path/to/VeriKit"` 添加市场。然后在
 Claude 的 **Code** 标签页打开本地会话，在输入框旁选择 **+ → Add plugins** 或
 **Plugins → Browse plugins**，安装 `verikit`。
 
-**Codex**。先克隆 VeriKit 仓库。终端用户用检出目录的绝对路径执行以下命令。
+**Codex 0.164.0+**。终端用户用 VeriKit 目录的绝对路径执行以下命令。
 
 ```bash
 codex plugin marketplace add "/absolute/path/to/VeriKit"
 codex plugin add verikit@verikit-codex
 ```
 
-桌面用户在 ChatGPT 的 Codex 中将 VeriKit 检出目录添加为本地项目，然后重启应用。在
+桌面用户在 ChatGPT 的 Codex 中将 VeriKit 目录添加为本地项目，然后重启应用。在
 **Plugins** 中选择 **VeriKit for Codex**，安装 **VeriKit**，再打开 HarmonyOS 项目。
 通过终端的 `/hooks` 或桌面的 **Settings → Hooks** 审核并信任钩子，即可启用自动路由。
 
-**OpenCode 2.x**。先克隆 VeriKit 仓库，再将检出目录的绝对路径加入
+**OpenCode 2.x（2.2.5 或更新版本）**。将 VeriKit 目录的绝对路径加入
 `opencode.jsonc` 或 `opencode.json` 的 `plugins` 数组。配置文件可放在
 `~/.config/opencode/` 或项目根目录。桌面应用使用所连接服务端的配置。[配置示例](#opencode-2x)
 
@@ -287,3 +319,10 @@ path to test a binary bundled with a desktop app.
 | OpenCode | `npm run check:opencode` | `VERIKIT_OPENCODE_CLI` |
 
 [Compatibility workflow](.github/workflows/compatibility.yml) · [SkillContract Core snapshot](vendor/skillcontract-core/) · [License](LICENSE)
+
+### Release
+
+Use a pull request to update the package, lockfile, and plugin manifest versions together.
+After it merges, push a `v<version>` tag on that commit. The [release workflow](.github/workflows/release.yml)
+runs the pinned compatibility checks and publishes the package with its SHA-256 checksum.
+The separate [weekly canary](.github/workflows/compatibility-canary.yml) checks current agent releases.

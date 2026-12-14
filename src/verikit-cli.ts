@@ -26,7 +26,7 @@
  *     The UserPromptSubmit hook and /verikit:verikit-route command both
  *     invoke route with all three on by default (--top 5 --compose --deep --refs 5).
  *
- *   verikit verify --skill <name> --output <text> [--root <dir>]
+ *   verikit verify --skill <name> --output <text> [--judge <script>] [--root <dir>]
  *     Run a skill's postconditions over a captured output. Emit
  *     {skill, status, pass, results}. Exits 0 on pass, 1 on failure, or 2
  *     when verification is inconclusive.
@@ -62,6 +62,7 @@ import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentat
 import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 import { compileReviewedRecipes, extractRecipes } from "./recipes/pipeline.js"
 import { decodeFeedbackTask, feedbackLocation, forgetFeedback, recallFeedback, recordFeedback, type FeedbackMatch } from "./feedback.js"
+import { localJudge } from "./verification-judge.js"
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -134,7 +135,7 @@ interface ParsedArgs {
 }
 
 const VALUE_FLAGS = new Set([
-  "task", "root", "top", "top-k", "refs", "kit", "skill", "output", "docs",
+  "task", "root", "top", "top-k", "refs", "kit", "skill", "output", "docs", "judge",
   "workspace", "api-version", "product", "corpus", "min-projects", "reviews", "feedback-scope",
 ])
 
@@ -374,13 +375,13 @@ async function cmdRoute(args: ParsedArgs) {
   if (sdk && (sdk.status !== "unknown" || sdk.profilePath || product)) {
     out.workspace_sdk = workspaceSdkSummary(sdk)
   }
-  const intent = analyzeTask(task, skillNames)
-  const ctx: TaskContext = { instruction: intent.searchTask, files: [] }
   const project = args.flags.get("project") === "true" || !!sdk?.profilePath
-  const trustedContext = intent.explicitPlatform || (project && !intent.otherPlatform)
-  const location = (remember || compose) && sdk && trustedContext && !intent.otherPlatform
-    ? await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation)
-    : undefined
+  const literalIntent = analyzeTask(task, skillNames, project)
+  const locationForIntent = (key: string, candidate: typeof literalIntent) =>
+    sdk && !candidate.otherPlatform && (project || candidate.explicitPlatform)
+      ? feedbackLocation(workspace, sdk, catalogForFeedback(catalog), key, candidate.feedbackTerms, candidate.hasNegation)
+      : undefined
+  const location = remember || compose ? await locationForIntent(task, literalIntent) : undefined
 
   if (selection !== undefined) {
     const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))]
@@ -389,29 +390,33 @@ async function cmdRoute(args: ParsedArgs) {
     if (remember) {
       if (kits.length > 5) fail("--remember accepts up to five Kit slugs")
       const sameScope = expectedScope === undefined || expectedScope === location?.scope
-      const compatible = kits.every(kit => !intent.excludedKits.has(kit)) && intent.namedKits.every(kit => kits.includes(kit)) &&
+      const ctx: TaskContext = { instruction: literalIntent.searchTask, files: [] }
+      const compatible = kits.every(kit => !literalIntent.excludedKits.has(kit)) && literalIntent.namedKits.every(kit => kits.includes(kit)) &&
         !new SkillRanker(skills).rank(ctx).some(kit => kit.disqualified && kits.includes(kit.name))
       out.feedback = { status: sameScope && compatible && await recordFeedback(location, kits) ? "recorded" : "unavailable" }
     }
-    await addReferences(out, catalog, intent.positiveTask, kits, refsK, docsMode, kits, sdk)
+    await addReferences(out, catalog, literalIntent.positiveTask, kits, refsK, docsMode, kits, sdk)
     process.stdout.write(JSON.stringify(out) + "\n")
     return
   }
 
+  const decodedTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : undefined
+  const intent = decodedTask ? analyzeTask(decodedTask, skillNames, project) : literalIntent
   const ranker = new SkillRanker(skills)
   const files: CompositionsFile = compose ? await loadCompositions(catalog) : { compositions: [] }
   const assessIntent = (candidate: typeof intent) => {
     const trusted = candidate.explicitPlatform || (project && !candidate.otherPlatform)
-    const directKits = new Set(trusted ? candidate.directKits : [])
+    const requestedKits = new Set(candidate.requestedKits)
+    const supportedKits = new Set([...requestedKits, ...(trusted ? candidate.directKits : [])])
     const ranked = ranker.rank({ instruction: candidate.searchTask, files: [] }).map((kit) => {
-      const directMatch = directKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name)
-      return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit
-    }).sort((a, b) => b.combinedScore - a.combinedScore)
+      const supported = supportedKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name)
+      return supported ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit
+    }).sort((a, b) => Number(requestedKits.has(b.name)) - Number(requestedKits.has(a.name)) || b.combinedScore - a.combinedScore)
     const disallowedKits = new Set(candidate.excludedKits)
     for (const kit of ranked) if (kit.disqualified) disallowedKits.add(kit.name)
     const eligible = ranked.filter((kit) => !disallowedKits.has(kit.name))
     const excluded = ranked.filter((kit) => disallowedKits.has(kit.name))
-    const requiredKits = eligible.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name)
+    const requiredKits = eligible.filter((kit) => supportedKits.has(kit.name)).map((kit) => kit.name)
     const leadingKit = eligible[0]
     const kitEvidence = !!leadingKit && (
       requiredKits.includes(leadingKit.name) || candidate.matchesAny(leadingKit.skill.contract?.use_when ?? [], !trusted)
@@ -428,9 +433,10 @@ async function cmdRoute(args: ParsedArgs) {
       && candidate.allowsRecipe(recipe)
       && candidate.matchesAny([recipe.name, ...recipe.when], !trusted),
     )
-    const relevant = (candidate.explicitPlatform && candidate.hasEvidence) || (
+    const requestedEligible = requestedKits.size === 0 || requiredKits.some(kit => requestedKits.has(kit))
+    const relevant = requestedEligible && ((candidate.explicitPlatform && candidate.hasEvidence) || (
       !candidate.otherPlatform && (kitEvidence || recipes.length > 0)
-    )
+    ))
     const acceptsFeedback = (kits: string[], match: FeedbackMatch) =>
       kits.every(kit => skillNames.has(kit) && !disallowedKits.has(kit)) && candidate.namedKits.every(kit => kits.includes(kit)) &&
       (match === "exact" || (relevant && requiredKits.every(kit => kits.includes(kit))))
@@ -449,26 +455,23 @@ async function cmdRoute(args: ParsedArgs) {
     matchedClauses: kit.trigger.matchedClauses,
   }))
 
-  const alternateTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : undefined
-  let referenceTask = intent.positiveTask
-  const lookupAlternate = alternateTask && sdk ? async () => {
-    const alternateIntent = analyzeTask(alternateTask, skillNames)
-    if (alternateIntent.otherPlatform || (!project && !alternateIntent.explicitPlatform)) return
-    const alternate = await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), alternateTask,
-      alternateIntent.feedbackTerms, alternateIntent.hasNegation)
-    if (!alternate) return
-    // An escaped newline can change which clause a negation applies to.
-    // Apply the same Kit restrictions to the decoded task before reusing its choice.
-    let assessment: ReturnType<typeof assessIntent> | undefined
-    const alternateChoice = await recallFeedback(alternate, (kits, match) => {
-      assessment ??= assessIntent(alternateIntent)
-      return assessment.acceptsFeedback(kits, match)
-    })
-    if (alternateChoice) referenceTask = alternateIntent.positiveTask
-    return alternateChoice
+  // Use the decoded instruction for routing while retaining literal saved choices.
+  let referenceTask = literalIntent.positiveTask
+  let literalAssessment: ReturnType<typeof assessIntent> | undefined
+  const acceptsLiteralFeedback = (kits: string[], match: FeedbackMatch) => {
+    if (!decodedTask) return acceptsFeedback(kits, match)
+    literalAssessment ??= assessIntent(literalIntent)
+    return literalAssessment.acceptsFeedback(kits, match)
+  }
+  const lookupAlternate = decodedTask ? async () => {
+    const decodedLocation = await locationForIntent(decodedTask, intent)
+    if (!decodedLocation) return
+    const choice = await recallFeedback(decodedLocation, acceptsFeedback)
+    if (choice) referenceTask = intent.positiveTask
+    return choice
   } : undefined
   const saved = compose
-    ? await (location ? recallFeedback(location, acceptsFeedback, lookupAlternate) : lookupAlternate?.())
+    ? await (location ? recallFeedback(location, acceptsLiteralFeedback, lookupAlternate) : lookupAlternate?.())
     : undefined
   if (saved) {
     const directive = `Use [${saved.kits.join(", ")}] from the user's saved workspace choice and consult the matching references.`
@@ -535,7 +538,8 @@ async function cmdRoute(args: ParsedArgs) {
     let bundle: string[] = []
     let bundleSource = "none"
     if (cls.status === "conflict" && cls.recipe) {
-      if (location) out.feedback_scope = location.scope
+      const feedback = decodedTask ? await locationForIntent(decodedTask, intent) : location
+      if (feedback) out.feedback_scope = feedback.scope
       const alternative = kitOpts.map((kit) => `${kit.name} (${kit.combinedScore.toFixed(2)})`).join(", ")
       routing.directive =
         "The recipe and top-ranked Kit disagree. Ask the user to choose:\n" +
@@ -591,6 +595,8 @@ async function cmdVerify(args: ParsedArgs) {
   const skill = skills.find((s) => s.name === skillName)
   if (!skill) fail(`unknown skill: ${skillName}`)
 
+  const judge = args.flags.get("judge")
+  if (judge === "") fail("--judge requires a script path")
   const result = await verifySkill(
     skill.name,
     skill.contract?.postconditions ?? [],
@@ -598,7 +604,9 @@ async function cmdVerify(args: ParsedArgs) {
       text: output,
       safetyTier: skill.contract?.safety_tier,
     },
-    { mode: "gated" },
+    judge
+      ? { mode: "always", enableModelJudge: true, modelJudgeInvoker: localJudge(judge, skill.name) }
+      : { mode: "gated" },
   )
   let status: "pass" | "fail" | "inconclusive" = "inconclusive"
   if (result.results.some(check => check.status === "fail")) {
@@ -625,7 +633,7 @@ function readStdin(): Promise<string> {
 // ---------------------------------------------------------------- entry
 
 function printHelp() {
-  process.stdout.write(`verikit — VeriKit CLI for Claude Code
+  process.stdout.write(`verikit — HarmonyOS SDK Kit routing and verification
 
 Commands:
   verikit list-skills [--root <dir>]
@@ -635,7 +643,7 @@ Commands:
                 [--workspace <dir>] [--product <name>] [--api-version <version>] [--remember]
   verikit forget-feedback --task <text> [--workspace <dir>] [--root <dir>]
                           [--product <name>] [--api-version <version>]
-  verikit verify --skill <name> --output <text>|@file|- [--root <dir>]
+  verikit verify --skill <name> --output <text>|@file|- [--judge <script>] [--root <dir>]
   verikit extract-recipes --corpus <dir> [--min-projects <n>] [--root <dir>]
   verikit compile-recipes --corpus <dir> --reviews <file> [--root <dir>]
 
@@ -649,6 +657,7 @@ snapshots. Use --product to select a build-profile product or --api-version
 to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
+Use --judge to explicitly run a trusted local Node.js judge for semantic checks.
 Recipe extraction scans local source for draft combinations. Compilation checks
 reviewed recipes against current source evidence and adds them to the catalog.
 Use --kit and --remember together to save a Kit selection for the workspace.

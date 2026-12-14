@@ -25,6 +25,9 @@ test("weak lexical overlap does not qualify ordinary prompts in either project c
     "Hello, how are you today?",
     "Write a Python function that returns the current date.",
     "Implement a basic settings page in a React web app.",
+    "Use React to make an HTTP GET request and render a JSON list.",
+    "Write a Python test kit for my API.",
+    "Add a preview kit to the React app.",
     "Walk through this project.",
   ]) {
     for (const args of [[], ["--project"]]) {
@@ -35,6 +38,7 @@ test("weak lexical overlap does not qualify ordinary prompts in either project c
       assert.deepEqual(output.deep_references, {})
     }
   }
+  assert.deepEqual(route("Build a test kit for my API.").bundle, [])
 })
 
 test("strong bilingual feature matches produce bundles and omit zero-score references", () => {
@@ -60,6 +64,39 @@ test("negated capabilities do not score as needed features", () => {
   const staticUi = route("Use ArkUI for a static screen with text and two buttons. There is no network or local storage.")
   assert.deepEqual(staticUi.bundle, ["arkui"])
   assert.ok(!staticUi.compositions.some(({ skills }) => skills.includes("network-kit") || skills.includes("arkdata")))
+})
+
+test("explicitly requested Kits outrank unrelated matches and are composed together", () => {
+  const search = route("Use ArkUI to add a search box to the ToDoList page.", "--project")
+  assert.equal(search.routing.status, "single_kit")
+  assert.deepEqual(search.bundle, ["arkui"])
+  assert.ok(search.deep_references.arkui.length > 0)
+
+  const combined = route("Use notification-kit and network-kit to show response results.", "--project")
+  assert.equal(combined.routing.status, "multi_kit")
+  assert.deepEqual(new Set(combined.bundle), new Set(["notification-kit", "network-kit"]))
+  assert.deepEqual(new Set(Object.keys(combined.deep_references)), new Set(combined.bundle))
+
+  for (const names of ["ArkUI and Network Kit", "@kit.ArkUI and @kit.NetworkKit", "ArkUI and network kit"]) {
+    const aliases = route(`Use ${names} to show success.`, "--project")
+    assert.equal(aliases.routing.status, "multi_kit")
+    assert.deepEqual(new Set(aliases.bundle), new Set(["arkui", "network-kit"]))
+  }
+
+  const excluded = route("Use ArkUI to add a search box to the ToDoList page. Do not use core-speech-kit.", "--project")
+  assert.deepEqual(excluded.bundle, ["arkui"])
+  assert.ok(excluded.compositions.every(({ skills }) => !skills.includes("core-speech-kit")))
+
+  for (const name of ["Network Kit", "@kit.NetworkKit"]) {
+    const withoutNetwork = route(`Use ArkUI to show success without ${name}.`, "--project")
+    assert.deepEqual(withoutNetwork.bundle, ["arkui"])
+    assert.ok(!withoutNetwork.compositions.some(({ skills }) => skills.includes("network-kit")))
+  }
+})
+
+test("an action beginning with React to is routed in a HarmonyOS project", () => {
+  const output = route("React to Bluetooth Low Energy GATT characteristic changes.", "--project")
+  assert.deepEqual(output.bundle, ["connectivity-kit"])
 })
 
 test("recipe conflicts keep choices pending and support exact selected references", () => {

@@ -5,7 +5,7 @@ const routeCommand = /^\/verikit-route(?=\s|$)/
 const manualRouteMetadata = "verikit.manualRoute"
 const rememberCommandMetadata = "verikit.rememberCommand"
 const feedbackMetadata = "verikit.feedbackStatus"
-const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 20 or later is on the server PATH or configured with VeriKit's nodePath option."
+const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 22 or later is on the server PATH or configured with VeriKit's nodePath option."
 const followUp = "Then call verikit_route with the original task and the chosen Kit slugs. To save their choice for later, the user can submit `verikit remember <kits> | <original task>`."
 
 function promptText(message) {
@@ -82,7 +82,7 @@ export default {
       const workspace = await workspaceFor(event.sessionID)
       const key = JSON.stringify([workspace, message.id, task, manual, remember?.kits])
       // Older OpenCode CLI runs add a JSON string layer to positional prompts.
-      // Let the router look up that spelling without changing the user message.
+      // Use that spelling for routing without changing the user message.
       const decodeFeedbackTask = !manual && task.startsWith('"') && task.endsWith('"')
       const route = await cachedRoute(event.sessionID, key, () => runRoute(task, workspace, {
         manual, nodePath, kits: remember?.kits, decodeFeedbackTask,

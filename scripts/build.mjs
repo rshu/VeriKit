@@ -11,7 +11,7 @@ const result = await build({
   outfile: "dist/verikit-cli.js",
   bundle: true,
   platform: "node",
-  target: "node20",
+  target: "node22",
   format: "esm",
   write: false,
 })

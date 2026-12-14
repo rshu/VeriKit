@@ -108,6 +108,20 @@ test("a remembered choice changes the next route without learning from one-time 
   assert.equal(f.route().routing.status, "conflict")
 })
 
+test("feedback preserves an explicit core Kit in new and previously saved choices", async t => {
+  const f = await fixture(t)
+  const text = "Use ArkUI to add a search box to the ToDoList page."
+  assert.equal(f.pick(["notification-kit"], { text }).feedback.status, "unavailable")
+  assert.equal(f.pick(["arkui"], { text }).feedback.status, "recorded")
+  assertRemembered(f.route(text), ["arkui"])
+
+  const [record] = await filesBelow(f.feedbackDir)
+  await writeFile(record, JSON.stringify({ version: 1, kits: ["notification-kit"] }))
+  const routed = f.route(text)
+  assert.equal(routed.feedback, undefined)
+  assert.deepEqual(routed.bundle, ["arkui"])
+})
+
 test("feedback stays with the project, SDK, and product that received the choice", async t => {
   const f = await fixture(t)
   assert.equal(f.pick(selection).feedback.status, "recorded")
