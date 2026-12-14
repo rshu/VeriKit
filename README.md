@@ -193,6 +193,41 @@ The exit codes are 0 when all checks pass, 1 when any check fails, and 2 when ve
 is inconclusive. Semantic checks defer without a judge. Run the target SDK build and
 relevant device tests to verify that the implementation works in the workspace.
 
+### Check a reactive ArkUI list
+
+For search and filtering, the route includes `ui_checks`. Exercise the interactions on an
+emulator or device. Use a small fixture whose rows fit on screen. Give each row a stable
+string ID. Set `all` and `matching` from the fixture and record `observed` independently
+from the rendered rows in display order after each interaction.
+
+```bash
+node dist/verikit-cli.js verify-ui --trace search.json
+```
+
+For example, enter a query matching only row B, clear it, enter a query with no matches,
+then clear it again. The following example shows the resulting trace.
+
+```json
+{
+  "scenario": "search",
+  "all": ["A", "B", "C"],
+  "matching": ["B"],
+  "observed": {
+    "initial": ["A", "B", "C"],
+    "filtered": ["B"],
+    "cleared": ["A", "B", "C"],
+    "noMatch": [],
+    "restored": ["A", "B", "C"]
+  }
+}
+```
+
+For `"scenario": "filter"`, record `initial`, `filtered`, `restored`, `filteredAgain` and
+`afterChange`. Set the top-level `removed` field to the ID of a matching row you changed
+while the filter was active. It should disappear immediately. The command checks the supplied
+trace locally and returns 0 for a match, 1 for a mismatch and 2 for insufficient evidence.
+It does not drive the device. Report untested interactions separately from a successful build.
+
 ### Extract recipes from past projects
 
 Scan a local directory of HarmonyOS projects and save the draft evidence report.
@@ -294,6 +329,10 @@ codex plugin add verikit@verikit-codex
 VeriKit 根据 `build-profile.json5` 检测 SDK 版本。默认优先返回匹配的缓存 Kit，并在后台更新过期
 文档。设置 `VERIKIT_DOCS_MODE=offline` 可关闭文档网络请求，使用缓存或内置参考。
 [SDK 与离线模式说明](#sdk-and-offline-use) · [更新与排查](#updates-and-troubleshooting)
+
+对 ArkUI 搜索或筛选任务，按 `ui_checks` 在模拟器或设备上测试，从界面记录各步骤实际显示
+的行标识。使用 `verify-ui --trace` 与预设数据比较，确认清空搜索后恢复列表，筛选状态下
+修改条目后立即刷新。仅编译通过时，应说明交互尚未验证。[查看记录格式](#check-a-reactive-arkui-list)
 
 ## Development
 

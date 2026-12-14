@@ -69,6 +69,19 @@ function assertRemembered(route, kits, match = "exact") {
   assert.deepEqual(Object.keys(route.deep_references), kits)
 }
 
+test("removing path noise from Kit ranking preserves feedback scope and reactive checks", async t => {
+  const f = await fixture(t)
+  const text = "Use ArkUI to add a search box to the page. Edit entry/src/main/ets/pages/Tasks.ets."
+  assert.equal(f.pick(["arkui"], { text }).feedback.status, "recorded")
+  const repeated = f.route("Please " + text)
+  assertRemembered(repeated, ["arkui"], "similar")
+  assert.ok(repeated.ui_checks.search)
+  const other = f.route(text.replace("pages/", "components/"))
+  assert.equal(other.routing.status, "single_kit")
+  assert.deepEqual(other.bundle, ["arkui"])
+  assert.equal(other.feedback, undefined)
+})
+
 test("a remembered choice changes the next route without learning from one-time picks", async t => {
   const f = await fixture(t)
   const initial = f.route()

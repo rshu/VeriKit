@@ -91,7 +91,7 @@
       {
         "statement": "若需求包含交互或状态更新，代码中已接入状态管理或事件处理以驱动UI刷新 / If the request includes interaction or state updates, the code wires in state management or event handling to drive UI refresh",
         "verifier": "model_judge",
-        "judge_prompt": "If the task involved interactivity or dynamic updates, do the edits show ArkUI state decorators, bound variables, callbacks, or event handlers connected to UI changes?"
+        "judge_prompt": "For interactive changes, trace each event through observable state to the rendered UI. For a searched or filtered list, check that async data and query or filter changes refresh ForEach, row keys are stable, and child edits that affect membership invalidate the parent list. Fail on a demonstrated stale or empty result. If runtime behavior is claimed, require rendered interaction evidence, including clearing search or changing a row under an active filter as applicable. Return uncertain when evidence is insufficient. Compilation and the presence of decorators alone cannot establish reactive behavior."
       }
     ],
     "overlaps_with": [

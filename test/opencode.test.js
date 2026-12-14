@@ -100,6 +100,17 @@ function routeData(content) {
   return JSON.parse(data)
 }
 
+test("OpenCode includes active-filter checks for reactive ArkUI lists", async t => {
+  const f = await fixture(t)
+  const [context] = await f.modelRequest([userMessage("filter", "Use ArkUI to add a Show completed switch to the ToDoList page.")])
+  const route = routeData(context.text)
+  assert.deepEqual(route.bundle, ["arkui"])
+  assert.match(route.ui_checks.implementation, /notify the parent/)
+  assert.match(route.ui_checks.filter, /disappears immediately/)
+  assert.equal(route.ui_checks.search, undefined)
+  assert.match(context.text, /follow ui_checks/)
+})
+
 async function preferencesText(route) {
   const reference = route.adaptive_kits.arkdata.references.find(entry => entry.url === preferencesUrl)
   assert.ok(reference, "the matched Kit includes the projected Preferences API")

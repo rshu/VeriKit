@@ -4,9 +4,13 @@ import { feedbackTokens, normalizeFeedbackTask } from "./feedback.js"
 const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i
 const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i
 const REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi
+// Directory and file names describe the edit target, not requested SDK features.
+// Keep the suffix for reference language selection. Feedback still uses the full task.
+const SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\])?[\p{L}\p{N}_.@~+-]+(\.(?:ets|ts|js|json5?|cpp|cc|cxx|c|hpp|hh|hxx|h))\b/giu
 const CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi
-const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|[^.!?;,:\n。！？；，：]))*)/giu
+const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu
 const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
+const LOCALIZATION_CUES = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|locale(?:s|config)?|i18n|l10n|multi[- ]?lingual|languages?|translat\w*|rtl|right-to-left)\b|国际化|本地化|语言|多语|中英文|翻译|区域设置|用户区域|从右到左/i
 const GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
   /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
@@ -63,7 +67,7 @@ const CAPABILITIES = [
 
 const GENERIC_WORDS = new Set([
   "about", "add", "app", "basic", "build", "can", "could", "current", "does", "function", "how",
-  "implement", "just", "make", "need", "page", "please", "project", "simple", "some", "there",
+  "implement", "just", "make", "need", "page", "pages", "please", "project", "simple", "some", "there",
   "through", "today", "want", "what", "you", "your", "harmonyos", "openharmony", "deveco", "ohpm",
 ])
 
@@ -87,7 +91,11 @@ function phraseMatches(query: Set<string>, clause: string, strict: boolean): boo
 
 export function analyzeTask(task: string, skillNames: Set<string>, project = false) {
   const exclusions: string[] = []
-  const positiveTask = task.replace(NEGATION, (...args) => {
+  const positiveTask = task.replace(SOURCE_FILE, (file, suffix) => {
+    // Standalone .js names can identify a framework such as React.js.
+    if (/\.js$/i.test(file) && !/[/\\]/.test(file)) return file
+    return " " + suffix
+  }).replace(NEGATION, (...args) => {
     const scope = (args.at(-1) as { scope: string }).scope
     if (scope.trim()) exclusions.push(scope)
     return " "
@@ -142,8 +150,9 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
       return clauses.some((clause) => phraseMatches(query, clause, strict))
     },
     allowsRecipe(composition: Composition): boolean {
-      // The location UI recipe shares ordinary display and update phrases with ArkUI tasks.
-      // Require a geographic cue from the task outside any explicitly excluded requirement.
+      // Ordinary ArkUI pages, resources and display instructions overlap these
+      // recipes. Require a positive cue for the intended capability.
+      if (composition.id === "localization" && !LOCALIZATION_CUES.test(positiveTask)) return false
       if (composition.id === "location" && !GEOLOCATION_CUES.some(cue => cue.test(positiveTask))) return false
       return composition.skills.every((kit) => !excludedKits.has(kit))
         && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`))

@@ -54,7 +54,8 @@ import {
 } from "@skillcontract/core"
 import { classifyConflict, band, topKits } from "./conflict.js"
 import { analyzeTask } from "./routing-policy.js"
-import { rankTaskReferences } from "./reference-ranking.js"
+import { rankTaskReferences, referenceTaskForWorkspace } from "./reference-ranking.js"
+import { arkUIListChecks, verifyUITrace } from "./arkui-list.js"
 import { DocumentationCache } from "./documentation/cache.js"
 import { AUTO_ARTICLE_LIMIT, documentationCacheDirectory, documentationMode, officialDocumentation, type DocumentationMode } from "./documentation/runtime.js"
 import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, workspaceSdkSummary } from "./documentation/adaptive.js"
@@ -136,7 +137,7 @@ interface ParsedArgs {
 
 const VALUE_FLAGS = new Set([
   "task", "root", "top", "top-k", "refs", "kit", "skill", "output", "docs", "judge",
-  "workspace", "api-version", "product", "corpus", "min-projects", "reviews", "feedback-scope",
+  "workspace", "api-version", "product", "corpus", "min-projects", "reviews", "feedback-scope", "trace",
 ])
 
 function parseArgs(argv: string[]): ParsedArgs {
@@ -282,13 +283,18 @@ async function cmdForgetFeedback(args: ParsedArgs) {
 async function addReferences(
   out: Record<string, unknown>,
   catalog: CatalogPaths,
-  task: string,
+  rawTask: string,
   kits: string[],
   limit: number,
   docsMode: DocumentationMode,
   selectedKits: string[],
   sdk: WorkspaceSdk | undefined,
 ) {
+  const task = await referenceTaskForWorkspace(rawTask, sdk?.workspaceRoot)
+  if (selectedKits.includes("arkui")) {
+    const checks = arkUIListChecks(task)
+    if (checks) out.ui_checks = checks
+  }
   const references: Record<string, ReturnType<typeof rankTaskReferences>> = Object.create(null)
   const missing: string[] = []
   const unmatched: string[] = []
@@ -298,7 +304,7 @@ async function addReferences(
       missing.push(kit)
       continue
     }
-    const ranked = rankTaskReferences(task, manifest.references, limit)
+    const ranked = rankTaskReferences(task, manifest.references, limit, kit)
     references[kit] = ranked
     if (!ranked.length) unmatched.push(kit)
   }
@@ -578,6 +584,21 @@ async function cmdRoute(args: ParsedArgs) {
   process.stdout.write(JSON.stringify(out) + "\n")
 }
 
+async function cmdVerifyUI(args: ParsedArgs) {
+  const path = args.flags.get("trace")
+  if (!path) fail("verify-ui requires --trace <file> or --trace -")
+  let trace: unknown
+  try {
+    trace = JSON.parse(path === "-" ? await readStdin() : await readFile(path, "utf8"))
+  } catch {
+    // A missing, broken or incomplete capture cannot establish a UI verdict.
+    trace = null
+  }
+  const result = verifyUITrace(trace)
+  process.stdout.write(JSON.stringify(result) + "\n")
+  process.exitCode = { pass: 0, fail: 1, inconclusive: 2 }[result.status]
+}
+
 async function cmdVerify(args: ParsedArgs) {
   const skillName = args.flags.get("skill")
   if (!skillName) fail("--skill is required")
@@ -644,6 +665,7 @@ Commands:
   verikit forget-feedback --task <text> [--workspace <dir>] [--root <dir>]
                           [--product <name>] [--api-version <version>]
   verikit verify --skill <name> --output <text>|@file|- [--judge <script>] [--root <dir>]
+  verikit verify-ui --trace <file>|-
   verikit extract-recipes --corpus <dir> [--min-projects <n>] [--root <dir>]
   verikit compile-recipes --corpus <dir> --reviews <file> [--root <dir>]
 
@@ -658,6 +680,11 @@ to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
 Use --judge to explicitly run a trusted local Node.js judge for semantic checks.
+Use verify-ui for an ArkUI list trace captured by a UI test. Supply JSON with
+scenario ("search" or "filter"), all and matching row IDs, and observed arrays.
+Search steps are initial, filtered, cleared, noMatch, restored.
+Filter steps are initial, filtered, restored, filteredAgain, afterChange.
+For filter, also supply removed, the matching ID changed while filtering.
 Recipe extraction scans local source for draft combinations. Compilation checks
 reviewed recipes against current source evidence and adds them to the catalog.
 Use --kit and --remember together to save a Kit selection for the workspace.
@@ -687,6 +714,8 @@ async function main() {
       return cmdRoute(args)
     case "verify":
       return cmdVerify(args)
+    case "verify-ui":
+      return cmdVerifyUI(args)
     case "extract-recipes":
       return cmdRecipes(args, false)
     case "compile-recipes":

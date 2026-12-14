@@ -1142,7 +1142,7 @@ var require_lib = __commonJS({
 });
 
 // src/verikit-cli.ts
-import { resolve as resolve10, dirname as dirname4, join as join10 } from "node:path";
+import { resolve as resolve10, dirname as dirname4, join as join11 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile as readFile5 } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -1568,8 +1568,8 @@ function require_null() {
   function constructYamlNull() {
     return null;
   }
-  function isNull(object3) {
-    return object3 === null;
+  function isNull(object4) {
+    return object4 === null;
   }
   _null = new Type2("tag:yaml.org,2002:null", {
     kind: "scalar",
@@ -1611,8 +1611,8 @@ function requireBool() {
   function constructYamlBoolean(data) {
     return data === "true" || data === "True" || data === "TRUE";
   }
-  function isBoolean(object3) {
-    return Object.prototype.toString.call(object3) === "[object Boolean]";
+  function isBoolean(object4) {
+    return Object.prototype.toString.call(object4) === "[object Boolean]";
   }
   bool = new Type2("tag:yaml.org,2002:bool", {
     kind: "scalar",
@@ -1620,14 +1620,14 @@ function requireBool() {
     construct: constructYamlBoolean,
     predicate: isBoolean,
     represent: {
-      lowercase: function(object3) {
-        return object3 ? "true" : "false";
+      lowercase: function(object4) {
+        return object4 ? "true" : "false";
       },
-      uppercase: function(object3) {
-        return object3 ? "TRUE" : "FALSE";
+      uppercase: function(object4) {
+        return object4 ? "TRUE" : "FALSE";
       },
-      camelcase: function(object3) {
-        return object3 ? "True" : "False";
+      camelcase: function(object4) {
+        return object4 ? "True" : "False";
       }
     },
     defaultStyle: "lowercase"
@@ -1718,8 +1718,8 @@ function requireInt() {
   function constructYamlInteger(data) {
     return parseYamlInteger(data);
   }
-  function isInteger(object3) {
-    return Object.prototype.toString.call(object3) === "[object Number]" && (object3 % 1 === 0 && !common2.isNegativeZero(object3));
+  function isInteger(object4) {
+    return Object.prototype.toString.call(object4) === "[object Number]" && (object4 % 1 === 0 && !common2.isNegativeZero(object4));
   }
   int = new Type2("tag:yaml.org,2002:int", {
     kind: "scalar",
@@ -1788,8 +1788,8 @@ function requireFloat() {
     return sign * parseFloat(value2, 10);
   }
   const SCIENTIFIC_WITHOUT_DOT = /^[-+]?[0-9]+e/;
-  function representYamlFloat(object3, style) {
-    if (isNaN(object3)) {
+  function representYamlFloat(object4, style) {
+    if (isNaN(object4)) {
       switch (style) {
         case "lowercase":
           return ".nan";
@@ -1798,7 +1798,7 @@ function requireFloat() {
         case "camelcase":
           return ".NaN";
       }
-    } else if (Number.POSITIVE_INFINITY === object3) {
+    } else if (Number.POSITIVE_INFINITY === object4) {
       switch (style) {
         case "lowercase":
           return ".inf";
@@ -1807,7 +1807,7 @@ function requireFloat() {
         case "camelcase":
           return ".Inf";
       }
-    } else if (Number.NEGATIVE_INFINITY === object3) {
+    } else if (Number.NEGATIVE_INFINITY === object4) {
       switch (style) {
         case "lowercase":
           return "-.inf";
@@ -1816,14 +1816,14 @@ function requireFloat() {
         case "camelcase":
           return "-.Inf";
       }
-    } else if (common2.isNegativeZero(object3)) {
+    } else if (common2.isNegativeZero(object4)) {
       return "-0.0";
     }
-    const res = object3.toString(10);
+    const res = object4.toString(10);
     return SCIENTIFIC_WITHOUT_DOT.test(res) ? res.replace("e", ".e") : res;
   }
-  function isFloat(object3) {
-    return Object.prototype.toString.call(object3) === "[object Number]" && (object3 % 1 !== 0 || common2.isNegativeZero(object3));
+  function isFloat(object4) {
+    return Object.prototype.toString.call(object4) === "[object Number]" && (object4 % 1 !== 0 || common2.isNegativeZero(object4));
   }
   float = new Type2("tag:yaml.org,2002:float", {
     kind: "scalar",
@@ -1908,8 +1908,8 @@ function requireTimestamp() {
     if (delta) date.setTime(date.getTime() - delta);
     return date;
   }
-  function representYamlTimestamp(object3) {
-    return object3.toISOString();
+  function representYamlTimestamp(object4) {
+    return object4.toISOString();
   }
   timestamp = new Type2("tag:yaml.org,2002:timestamp", {
     kind: "scalar",
@@ -1982,10 +1982,10 @@ function requireBinary() {
     }
     return new Uint8Array(result);
   }
-  function representYamlBinary(object3) {
+  function representYamlBinary(object4) {
     let result = "";
     let bits = 0;
-    const max = object3.length;
+    const max = object4.length;
     const map2 = BASE64_MAP;
     for (let idx = 0; idx < max; idx++) {
       if (idx % 3 === 0 && idx) {
@@ -1994,7 +1994,7 @@ function requireBinary() {
         result += map2[bits >> 6 & 63];
         result += map2[bits & 63];
       }
-      bits = (bits << 8) + object3[idx];
+      bits = (bits << 8) + object4[idx];
     }
     const tail = max % 3;
     if (tail === 0) {
@@ -2038,9 +2038,9 @@ function requireOmap() {
   function resolveYamlOmap(data) {
     if (data === null) return true;
     const objectKeys = {};
-    const object3 = data;
-    for (let index = 0, length = object3.length; index < length; index += 1) {
-      const pair = object3[index];
+    const object4 = data;
+    for (let index = 0, length = object4.length; index < length; index += 1) {
+      const pair = object4[index];
       let pairHasKey = false;
       if (_toString.call(pair) !== "[object Object]") return false;
       let pairKey;
@@ -2075,10 +2075,10 @@ function requirePairs() {
   const _toString = Object.prototype.toString;
   function resolveYamlPairs(data) {
     if (data === null) return true;
-    const object3 = data;
-    const result = new Array(object3.length);
-    for (let index = 0, length = object3.length; index < length; index += 1) {
-      const pair = object3[index];
+    const object4 = data;
+    const result = new Array(object4.length);
+    for (let index = 0, length = object4.length; index < length; index += 1) {
+      const pair = object4[index];
       if (_toString.call(pair) !== "[object Object]") return false;
       const keys = Object.keys(pair);
       if (keys.length !== 1) return false;
@@ -2088,10 +2088,10 @@ function requirePairs() {
   }
   function constructYamlPairs(data) {
     if (data === null) return [];
-    const object3 = data;
-    const result = new Array(object3.length);
-    for (let index = 0, length = object3.length; index < length; index += 1) {
-      const pair = object3[index];
+    const object4 = data;
+    const result = new Array(object4.length);
+    for (let index = 0, length = object4.length; index < length; index += 1) {
+      const pair = object4[index];
       const keys = Object.keys(pair);
       result[index] = [keys[0], pair[keys[0]]];
     }
@@ -2113,10 +2113,10 @@ function requireSet() {
   const _hasOwnProperty = Object.prototype.hasOwnProperty;
   function resolveYamlSet(data) {
     if (data === null) return true;
-    const object3 = data;
-    for (const key in object3) {
-      if (_hasOwnProperty.call(object3, key)) {
-        if (object3[key] !== null) return false;
+    const object4 = data;
+    for (const key in object4) {
+      if (_hasOwnProperty.call(object4, key)) {
+        if (object4[key] !== null) return false;
       }
     }
     return true;
@@ -2265,16 +2265,16 @@ function requireLoader() {
       (c - 65536 & 1023) + 56320
     );
   }
-  function setProperty(object3, key, value2) {
+  function setProperty(object4, key, value2) {
     if (key === "__proto__") {
-      Object.defineProperty(object3, key, {
+      Object.defineProperty(object4, key, {
         configurable: true,
         enumerable: true,
         writable: true,
         value: value2
       });
     } else {
-      object3[key] = value2;
+      object4[key] = value2;
     }
   }
   const simpleEscapeCheck = new Array(256);
@@ -3908,13 +3908,13 @@ function requireDumper() {
     }
     return result;
   }
-  function writeFlowSequence(state, level, object3) {
+  function writeFlowSequence(state, level, object4) {
     let _result = "";
     const _tag = state.tag;
-    for (let index = 0, length = object3.length; index < length; index += 1) {
-      let value2 = object3[index];
+    for (let index = 0, length = object4.length; index < length; index += 1) {
+      let value2 = object4[index];
       if (state.replacer) {
-        value2 = state.replacer.call(object3, String(index), value2);
+        value2 = state.replacer.call(object4, String(index), value2);
       }
       if (writeNode(state, level, value2, false, false) || typeof value2 === "undefined" && writeNode(state, level, null, false, false)) {
         if (_result !== "") _result += "," + (!state.condenseFlow ? " " : "");
@@ -3924,13 +3924,13 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = "[" + _result + "]";
   }
-  function writeBlockSequence(state, level, object3, compact) {
+  function writeBlockSequence(state, level, object4, compact) {
     let _result = "";
     const _tag = state.tag;
-    for (let index = 0, length = object3.length; index < length; index += 1) {
-      let value2 = object3[index];
+    for (let index = 0, length = object4.length; index < length; index += 1) {
+      let value2 = object4[index];
       if (state.replacer) {
-        value2 = state.replacer.call(object3, String(index), value2);
+        value2 = state.replacer.call(object4, String(index), value2);
       }
       if (writeNode(state, level + 1, value2, true, true, false, true) || typeof value2 === "undefined" && writeNode(state, level + 1, null, true, true, false, true)) {
         if (!compact || _result !== "") {
@@ -3947,18 +3947,18 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = _result || "[]";
   }
-  function writeFlowMapping(state, level, object3) {
+  function writeFlowMapping(state, level, object4) {
     let _result = "";
     const _tag = state.tag;
-    const objectKeyList = Object.keys(object3);
+    const objectKeyList = Object.keys(object4);
     for (let index = 0, length = objectKeyList.length; index < length; index += 1) {
       let pairBuffer = "";
       if (_result !== "") pairBuffer += ", ";
       if (state.condenseFlow) pairBuffer += '"';
       const objectKey = objectKeyList[index];
-      let objectValue = object3[objectKey];
+      let objectValue = object4[objectKey];
       if (state.replacer) {
-        objectValue = state.replacer.call(object3, objectKey, objectValue);
+        objectValue = state.replacer.call(object4, objectKey, objectValue);
       }
       if (!writeNode(state, level, objectKey, false, false)) {
         continue;
@@ -3974,10 +3974,10 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = "{" + _result + "}";
   }
-  function writeBlockMapping(state, level, object3, compact) {
+  function writeBlockMapping(state, level, object4, compact) {
     let _result = "";
     const _tag = state.tag;
-    const objectKeyList = Object.keys(object3);
+    const objectKeyList = Object.keys(object4);
     if (state.sortKeys === true) {
       objectKeyList.sort();
     } else if (typeof state.sortKeys === "function") {
@@ -3991,9 +3991,9 @@ function requireDumper() {
         pairBuffer += generateNextLine(state, level);
       }
       const objectKey = objectKeyList[index];
-      let objectValue = object3[objectKey];
+      let objectValue = object4[objectKey];
       if (state.replacer) {
-        objectValue = state.replacer.call(object3, objectKey, objectValue);
+        objectValue = state.replacer.call(object4, objectKey, objectValue);
       }
       if (!writeNode(state, level + 1, objectKey, true, true, true)) {
         continue;
@@ -4024,14 +4024,14 @@ function requireDumper() {
     state.tag = _tag;
     state.dump = _result || "{}";
   }
-  function detectType(state, object3, explicit) {
+  function detectType(state, object4, explicit) {
     const typeList = explicit ? state.explicitTypes : state.implicitTypes;
     for (let index = 0, length = typeList.length; index < length; index += 1) {
       const type2 = typeList[index];
-      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object3 === "object" && object3 instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object3))) {
+      if ((type2.instanceOf || type2.predicate) && (!type2.instanceOf || typeof object4 === "object" && object4 instanceof type2.instanceOf) && (!type2.predicate || type2.predicate(object4))) {
         if (explicit) {
           if (type2.multi && type2.representName) {
-            state.tag = type2.representName(object3);
+            state.tag = type2.representName(object4);
           } else {
             state.tag = type2.tag;
           }
@@ -4042,9 +4042,9 @@ function requireDumper() {
           const style = state.styleMap[type2.tag] || type2.defaultStyle;
           let _result;
           if (_toString.call(type2.represent) === "[object Function]") {
-            _result = type2.represent(object3, style);
+            _result = type2.represent(object4, style);
           } else if (_hasOwnProperty.call(type2.represent, style)) {
-            _result = type2.represent[style](object3, style);
+            _result = type2.represent[style](object4, style);
           } else {
             throw new YAMLException2("!<" + type2.tag + '> tag resolver accepts not "' + style + '" style');
           }
@@ -4055,11 +4055,11 @@ function requireDumper() {
     }
     return false;
   }
-  function writeNode(state, level, object3, block, compact, iskey, isblockseq) {
+  function writeNode(state, level, object4, block, compact, iskey, isblockseq) {
     state.tag = null;
-    state.dump = object3;
-    if (!detectType(state, object3, false)) {
-      detectType(state, object3, true);
+    state.dump = object4;
+    if (!detectType(state, object4, false)) {
+      detectType(state, object4, true);
     }
     const type2 = _toString.call(state.dump);
     const inblock = block;
@@ -4070,7 +4070,7 @@ function requireDumper() {
     let duplicateIndex;
     let duplicate;
     if (objectOrArray) {
-      duplicateIndex = state.duplicates.indexOf(object3);
+      duplicateIndex = state.duplicates.indexOf(object4);
       duplicate = duplicateIndex !== -1;
     }
     if (state.tag !== null && state.tag !== "?" || duplicate || state.indent !== 2 && level > 0) {
@@ -4136,33 +4136,33 @@ function requireDumper() {
     }
     return true;
   }
-  function getDuplicateReferences(object3, state) {
+  function getDuplicateReferences(object4, state) {
     const objects = [];
     const duplicatesIndexes = [];
-    inspectNode(object3, objects, duplicatesIndexes);
+    inspectNode(object4, objects, duplicatesIndexes);
     const length = duplicatesIndexes.length;
     for (let index = 0; index < length; index += 1) {
       state.duplicates.push(objects[duplicatesIndexes[index]]);
     }
     state.usedDuplicates = new Array(length);
   }
-  function inspectNode(object3, objects, duplicatesIndexes) {
-    if (object3 !== null && typeof object3 === "object") {
-      const index = objects.indexOf(object3);
+  function inspectNode(object4, objects, duplicatesIndexes) {
+    if (object4 !== null && typeof object4 === "object") {
+      const index = objects.indexOf(object4);
       if (index !== -1) {
         if (duplicatesIndexes.indexOf(index) === -1) {
           duplicatesIndexes.push(index);
         }
       } else {
-        objects.push(object3);
-        if (Array.isArray(object3)) {
-          for (let i = 0, length = object3.length; i < length; i += 1) {
-            inspectNode(object3[i], objects, duplicatesIndexes);
+        objects.push(object4);
+        if (Array.isArray(object4)) {
+          for (let i = 0, length = object4.length; i < length; i += 1) {
+            inspectNode(object4[i], objects, duplicatesIndexes);
           }
         } else {
-          const objectKeyList = Object.keys(object3);
+          const objectKeyList = Object.keys(object4);
           for (let i = 0, length = objectKeyList.length; i < length; i += 1) {
-            inspectNode(object3[objectKeyList[i]], objects, duplicatesIndexes);
+            inspectNode(object4[objectKeyList[i]], objects, duplicatesIndexes);
           }
         }
       }
@@ -5591,17 +5591,17 @@ async function readProfile(path3) {
   }
 }
 async function findAppProfile(start) {
-  let directory = resolve2(start);
+  let directory2 = resolve2(start);
   for (; ; ) {
-    const path3 = join3(directory, "build-profile.json5");
+    const path3 = join3(directory2, "build-profile.json5");
     const profile = await readProfile(path3);
-    if (profile === "invalid") return { path: path3, root: directory };
+    if (profile === "invalid") return { path: path3, root: directory2 };
     if (profile && Object.hasOwn(profile, "app")) {
-      return { path: path3, root: directory, app: isObject(profile.app) ? profile.app : void 0, modules: profile.modules };
+      return { path: path3, root: directory2, app: isObject(profile.app) ? profile.app : void 0, modules: profile.modules };
     }
-    const parent = dirname(directory);
-    if (parent === directory) return;
-    directory = parent;
+    const parent = dirname(directory2);
+    if (parent === directory2) return;
+    directory2 = parent;
   }
 }
 function within(base, target) {
@@ -5724,10 +5724,10 @@ function feedbackTokens(task) {
 async function feedbackLocation(workspace, sdk, catalog, task, terms, hasNegation) {
   const wordCount = terms.filter((term) => /[\p{L}\p{N}]/u.test(term)).length;
   if (process.env.VERIKIT_FEEDBACK === "off" || sdk.status === "ambiguous" || task.length > 16e3 || !wordCount) return;
-  const directory = await realpath(sdk.workspaceRoot ?? resolve3(workspace)).catch(() => void 0);
-  if (!directory) return;
+  const directory2 = await realpath(sdk.workspaceRoot ?? resolve3(workspace)).catch(() => void 0);
+  if (!directory2) return;
   const fingerprint = digest(JSON.stringify([
-    directory,
+    directory2,
     catalog,
     sdk.status,
     sdk.sdkVersion,
@@ -5749,10 +5749,10 @@ async function recordFeedback(location, kits) {
   if (!location) return false;
   const data = JSON.stringify({ version: 1, kits });
   if (Buffer.byteLength(data) > MAX_BYTES) return false;
-  const directory = dirname2(location.path);
-  const staging = join4(directory, `.${randomUUID()}.tmp`);
+  const directory2 = dirname2(location.path);
+  const staging = join4(directory2, `.${randomUUID()}.tmp`);
   try {
-    await mkdir(directory, { recursive: true, mode: 448 });
+    await mkdir(directory2, { recursive: true, mode: 448 });
     await writeFile(staging, data, { flag: "wx", mode: 384 });
     await rename(staging, location.path);
     return true;
@@ -5785,11 +5785,11 @@ async function recallFeedback(location, accepts, alternate) {
   const exact = await readKits(location.path);
   if (exact) return exact.length && accepts(exact, "exact") ? { kits: exact, match: "exact" } : void 0;
   if (!location.similar) return alternate?.();
-  const directory = dirname2(location.path);
-  const entries = await readdir3(directory, { withFileTypes: true }).catch(() => []);
+  const directory2 = dirname2(location.path);
+  const entries = await readdir3(directory2, { withFileTypes: true }).catch(() => []);
   const files = entries.filter((entry) => entry.isFile() && RECORD_NAME.test(entry.name));
   if (files.length > MAX_SIMILAR_RECORDS || files.some((entry) => entry.name === basename(location.path))) return;
-  const candidates = await Promise.all(files.map((entry) => readKits(join4(directory, entry.name))));
+  const candidates = await Promise.all(files.map((entry) => readKits(join4(directory2, entry.name))));
   if (candidates.some((kits) => kits === void 0)) return;
   const active = candidates.filter((kits) => !!kits?.length);
   const first = active[0];
@@ -5808,9 +5808,11 @@ async function forgetFeedback(location) {
 var PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i;
 var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i;
 var REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi;
+var SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\])?[\p{L}\p{N}_.@~+-]+(\.(?:ets|ts|js|json5?|cpp|cc|cxx|c|hpp|hh|hxx|h))\b/giu;
 var CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi;
-var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|[^.!?;,:\n。！？；，：]))*)/giu;
+var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu;
 var PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu;
+var LOCALIZATION_CUES = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|locale(?:s|config)?|i18n|l10n|multi[- ]?lingual|languages?|translat\w*|rtl|right-to-left)\b|国际化|本地化|语言|多语|中英文|翻译|区域设置|用户区域|从右到左/i;
 var GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
   /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
@@ -5877,6 +5879,7 @@ var GENERIC_WORDS = /* @__PURE__ */ new Set([
   "make",
   "need",
   "page",
+  "pages",
   "please",
   "project",
   "simple",
@@ -5909,7 +5912,10 @@ function phraseMatches(query, clause, strict) {
 }
 function analyzeTask(task, skillNames, project = false) {
   const exclusions = [];
-  const positiveTask = task.replace(NEGATION, (...args) => {
+  const positiveTask = task.replace(SOURCE_FILE, (file, suffix) => {
+    if (/\.js$/i.test(file) && !/[/\\]/.test(file)) return file;
+    return " " + suffix;
+  }).replace(NEGATION, (...args) => {
     const scope = args.at(-1).scope;
     if (scope.trim()) exclusions.push(scope);
     return " ";
@@ -5960,6 +5966,7 @@ function analyzeTask(task, skillNames, project = false) {
       return clauses.some((clause) => phraseMatches(query, clause, strict));
     },
     allowsRecipe(composition) {
+      if (composition.id === "localization" && !LOCALIZATION_CUES.test(positiveTask)) return false;
       if (composition.id === "location" && !GEOLOCATION_CUES.some((cue) => cue.test(positiveTask))) return false;
       return composition.skills.every((kit) => !excludedKits.has(kit)) && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`));
     }
@@ -5967,6 +5974,8 @@ function analyzeTask(task, skillNames, project = false) {
 }
 
 // src/reference-ranking.ts
+import { lstat, opendir } from "node:fs/promises";
+import { join as join5 } from "node:path";
 var TOPICS = [
   {
     task: /\b(?:https?|rest(?:ful)?)\b|网络请求|访问网络/i,
@@ -5993,31 +6002,83 @@ var TOPICS = [
     title: /\bjpe?g\b|图片编码|图像编码/i
   }
 ];
-var ARKTS = /\barkts\b/i;
-var NATIVE = /c\+\+|\b(?:native|ndk|c api)\b|C语言|NativeModule/i;
+var SEARCH_CONTROL = /\bsearch(?:box|bar|able|ing)?\b(?!\s+(?:(?:the|all|this|existing|our)\s+){0,3}(?:source|code|codebase|repo|repository|files?|workspace|project|icons?)\b)|搜索(?:框|栏|组件|功能|列表|待办)|检索框|(?:添加|实现|支持)搜索(?!图标|代码|源码|文件)/i;
+var COMPONENTS = [
+  {
+    task: SEARCH_CONTROL,
+    title: /\bsearch\b|搜索框/i
+  },
+  {
+    // Preserve "add a switch to the page" without treating "switch to a
+    // list" as a request for a Toggle control.
+    task: /\b(?:toggle|switch)\b(?!\s+(?:to|from|between|back)\b)|\b(?:a|the|add|insert|create|implement)\s+(?:[\w-]+\s+){0,3}(?:toggle|switch)\b|开关|切换按钮/i,
+    title: /\b(?:toggle|switch)\b|切换按钮/i
+  }
+];
+var ARKTS_TASK = /\barkts\b|\.ets\b/i;
+var NATIVE_TASK = /\bc\+\+|\b(?:ndk|c api|n-api|native[ -]?(?:api|module|code|library|bridge))\b|C语言|原生(?:接口|模块|代码)|\.(?:cpp|cc|cxx|hpp|c)\b/i;
+var LEGACY_TASK = /\blegacy[ -]+(?:js|javascript)\b|传统\s*JS|类Web开发范式|\bhml\b/i;
+var HML = /\bHML\b|类Web开发范式/i;
 var LOCAL = /\blocal(?:ly)?\b|\boffline\b|本地|离线/i;
 var SYNC = /\b(?:sync|synchroniz\w*|synchronis\w*|cross[- ]device|cloud)\b|同步|端云|跨设备/i;
 var DIAGNOSTIC = /\b(?:debug\w*|troubleshoot\w*|faq)\b|调试|常见问题/i;
-function coversReferenceTopics(task, references) {
-  const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
-  return topics.every(({ title }) => references.some((reference) => title.test(reference.title)));
+async function directory(path3) {
+  return lstat(path3).then((info) => info.isDirectory(), () => false);
 }
-function sharesReferenceTopic(task, title) {
-  return TOPICS.some((topic) => topic.task.test(task) && topic.title.test(title));
+async function arktsWorkspace(root) {
+  const modules = [root];
+  try {
+    let seen = 0;
+    for await (const entry of await opendir(root)) {
+      if (++seen > 64) return false;
+      if (!entry.isDirectory() || entry.name.startsWith(".") || /^(?:build|oh_modules|node_modules)$/.test(entry.name)) continue;
+      modules.push(join5(root, entry.name));
+    }
+  } catch {
+    return false;
+  }
+  const layouts = await Promise.all(modules.map(async (module) => {
+    const src = join5(module, "src");
+    const main2 = join5(src, "main");
+    if (!await directory(src) || !await directory(main2)) return;
+    const [ets, cpp, js] = await Promise.all(["ets", "cpp", "js"].map((name) => directory(join5(main2, name))));
+    return { ets, cpp, js };
+  }));
+  return layouts.some((layout) => layout?.ets) && !layouts.some((layout) => layout?.cpp || layout?.js);
 }
-function rankTaskReferences(task, refs, limit) {
+async function referenceTaskForWorkspace(task, root) {
+  const withoutHints = task.replace(/\.(?:ets|cpp|cc|cxx|c|hpp)\b/gi, " ");
+  if (ARKTS_TASK.test(withoutHints) || NATIVE_TASK.test(withoutHints) || LEGACY_TASK.test(withoutHints)) return withoutHints;
+  if (!root || ARKTS_TASK.test(task) || NATIVE_TASK.test(task)) return task;
+  return await arktsWorkspace(root) ? task + " ArkTS" : task;
+}
+function coversReferenceTopics(task, references, arkui) {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
-  const arkts = ARKTS.test(task);
-  const native = NATIVE.test(task);
+  return topics.every(({ title }) => references.some((reference) => title.test(reference.title))) && (!arkui || COMPONENTS.every((topic) => !topic.task.test(task) || arkui.some((ref) => topic.title.test(ref.title))));
+}
+function sharesReferenceTopic(task, title, kit) {
+  return TOPICS.some((topic) => topic.task.test(task) && topic.title.test(title)) || kit === "arkui" && COMPONENTS.some((topic) => topic.task.test(task) && topic.title.test(title));
+}
+function rankTaskReferences(task, refs, limit, kit) {
+  const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
+  const components2 = kit === "arkui" ? COMPONENTS.filter((topic) => topic.task.test(task)) : [];
+  const arkts = ARKTS_TASK.test(task);
+  const native = NATIVE_TASK.test(task);
+  const legacy = LEGACY_TASK.test(task);
   const localOnly = LOCAL.test(task) && !SYNC.test(task);
   const diagnostic = DIAGNOSTIC.test(task);
-  const query = task.replace(/\b(?:harmonyos|openharmony|arkts|deveco)\b|鸿蒙/gi, " ");
+  const query = task.replace(/\b(?:harmonyos|openharmony|arkts|deveco)\b|鸿蒙|\.ets\b/gi, " ");
   const lexical = rankReferences(query, refs, { topK: refs.length, minScore: 5e-5 });
   const byPath = new Map(lexical.map(({ path: path3, score }) => [path3, score]));
-  const candidates = refs.map(({ path: path3, title }) => {
+  const candidates = refs.map(({ path: path3, title, snippet: snippet2 }) => {
     const titleMatches = topics.filter(({ title: pattern }) => pattern.test(title)).length;
     let score = (byPath.get(path3) ?? 0) + 1.1 * titleMatches;
-    if (arkts !== native && (arkts ? NATIVE.test(title) : ARKTS.test(title))) score *= 0.2;
+    if (components2.some((topic) => topic.title.test(title))) score += 2.2;
+    if (arkts !== native) {
+      if (arkts ? NATIVE_TASK.test(title) : ARKTS_TASK.test(title)) score *= 0.2;
+      else if (arkts ? ARKTS_TASK.test(title) : NATIVE_TASK.test(title)) score *= 1.25;
+    }
+    if (kit === "arkui" && HML.test(title + " " + snippet2) !== legacy) score *= 0.2;
     if (localOnly && SYNC.test(title)) score *= 0.2;
     if (titleMatches && !diagnostic && DIAGNOSTIC.test(title)) score *= 0.65;
     return { path: path3, title, score };
@@ -6027,11 +6088,72 @@ function rankTaskReferences(task, refs, limit) {
   return candidates.slice(0, limit).map((ref) => ({ ...ref, score: Number((ref.score / best).toFixed(4)) })).filter((ref) => ref.score > 0);
 }
 
+// src/arkui-list.ts
+var FILTER = /\bfilter(?:s|ed|ing)?\b|筛选|过滤/i;
+var COMPLETION = /\b(?:completed|finished|done)\b|已完成|未完成/i;
+var TOGGLE = /\b(?:toggle|switch|visibility)\b|开关|切换/i;
+var LIST = /\b(?:lists?|rows?|items?|tasks?|todos?|todolist|foreach)\b|列表|清单|任务|条目|待办/i;
+var VISIBILITY = /\b(?:show|hide|exclude)\s+(?:(?:all|the|only|already)\s+){0,2}(?:completed|finished|done)\b(?!\s+(?:badges?|icons?|labels?)\b)|(?:显示|隐藏)(?:所有|全部)?[未已]完成(?!图标|标签|徽标)/i;
+function arkUIListChecks(task) {
+  if (LEGACY_TASK.test(task) || NATIVE_TASK.test(task) && !ARKTS_TASK.test(task)) return;
+  const search = SEARCH_CONTROL.test(task);
+  const filter = VISIBILITY.test(task) || COMPLETION.test(task) && (TOGGLE.test(task) || FILTER.test(task)) || FILTER.test(task) && LIST.test(task) && (!search || /\bfilter\s+by\b|按.+筛选/i.test(task));
+  if (!search && !filter) return;
+  return {
+    implementation: [
+      "For a reactive ArkUI list, preserve the project's state model. Keep the source collection intact and key rows by stable IDs.",
+      "Pass the observed collection and current query or filter explicitly to the pure helper used by ForEach so async loads and state changes re-render.",
+      filter && "When a child changes filter membership, notify the parent. Update the model once and invalidate the observed collection (for example, reassign a copy in V1)."
+    ].filter(Boolean).join(" "),
+    search: search ? "Wait for seeded rows, enter a matching query, clear it, enter a nonmatch, then clear again. Check row identities at every step." : void 0,
+    filter: filter ? "Hide a known subset, restore it, then hide it again. Change a visible row so it no longer matches and check that it disappears immediately without toggling again." : void 0,
+    verification: "Exercise applicable steps on a device or emulator. Compare actual rendered row IDs with independent fixture IDs using verify-ui --trace (see CLI help). If only compiled, report UI behavior as unverified."
+  };
+}
+function object(value2) {
+  return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
+}
+function rows(value2) {
+  return Array.isArray(value2) && value2.every((id) => typeof id === "string" && id.trim().length > 0);
+}
+function verifyUITrace(input) {
+  const invalid = (note) => ({ status: "inconclusive", note });
+  if (!object(input) || !object(input.observed)) return invalid("Expected a JSON trace with observed row IDs.");
+  const { scenario, all, matching, removed, observed } = input;
+  if (scenario !== "search" && scenario !== "filter") return invalid("Expected a search or filter scenario.");
+  if (!rows(all) || !rows(matching)) return invalid("Supply all and matching as arrays of string IDs.");
+  const ids = new Set(all);
+  if (ids.size !== all.length || !matching.length || matching.length >= all.length || new Set(matching).size !== matching.length || !matching.every((id) => ids.has(id))) {
+    return invalid("Use unique fixture IDs and a nonempty, proper matching subset.");
+  }
+  const expected = { initial: all, filtered: matching };
+  if (scenario === "search") {
+    expected.cleared = all;
+    expected.noMatch = [];
+    expected.restored = all;
+  } else {
+    if (typeof removed !== "string" || !matching.includes(removed)) return invalid("Specify a matching row ID to remove.");
+    expected.restored = all;
+    expected.filteredAgain = matching;
+    expected.afterChange = matching.filter((id) => id !== removed);
+  }
+  let missing;
+  for (const [step, wanted] of Object.entries(expected)) {
+    const actual = observed[step];
+    if (!rows(actual)) {
+      missing ??= step;
+    } else if (actual.length !== wanted.length || wanted.some((id, index) => id !== actual[index])) {
+      return { status: "fail", step, note: "Rendered rows differ from the expected IDs or order." };
+    }
+  }
+  return missing ? { status: "inconclusive", step: missing, note: "Missing or invalid rendered rows." } : { status: "pass" };
+}
+
 // src/documentation/cache.ts
 import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
 import { constants as constants3 } from "node:fs";
-import { lstat, mkdir as mkdir2, mkdtemp, open as open3, readdir as readdir4, rename as rename2, rm as rm2, rmdir, writeFile as writeFile2 } from "node:fs/promises";
-import { join as join5, resolve as resolve4 } from "node:path";
+import { lstat as lstat2, mkdir as mkdir2, mkdtemp, open as open3, readdir as readdir4, rename as rename2, rm as rm2, rmdir, writeFile as writeFile2 } from "node:fs/promises";
+import { join as join6, resolve as resolve4 } from "node:path";
 import { setTimeout as delay } from "node:timers/promises";
 var documentationCacheLimits = {
   resourceBytes: 6 * 1024 * 1024,
@@ -6092,7 +6214,7 @@ async function atomicWrite(path3, contents) {
   }
 }
 async function releaseWriter(path3, owner) {
-  await rm2(join5(path3, owner), { force: true }).catch(() => {
+  await rm2(join6(path3, owner), { force: true }).catch(() => {
   });
   await rmdir(path3).catch(() => {
   });
@@ -6106,7 +6228,7 @@ function writerExited(pid) {
   }
 }
 async function reapStaleWriter(path3) {
-  const info = await lstat(path3).catch(() => void 0);
+  const info = await lstat2(path3).catch(() => void 0);
   if (!info?.isDirectory()) return;
   const owners = await readdir4(path3).catch(() => []);
   if (!owners.length) await rmdir(path3).catch(() => {
@@ -6115,18 +6237,18 @@ async function reapStaleWriter(path3) {
   const owner = owners[0];
   const match = WRITER_OWNER.exec(owner);
   if (!match) return;
-  const marker = await lstat(join5(path3, owner)).catch(() => void 0);
+  const marker = await lstat2(join6(path3, owner)).catch(() => void 0);
   if (marker?.isFile() && Date.now() - marker.mtimeMs > WRITER_STALE_MS && writerExited(Number(match[1]))) {
     await releaseWriter(path3, owner);
   }
 }
-async function lockCacheWrites(directory) {
-  await mkdir2(directory, { recursive: true, mode: 448 });
-  const stage = await mkdtemp(join5(directory, ".cache-writer-"));
-  const lock2 = join5(directory, ".cache-writer");
+async function lockCacheWrites(directory2) {
+  await mkdir2(directory2, { recursive: true, mode: 448 });
+  const stage = await mkdtemp(join6(directory2, ".cache-writer-"));
+  const lock2 = join6(directory2, ".cache-writer");
   const owner = `${process.pid}-${randomUUID2()}`;
   try {
-    await writeFile2(join5(stage, owner), "", { flag: "wx", mode: 384 });
+    await writeFile2(join6(stage, owner), "", { flag: "wx", mode: 384 });
     for (let attempt = 0; attempt <= WRITER_RETRIES; attempt++) {
       try {
         await rename2(stage, lock2);
@@ -6144,12 +6266,12 @@ async function lockCacheWrites(directory) {
 }
 var DocumentationCache = class {
   directory;
-  constructor(directory) {
-    this.directory = resolve4(directory);
+  constructor(directory2) {
+    this.directory = resolve4(directory2);
   }
   async read(url) {
     try {
-      const raw = await readBounded(join5(this.directory, `${cacheKey(url)}.json`));
+      const raw = await readBounded(join6(this.directory, `${cacheKey(url)}.json`));
       if (!raw) return;
       const entry = JSON.parse(raw);
       if (!isCachedResource(entry) || entry.url !== url) return;
@@ -6175,7 +6297,7 @@ var DocumentationCache = class {
           if (superseded) return previous;
         }
         const key = cacheKey(resource.url);
-        await atomicWrite(join5(this.directory, `${key}.json`), encoded);
+        await atomicWrite(join6(this.directory, `${key}.json`), encoded);
         await this.prune(key);
         return resource;
       } finally {
@@ -6188,7 +6310,7 @@ var DocumentationCache = class {
     const cached = await this.read(resource.url);
     if (!cached || cached.content !== resource.content) return;
     const key = cacheKey(resource.url);
-    const path3 = join5(this.directory, `${key}.${digest2(cached.content)}.md`);
+    const path3 = join6(this.directory, `${key}.${digest2(cached.content)}.md`);
     try {
       if (await readBounded(path3).catch(() => void 0) === cached.content) return path3;
       const unlock = await lockCacheWrites(this.directory);
@@ -6210,9 +6332,9 @@ var DocumentationCache = class {
     const groups = /* @__PURE__ */ new Map();
     const entries = await readdir4(this.directory, { withFileTypes: true });
     await Promise.all(entries.map(async (entry) => {
-      const path3 = join5(this.directory, entry.name);
+      const path3 = join6(this.directory, entry.name);
       if (entry.isDirectory() && WRITER_STAGE.test(entry.name)) {
-        const info2 = await lstat(path3).catch(() => void 0);
+        const info2 = await lstat2(path3).catch(() => void 0);
         if (info2?.isDirectory() && Date.now() - info2.mtimeMs > TEMP_MAX_AGE_MS) {
           await rm2(path3, { recursive: true, force: true }).catch(() => {
           });
@@ -6221,7 +6343,7 @@ var DocumentationCache = class {
       if (!entry.isFile()) return;
       const match = RESOURCE_FILE.exec(entry.name);
       if (!match && !TEMP_FILE.test(entry.name)) return;
-      const info = await lstat(path3).catch(() => void 0);
+      const info = await lstat2(path3).catch(() => void 0);
       if (!info?.isFile()) return;
       if (!match) {
         if (Date.now() - info.mtimeMs > TEMP_MAX_AGE_MS) await rm2(path3, { force: true }).catch(() => {
@@ -6241,7 +6363,7 @@ var DocumentationCache = class {
     const retained = [];
     for (const group of groups.values()) {
       if (!group.metadata) {
-        const metadata = await lstat(join5(this.directory, `${group.key}.json`)).catch(() => void 0);
+        const metadata = await lstat2(join6(this.directory, `${group.key}.json`)).catch(() => void 0);
         if (!metadata?.isFile()) {
           await Promise.all(group.markdown.map((file) => rm2(file.path, { force: true }).catch(() => {
           })));
@@ -6288,7 +6410,7 @@ var DocumentationCache = class {
 
 // src/documentation/runtime.ts
 import { homedir as homedir2 } from "node:os";
-import { join as join6, resolve as resolve5 } from "node:path";
+import { join as join7, resolve as resolve5 } from "node:path";
 
 // src/documentation/huawei.ts
 var HUAWEI_ORIGIN = "https://developer.huawei.com";
@@ -6489,9 +6611,6 @@ var TERM_ALIASES = {
   notifications: "notification"
 };
 var GENERIC_ARTICLE_TERMS = /* @__PURE__ */ new Set(["data", "apis", "file", "local", "settings"]);
-var ARKTS_TASK = /\bArkTS\b/i;
-var NATIVE_TASK = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i;
-var LEGACY_TASK = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i;
 var KIT_ALIASES = {
   arkui: ["\u65B9\u821FUI\u6846\u67B6"],
   arkdata: ["\u65B9\u821F\u6570\u636E\u7BA1\u7406"],
@@ -6503,13 +6622,13 @@ function normalized(value2) {
   return value2.normalize("NFKC").toLowerCase().replace(/[^\p{L}\p{N}+]/gu, "");
 }
 function keywords(value2) {
-  const text = value2.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ");
+  const text = value2.normalize("NFKC").replace(/\bArkTS\b|\.ets\b/gi, " ").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ");
   return new Set(tokenize(text, { dropStructuralCjk: true }).filter((token) => !STOP.has(token)).map((token) => TERM_ALIASES[token] ?? token));
 }
 function matchesCachedArticle(task, kit, article) {
   const variant = articleVariant(article.title, article.url);
-  if (variant === "legacy-js" && !LEGACY_TASK.test(task) || variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task) || variant === "arkts" && NATIVE_TASK.test(task)) return false;
-  if (sharesReferenceTopic(task, article.title)) return true;
+  if (variant === "legacy-js" && !LEGACY_TASK.test(task) || variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task) || variant === "arkts" && (NATIVE_TASK.test(task) || LEGACY_TASK.test(task))) return false;
+  if (sharesReferenceTopic(task, article.title, kit)) return true;
   const kitWords = keywords(kit);
   const relevant = [...keywords(task)].filter((word) => !kitWords.has(word));
   const slug2 = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "";
@@ -6519,8 +6638,8 @@ function matchesCachedArticle(task, kit, article) {
 function articleVariant(title, url) {
   const path3 = new URL(url).pathname;
   if (/(?:\bC\/C\+\+\b|\bC\+\+|\bC API\b|\bNDK\b)/i.test(title) || /\/(?:capi-|native-)/i.test(path3)) return "native";
-  if (/\/(?:js-(?:lite-)?components-|js-service-widget-|ui-js-|js-framework-)/i.test(path3)) return "legacy-js";
-  if (/\bArkTS\b/i.test(title) || /\/(?:ts-basic-components-|arkts-)/i.test(path3)) return "arkts";
+  if (LEGACY_TASK.test(title) || /\/(?:js-(?:lite-)?components-|js-service-widget-|ui-js-|js-framework-)/i.test(path3)) return "legacy-js";
+  if (/\bArkTS\b/i.test(title) || /\/(?:ts-|arkts-)/i.test(path3)) return "arkts";
 }
 function pageFromEntry(entry, headings) {
   if (entry.kind !== "document" || huaweiResourceKind(entry.url) !== "document") return;
@@ -6571,7 +6690,7 @@ function selectOfficialArticles(task, refsByKit, sectionEntries, limit, preferAp
   const compatibility = (page) => {
     if (page.variant === "legacy-js" && !legacyTask) return 0.5;
     if (page.variant === "native" && !nativeTask) return 0.6;
-    if (page.variant === "arkts" && nativeTask) return 0.5;
+    if (page.variant === "arkts" && (nativeTask || legacyTask)) return 0.5;
     return 1;
   };
   const rankedGroups = [];
@@ -6582,12 +6701,12 @@ function selectOfficialArticles(task, refsByKit, sectionEntries, limit, preferAp
       path: page.url,
       title: page.title,
       snippet: new URL(page.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? ""
-    })), group.entries.size);
+    })), group.entries.size, kit);
     for (const result of candidates) {
       const bundled = group.refs.get(normalized(result.title));
       const documentTerms = keywords(result.title + " " + (new URL(result.path).pathname.split("/").at(-1) ?? ""));
       const shared = [...documentTerms].filter((term) => !kitWords.has(term) && requestTerms.has(term));
-      if (!bundled && !shared.length) continue;
+      if (!bundled && !shared.length && !sharesReferenceTopic(task, result.title, kit)) continue;
       const score = result.score + Math.min(shared.length, 3) * 0.55 + (bundled ? bundled.score * 0.35 : 0);
       ranked.set(result.path, {
         kit,
@@ -6662,7 +6781,7 @@ function documentationCacheDirectory(env = process.env) {
   if (env.VERIKIT_DOCS_CACHE_DIR) return resolve5(env.VERIKIT_DOCS_CACHE_DIR);
   if (env.CLAUDE_PLUGIN_DATA) return resolve5(env.CLAUDE_PLUGIN_DATA, "docs");
   const cacheHome = env.XDG_CACHE_HOME || (process.platform === "win32" ? env.LOCALAPPDATA : void 0);
-  return resolve5(cacheHome || join6(homedir2(), ".cache"), "verikit", "docs");
+  return resolve5(cacheHome || join7(homedir2(), ".cache"), "verikit", "docs");
 }
 async function officialDocumentation({
   mode,
@@ -7048,8 +7167,8 @@ function projectHuaweiArticle(markdown, api) {
 
 // src/documentation/kit-build.ts
 import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
-import { lstat as lstat2, mkdir as mkdir3, mkdtemp as mkdtemp2, open as open4, readFile as readFile3, readdir as readdir5, rename as rename3, rm as rm3, rmdir as rmdir2, utimes, writeFile as writeFile3 } from "node:fs/promises";
-import { join as join7, resolve as resolve6 } from "node:path";
+import { lstat as lstat3, mkdir as mkdir3, mkdtemp as mkdtemp2, open as open4, readFile as readFile3, readdir as readdir5, rename as rename3, rm as rm3, rmdir as rmdir2, utimes, writeFile as writeFile3 } from "node:fs/promises";
+import { join as join8, resolve as resolve6 } from "node:path";
 import { setTimeout as delay2 } from "node:timers/promises";
 var VERSION2 = /^(?:[1-9][0-9]{0,2}|[1-9][0-9]{0,2}\.[0-9]{1,2}\.[0-9]{1,2})$/;
 var LABEL = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
@@ -7110,11 +7229,11 @@ function cleanKitMarkdown(markdown) {
 }
 async function plainDirectory(path3, create = false) {
   if (create) await mkdir3(path3, { recursive: true, mode: 448 });
-  return (await lstat2(path3).catch(() => void 0))?.isDirectory() === true;
+  return (await lstat3(path3).catch(() => void 0))?.isDirectory() === true;
 }
 async function readLimited(path3, limit) {
   try {
-    const info = await lstat2(path3);
+    const info = await lstat3(path3);
     if (!info.isFile() || info.size > limit) return;
     const content = await readFile3(path3, "utf8");
     if (Buffer.byteLength(content) <= limit) return content;
@@ -7129,17 +7248,17 @@ async function readJson(path3) {
   }
 }
 async function writePointer(scope, pointer) {
-  const temporary = join7(scope, `.current-${randomUUID3()}.tmp`);
+  const temporary = join8(scope, `.current-${randomUUID3()}.tmp`);
   try {
     await writeFile3(temporary, JSON.stringify(pointer), { mode: 384, flag: "wx" });
-    await rename3(temporary, join7(scope, "current.json"));
+    await rename3(temporary, join8(scope, "current.json"));
   } finally {
     await rm3(temporary, { force: true }).catch(() => {
     });
   }
 }
 async function lock(store) {
-  const path3 = join7(store, ".lock");
+  const path3 = join8(store, ".lock");
   for (let step = 0; step < 12; step++) {
     const handle = await open4(path3, "wx", 384).catch((error) => {
       if (error.code !== "EEXIST") throw error;
@@ -7147,12 +7266,12 @@ async function lock(store) {
     if (handle) {
       const info = await handle.stat().finally(() => handle.close());
       return async () => {
-        const active = await lstat2(path3).catch(() => void 0);
+        const active = await lstat3(path3).catch(() => void 0);
         if (active?.ino === info.ino && active?.dev === info.dev) await rm3(path3, { force: true }).catch(() => {
         });
       };
     }
-    const entry = await lstat2(path3).catch(() => void 0);
+    const entry = await lstat3(path3).catch(() => void 0);
     if (entry?.isFile() && Date.now() - entry.mtimeMs > LOCK_LIFETIME) await rm3(path3, { force: true }).catch(() => {
     });
     await delay2(25);
@@ -7161,31 +7280,31 @@ async function lock(store) {
 async function findStore(identity, create = false) {
   const target = targetKey(identity.target);
   if (!KIT.test(identity.kit) || !target) return;
-  const base = join7(resolve6(identity.directory), "kit-builds");
+  const base = join8(resolve6(identity.directory), "kit-builds");
   if (!await plainDirectory(base, create)) return;
-  const store = join7(base, "v1");
+  const store = join8(base, "v1");
   if (!await plainDirectory(store, create)) return;
   const projectionKey = digest3(JSON.stringify([PROJECTION_REVISION, target])).slice(0, 16);
-  const scope = join7(store, `${identity.kit}-api-${target.api}-${projectionKey}`);
+  const scope = join8(store, `${identity.kit}-api-${target.api}-${projectionKey}`);
   return { store, scope, target };
 }
 async function readCurrent(scope, kit, target, recentOnly = false) {
   if (!await plainDirectory(scope)) return;
-  const pointer = await readJson(join7(scope, "current.json"));
+  const pointer = await readJson(join8(scope, "current.json"));
   if (!pointer || typeof pointer.generation !== "string" || !HASH.test(pointer.generation)) return;
-  const snapshot = join7(scope, pointer.generation);
-  const snapshotInfo = await lstat2(snapshot).catch(() => void 0);
-  if (!snapshotInfo?.isDirectory() || !await plainDirectory(join7(snapshot, "references"))) return;
+  const snapshot = join8(scope, pointer.generation);
+  const snapshotInfo = await lstat3(snapshot).catch(() => void 0);
+  if (!snapshotInfo?.isDirectory() || !await plainDirectory(join8(snapshot, "references"))) return;
   if (recentOnly && snapshotInfo.mtimeMs <= Date.now() - (kitBuildLimits.recentDays - 1) * DAY) return;
-  const manifestPath = join7(snapshot, "manifest.json");
-  const skillPath = join7(snapshot, "SKILL.md");
+  const manifestPath = join8(snapshot, "manifest.json");
+  const skillPath = join8(snapshot, "SKILL.md");
   const manifest = await readJson(manifestPath);
-  if (manifest?.format !== "skill-reference-manifest/v1" || manifest.skill !== kit || JSON.stringify(manifest.target) !== JSON.stringify(target) || !Array.isArray(manifest.references) || !manifest.references.length || manifest.references.length > kitBuildLimits.documents || !(await lstat2(skillPath).catch(() => void 0))?.isFile()) return;
+  if (manifest?.format !== "skill-reference-manifest/v1" || manifest.skill !== kit || JSON.stringify(manifest.target) !== JSON.stringify(target) || !Array.isArray(manifest.references) || !manifest.references.length || manifest.references.length > kitBuildLimits.documents || !(await lstat3(skillPath).catch(() => void 0))?.isFile()) return;
   const references = [];
   for (const ref of manifest.references) {
     if (!ref || typeof ref.path !== "string" || !REFERENCE_PATH.test(ref.path) || !officialUrl(ref.url) || ref.path !== referencePath(ref.url) || typeof ref.title !== "string" || typeof ref.snippet !== "string" || !checkedAtValid(ref.checkedAt) || ref.compatibility !== "versioned" && ref.compatibility !== "projected") return;
-    const localPath = join7(snapshot, ref.path);
-    const info = await lstat2(localPath).catch(() => void 0);
+    const localPath = join8(snapshot, ref.path);
+    const info = await lstat3(localPath).catch(() => void 0);
     if (!info?.isFile() || info.size === 0 || info.size > kitBuildLimits.documentBytes) return;
     const check = pointer.checks?.[ref.path];
     references.push({ ...ref, checkedAt: checkedAtValid(check) ? Math.max(ref.checkedAt, check) : ref.checkedAt, localPath });
@@ -7265,20 +7384,20 @@ async function reserve(store, bytes) {
   const snapshots = [];
   for (const entry of await readdir5(store, { withFileTypes: true })) {
     if (!entry.isDirectory()) continue;
-    const scope = join7(store, entry.name);
+    const scope = join8(store, entry.name);
     if (/^\.stage-[a-z0-9]{6}$/i.test(entry.name)) {
       await rm3(scope, { recursive: true, force: true }).catch(() => {
       });
     } else if (SCOPE.test(entry.name)) {
       for (const item of await readdir5(scope, { withFileTypes: true })) {
         if (item.isFile() && /^\.current-[a-f0-9-]{36}\.tmp$/.test(item.name)) {
-          await rm3(join7(scope, item.name), { force: true }).catch(() => {
+          await rm3(join8(scope, item.name), { force: true }).catch(() => {
           });
         }
         if (!item.isDirectory() || !HASH.test(item.name)) continue;
-        const path3 = join7(scope, item.name);
-        const info = await lstat2(path3);
-        const manifest = await readJson(join7(path3, "manifest.json"));
+        const path3 = join8(scope, item.name);
+        const info = await lstat3(path3);
+        const manifest = await readJson(join8(path3, "manifest.json"));
         const size = typeof manifest?.bytes === "number" && manifest.bytes > 0 && manifest.bytes <= kitBuildLimits.snapshotBytes ? manifest.bytes : kitBuildLimits.snapshotBytes;
         snapshots.push({ path: path3, scope, name: item.name, recent: info.mtimeMs, bytes: size });
       }
@@ -7293,7 +7412,7 @@ async function reserve(store, bytes) {
     await rm3(snapshot.path, { recursive: true, force: true });
     count--;
     total -= snapshot.bytes;
-    const pointerFile = join7(snapshot.scope, "current.json");
+    const pointerFile = join8(snapshot.scope, "current.json");
     if ((await readJson(pointerFile))?.generation === snapshot.name) await rm3(pointerFile, { force: true });
     await rmdir2(snapshot.scope).catch(() => {
     });
@@ -7301,11 +7420,11 @@ async function reserve(store, bytes) {
   return fits();
 }
 async function matchingSnapshot(path3, skill, references, documents) {
-  if (!await plainDirectory(path3) || !await plainDirectory(join7(path3, "references")) || await readLimited(join7(path3, "SKILL.md"), 128e3) !== skill) return false;
-  const stored = await readJson(join7(path3, "manifest.json"));
+  if (!await plainDirectory(path3) || !await plainDirectory(join8(path3, "references")) || await readLimited(join8(path3, "SKILL.md"), 128e3) !== skill) return false;
+  const stored = await readJson(join8(path3, "manifest.json"));
   if (stored?.format !== "skill-reference-manifest/v1" || !Array.isArray(stored.references) || stored.references.length !== references.length) return false;
   const matches = await Promise.all(references.map(
-    async (ref, index) => stored.references[index]?.url === ref.url && stored.references[index]?.path === ref.path && await readLimited(join7(path3, ref.path), kitBuildLimits.documentBytes) === documents[index].markdown
+    async (ref, index) => stored.references[index]?.url === ref.url && stored.references[index]?.path === ref.path && await readLimited(join8(path3, ref.path), kitBuildLimits.documentBytes) === documents[index].markdown
   ));
   return matches.every(Boolean);
 }
@@ -7313,25 +7432,25 @@ async function buildSnapshot(store, scope, hash, skill, manifest, documents) {
   if (!await plainDirectory(scope, true)) return;
   let generation;
   for (const candidate of [hash, digest3(`${hash}:rebuild:1`), digest3(`${hash}:rebuild:2`)]) {
-    const path3 = join7(scope, candidate);
-    if (!await lstat2(path3).catch(() => void 0)) {
+    const path3 = join8(scope, candidate);
+    if (!await lstat3(path3).catch(() => void 0)) {
       generation = candidate;
       break;
     }
     if (await matchingSnapshot(path3, skill, manifest.references, documents)) return candidate;
   }
   if (!generation || !await reserve(store, manifest.bytes) || !await plainDirectory(scope, true)) return;
-  const stage = await mkdtemp2(join7(store, ".stage-"));
+  const stage = await mkdtemp2(join8(store, ".stage-"));
   try {
-    await mkdir3(join7(stage, "references"), { mode: 448 });
+    await mkdir3(join8(stage, "references"), { mode: 448 });
     const results = await Promise.allSettled([
-      writeFile3(join7(stage, "SKILL.md"), skill, { mode: 384 }),
-      writeFile3(join7(stage, "manifest.json"), JSON.stringify(manifest, null, 2), { mode: 384 }),
-      ...documents.map((doc, index) => writeFile3(join7(stage, manifest.references[index].path), doc.markdown, { mode: 384 }))
+      writeFile3(join8(stage, "SKILL.md"), skill, { mode: 384 }),
+      writeFile3(join8(stage, "manifest.json"), JSON.stringify(manifest, null, 2), { mode: 384 }),
+      ...documents.map((doc, index) => writeFile3(join8(stage, manifest.references[index].path), doc.markdown, { mode: 384 }))
     ]);
     const failure = results.find((result) => result.status === "rejected");
     if (failure) throw failure.reason;
-    await rename3(stage, join7(scope, generation));
+    await rename3(stage, join8(scope, generation));
     return generation;
   } finally {
     await rm3(stage, { recursive: true, force: true }).catch(() => {
@@ -7349,7 +7468,7 @@ async function rebuildKit(identity) {
       const previous = await readCurrent(scope, identity.kit, target);
       const removed = new Set(identity.removeUrls);
       const invalidate = previous?.references.some((ref) => removed.has(ref.url));
-      const retireUnsafe = () => invalidate ? rm3(join7(scope, "current.json"), { force: true }).catch(() => {
+      const retireUnsafe = () => invalidate ? rm3(join8(scope, "current.json"), { force: true }).catch(() => {
       }) : void 0;
       try {
         const latest = /* @__PURE__ */ new Map();
@@ -7437,7 +7556,7 @@ function forTask(built, kit, task, refs) {
     path: r.path,
     title: r.title,
     snippet: r.snippet ?? r.title
-  })), refs);
+  })), refs, kit);
   if (!ranked.length) return;
   return {
     api_version: built.api,
@@ -7469,7 +7588,7 @@ function targetForSdk(sdk) {
     targetApi: normalizeApiVersion(sdk.targetSdkVersion)
   };
 }
-async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, refs }) {
+async function readCachedAdaptiveDocumentation({ directory: directory2, sdk, task, kits, refs }) {
   const target = targetForSdk(sdk);
   if (!target || !kits.length) return;
   const adaptive = /* @__PURE__ */ Object.create(null);
@@ -7477,16 +7596,16 @@ async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, ref
   const matched = [];
   const now = Date.now();
   for (const kit of kits) {
-    const built = await readRebuiltKit({ directory, kit, target });
+    const built = await readRebuiltKit({ directory: directory2, kit, target });
     if (!built) return;
     const ranked = forTask(built, kit, task, refs);
     if (!ranked) return;
     matched.push(...ranked.references);
     adaptive[kit] = ranked;
     const urls = ranked.references.filter((ref) => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now)).slice(0, AUTO_ARTICLE_LIMIT).map((ref) => ref.url);
-    if (urls.length) jobs.push({ directory, kit, target, urls });
+    if (urls.length) jobs.push({ directory: directory2, kit, target, urls });
   }
-  if (!coversReferenceTopics(task, matched)) return;
+  if (!coversReferenceTopics(task, matched, adaptive.arkui?.references)) return;
   return {
     jobs,
     result: {
@@ -7502,7 +7621,7 @@ async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, ref
     }
   };
 }
-async function updateKit({ directory, kit, target, cache }, references, missing) {
+async function updateKit({ directory: directory2, kit, target, cache }, references, missing) {
   const documents = [];
   const removeUrls = [];
   let unverified = 0;
@@ -7529,12 +7648,12 @@ async function updateKit({ directory, kit, target, cache }, references, missing)
       if (documents.some((doc) => !missing.has(doc.url) && doc.title === title)) removeUrls.push(url);
     }
   }
-  const built = documents.length || removeUrls.length ? await rebuildKit({ directory, kit, target, documents, removeUrls }) : await readRebuiltKit({ directory, kit, target });
+  const built = documents.length || removeUrls.length ? await rebuildKit({ directory: directory2, kit, target, documents, removeUrls }) : await readRebuiltKit({ directory: directory2, kit, target });
   return { built, unverified };
 }
-async function refreshCachedKit({ directory, kit, target, urls }) {
-  const cache = new DocumentationCache(directory);
-  const published = await readRebuiltKit({ directory, kit, target });
+async function refreshCachedKit({ directory: directory2, kit, target, urls }) {
+  const cache = new DocumentationCache(directory2);
+  const published = await readRebuiltKit({ directory: directory2, kit, target });
   const titles = new Map(published?.references.map((ref) => [ref.url, ref.title]));
   const task = urls.map((url) => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ");
   const fetched = await officialDocumentation({
@@ -7552,10 +7671,10 @@ async function refreshCachedKit({ directory, kit, target, urls }) {
       const title = titles.get(url) ?? references.find((ref) => ref.url === url)?.title;
       if (title) missing.set(url, title);
     }
-    await updateKit({ directory, kit, target, cache }, references, missing);
+    await updateKit({ directory: directory2, kit, target, cache }, references, missing);
   }
 }
-async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fetched }) {
+async function adaptDocumentation({ directory: directory2, cache, sdk, task, kits, refs, fetched }) {
   const documentation = fetched.documentation;
   const adaptive = /* @__PURE__ */ Object.create(null);
   const unverified = /* @__PURE__ */ Object.create(null);
@@ -7572,14 +7691,14 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
     };
   }
   for (const kit of kits) {
-    const refreshed = await updateKit({ directory, kit, target, cache }, fetched.official_references[kit]);
+    const refreshed = await updateKit({ directory: directory2, kit, target, cache }, fetched.official_references[kit]);
     const { built } = refreshed;
     if (refreshed.unverified) unverified[kit] = refreshed.unverified;
     const ranked = built && forTask(built, kit, task, refs);
     if (ranked) adaptive[kit] = ranked;
   }
   const matched = Object.values(adaptive).flatMap((kit) => kit.references);
-  const coversTopics = coversReferenceTopics(task, matched);
+  const coversTopics = coversReferenceTopics(task, matched, adaptive.arkui?.references);
   const fallback = kits.filter((kit) => !adaptive[kit] || !coversTopics);
   return {
     // For a known SDK, only projected snapshots are suitable as implementation
@@ -7599,8 +7718,8 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
 // src/documentation/background.ts
 import { spawn } from "node:child_process";
 import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
-import { lstat as lstat3, mkdir as mkdir4, mkdtemp as mkdtemp3, readdir as readdir6, readFile as readFile4, rename as rename4, rm as rm4, rmdir as rmdir3, utimes as utimes2, writeFile as writeFile4 } from "node:fs/promises";
-import { join as join8, resolve as resolve7 } from "node:path";
+import { lstat as lstat4, mkdir as mkdir4, mkdtemp as mkdtemp3, readdir as readdir6, readFile as readFile4, rename as rename4, rm as rm4, rmdir as rmdir3, utimes as utimes2, writeFile as writeFile4 } from "node:fs/promises";
+import { join as join9, resolve as resolve7 } from "node:path";
 var KIT2 = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var LABEL2 = /^[a-z0-9][a-z0-9_.-]{0,63}$/i;
 var TOKEN = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
@@ -7611,13 +7730,13 @@ var MAX_PAYLOAD_BYTES = 8192;
 var WORKER_TIMEOUT_MS = 15e3;
 var QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5e3;
 var REFRESH_QUIET_MS = 6e4;
-function object(value2) {
+function object2(value2) {
   return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
 }
 function normalizeJob(value2) {
-  if (!object(value2)) return;
-  const { directory, kit, target, urls } = value2;
-  if (typeof directory !== "string" || !directory || directory.includes("\0") || typeof kit !== "string" || !KIT2.test(kit) || !object(target) || !Array.isArray(urls) || urls.length < 1 || urls.length > MAX_URLS || !urls.every((url) => typeof url === "string" && huaweiResourceKind(url) === "document")) return;
+  if (!object2(value2)) return;
+  const { directory: directory2, kit, target, urls } = value2;
+  if (typeof directory2 !== "string" || !directory2 || directory2.includes("\0") || typeof kit !== "string" || !KIT2.test(kit) || !object2(target) || !Array.isArray(urls) || urls.length < 1 || urls.length > MAX_URLS || !urls.every((url) => typeof url === "string" && huaweiResourceKind(url) === "document")) return;
   const { runtime, product } = target;
   if (runtime !== void 0 && (typeof runtime !== "string" || !LABEL2.test(runtime))) return;
   if (product !== void 0 && (typeof product !== "string" || !LABEL2.test(product))) return;
@@ -7627,33 +7746,33 @@ function normalizeJob(value2) {
   const targetApi = normalizeApiVersion(target.targetApi);
   if (!api || target.minApi !== void 0 && !minApi || target.compileApi !== void 0 && !compileApi || target.targetApi !== void 0 && !targetApi) return;
   return {
-    directory: resolve7(directory),
+    directory: resolve7(directory2),
     kit,
     target: { api, minApi, runtime, product, compileApi, targetApi },
     urls: [...new Set(urls.map((url) => new URL(url).href))]
   };
 }
 function leasePaths(job) {
-  const store = join8(job.directory, "background-refresh", "v1");
+  const store = join9(job.directory, "background-refresh", "v1");
   const key = createHash4("sha256").update(JSON.stringify([job.kit, job.target])).digest("hex");
-  return { store, scope: join8(store, key) };
+  return { store, scope: join9(store, key) };
 }
 function liveSince(modified, lifetime) {
   const age = Date.now() - modified;
   return age >= 0 && age < lifetime;
 }
 async function removeMarker(scope, marker) {
-  await rm4(join8(scope, marker), { force: true }).catch(() => {
+  await rm4(join9(scope, marker), { force: true }).catch(() => {
   });
   await rmdir3(scope).catch(() => {
   });
 }
 async function leaseAvailable(scope) {
-  const directory = await lstat3(scope).catch((error) => {
+  const directory2 = await lstat4(scope).catch((error) => {
     if (error.code !== "ENOENT") throw error;
   });
-  if (!directory) return true;
-  if (!directory.isDirectory()) return false;
+  if (!directory2) return true;
+  if (!directory2.isDirectory()) return false;
   const markers = await readdir6(scope).catch((error) => {
     if (error.code !== "ENOENT") throw error;
     return [];
@@ -7661,7 +7780,7 @@ async function leaseAvailable(scope) {
   for (const marker of markers) {
     const match = MARKER.exec(marker);
     if (!match) return false;
-    const info = await lstat3(join8(scope, marker)).catch(() => void 0);
+    const info = await lstat4(join9(scope, marker)).catch(() => void 0);
     if (info?.isFile() && liveSince(info.mtimeMs, match[1] === "queued" ? QUEUE_LIFETIME_MS : REFRESH_QUIET_MS)) return false;
     await removeMarker(scope, marker);
   }
@@ -7670,9 +7789,9 @@ async function leaseAvailable(scope) {
   return true;
 }
 async function installLease(store, scope, marker, payload) {
-  const stage = await mkdtemp3(join8(store, ".stage-"));
+  const stage = await mkdtemp3(join9(store, ".stage-"));
   try {
-    await writeFile4(join8(stage, marker), payload, { flag: "wx", mode: 384 });
+    await writeFile4(join9(stage, marker), payload, { flag: "wx", mode: 384 });
     await rename4(stage, scope);
   } finally {
     await rm4(stage, { recursive: true, force: true }).catch(() => {
@@ -7689,7 +7808,7 @@ async function queueDocumentationRefresh(entrypoint, job) {
     const { store, scope } = leasePaths(normalized2);
     if (!await leaseAvailable(scope)) return false;
     await mkdir4(store, { recursive: true, mode: 448 });
-    if (!(await lstat3(store)).isDirectory()) return false;
+    if (!(await lstat4(store)).isDirectory()) return false;
     const marker = `queued-${token}.json`;
     await installLease(store, scope, marker, payload);
     try {
@@ -7718,13 +7837,13 @@ async function runDocumentationRefresh(payload, refresh) {
     if (typeof payload !== "string" || Buffer.byteLength(payload) > MAX_PAYLOAD_BYTES) return;
     const parsed = JSON.parse(payload);
     const job = normalizeJob(parsed);
-    if (!job || !object(parsed) || typeof parsed.token !== "string" || !TOKEN.test(parsed.token)) return;
+    if (!job || !object2(parsed) || typeof parsed.token !== "string" || !TOKEN.test(parsed.token)) return;
     timeout = setTimeout(() => process.exit(0), WORKER_TIMEOUT_MS);
     const { store, scope } = leasePaths(job);
-    if (!(await lstat3(scope)).isDirectory()) return;
-    const queued = join8(scope, `queued-${parsed.token}.json`);
-    const running = join8(scope, `running-${parsed.token}.json`);
-    const info = await lstat3(queued);
+    if (!(await lstat4(scope)).isDirectory()) return;
+    const queued = join9(scope, `queued-${parsed.token}.json`);
+    const running = join9(scope, `running-${parsed.token}.json`);
+    const info = await lstat4(queued);
     if (!info.isFile() || info.size !== Buffer.byteLength(payload) || !liveSince(info.mtimeMs, QUEUE_LIFETIME_MS) || await readFile4(queued, "utf8") !== payload) return;
     await rename4(queued, running);
     started = true;
@@ -7733,12 +7852,12 @@ async function runDocumentationRefresh(payload, refresh) {
     } finally {
       const now = /* @__PURE__ */ new Date();
       await utimes2(running, now, now);
-      await rename4(running, join8(scope, `cooldown-${parsed.token}.json`));
+      await rename4(running, join9(scope, `cooldown-${parsed.token}.json`));
       const entries = await readdir6(store, { withFileTypes: true });
       await Promise.allSettled(entries.filter((entry) => entry.isDirectory()).map(async ({ name }) => {
-        const path3 = join8(store, name);
+        const path3 = join9(store, name);
         if (SCOPE2.test(name) && path3 !== scope) await leaseAvailable(path3);
-        if (/^\.stage-[a-z0-9]{6}$/i.test(name) && !liveSince((await lstat3(path3)).mtimeMs, REFRESH_QUIET_MS)) {
+        if (/^\.stage-[a-z0-9]{6}$/i.test(name) && !liveSince((await lstat4(path3)).mtimeMs, REFRESH_QUIET_MS)) {
           await rm4(path3, { recursive: true, force: true });
         }
       }));
@@ -7756,8 +7875,8 @@ import { createHash as createHash5 } from "node:crypto";
 // src/recipes/corpus.ts
 var import_json52 = __toESM(require_lib(), 1);
 import { constants as constants4 } from "node:fs";
-import { lstat as lstat4, open as open5, readdir as readdir7, realpath as realpath2 } from "node:fs/promises";
-import { dirname as dirname3, isAbsolute as isAbsolute2, join as join9, relative as relative2, resolve as resolve8, sep as sep2 } from "node:path";
+import { lstat as lstat5, open as open5, readdir as readdir7, realpath as realpath2 } from "node:fs/promises";
+import { dirname as dirname3, isAbsolute as isAbsolute2, join as join10, relative as relative2, resolve as resolve8, sep as sep2 } from "node:path";
 var MAX_PROFILE_BYTES2 = 256 * 1024;
 var MAX_SOURCE_BYTES = 1024 * 1024;
 var ignored = /* @__PURE__ */ new Set([
@@ -7798,13 +7917,13 @@ function moduleScope(root, path3) {
   const name = projectPath(root, path3);
   if (name === "." || !isAbsolute2(name) && !name.split("/").some(ignoredName)) return name;
 }
-function object2(value2) {
+function object3(value2) {
   return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
 }
 async function regularText(path3, maxBytes) {
   let file;
   try {
-    const entry = await lstat4(path3);
+    const entry = await lstat5(path3);
     if (!entry.isFile() || entry.size < 1 || entry.size > maxBytes) return;
     file = await open5(path3, constants4.O_RDONLY | (constants4.O_NONBLOCK ?? 0) | (constants4.O_NOFOLLOW ?? 0));
     const info = await file.stat();
@@ -7833,47 +7952,47 @@ async function readConfig(path3) {
 }
 async function realDirectory(path3) {
   try {
-    return await realpath2(path3) === path3 && (await lstat4(path3)).isDirectory();
+    return await realpath2(path3) === path3 && (await lstat5(path3)).isDirectory();
   } catch (error) {
     if (["ENOENT", "ENOTDIR", "ELOOP"].includes(error.code ?? "")) return false;
     throw error;
   }
 }
-async function hvigorModules(directory) {
-  const config = await readConfig(join9(directory, "build-profile.json5"));
-  if (!object2(config) || !object2(config.app) || !Array.isArray(config.modules)) return [];
+async function hvigorModules(directory2) {
+  const config = await readConfig(join10(directory2, "build-profile.json5"));
+  if (!object3(config) || !object3(config.app) || !Array.isArray(config.modules)) return [];
   const modules = /* @__PURE__ */ new Set();
   for (const module of config.modules) {
-    if (!object2(module) || typeof module.srcPath !== "string" || !module.srcPath.trim() || isAbsolute2(module.srcPath)) continue;
-    const path3 = resolve8(directory, module.srcPath);
-    const name = moduleScope(directory, path3);
+    if (!object3(module) || typeof module.srcPath !== "string" || !module.srcPath.trim() || isAbsolute2(module.srcPath)) continue;
+    const path3 = resolve8(directory2, module.srcPath);
+    const name = moduleScope(directory2, path3);
     if (name && await realDirectory(path3)) modules.add(name);
   }
   return [...modules].sort();
 }
-async function gradleModules(directory) {
-  const main2 = join9(directory, "entry", "src", "main");
+async function gradleModules(directory2) {
+  const main2 = join10(directory2, "entry", "src", "main");
   if (!await realDirectory(main2)) return [];
-  const config = await readConfig(join9(main2, "config.json"));
-  return object2(config) && object2(config.app) && typeof config.app.bundleName === "string" && object2(config.module) ? ["entry"] : [];
+  const config = await readConfig(join10(main2, "config.json"));
+  return object3(config) && object3(config.app) && typeof config.app.bundleName === "string" && object3(config.module) ? ["entry"] : [];
 }
 async function discoverRecipeProjects(corpusDir) {
   const root = await realpath2(corpusDir);
   const projects = [];
-  async function visit(directory) {
-    const entries = await readdir7(directory, { withFileTypes: true });
+  async function visit(directory2) {
+    const entries = await readdir7(directory2, { withFileTypes: true });
     const files = new Set(entries.filter((entry) => entry.isFile()).map((entry) => entry.name));
     const hasGradle = (files.has("settings.gradle") || files.has("settings.gradle.kts")) && (files.has("build.gradle") || files.has("build.gradle.kts"));
-    const hvigor = files.has("build-profile.json5") ? await hvigorModules(directory) : [];
-    const modules = hvigor.length ? hvigor : hasGradle ? await gradleModules(directory) : [];
+    const hvigor = files.has("build-profile.json5") ? await hvigorModules(directory2) : [];
+    const modules = hvigor.length ? hvigor : hasGradle ? await gradleModules(directory2) : [];
     if (modules.length) projects.push({
-      root: directory,
-      id: projectPath(root, directory),
+      root: directory2,
+      id: projectPath(root, directory2),
       modules,
       layout: hvigor.length ? "hvigor" : "gradle"
     });
     for (const entry of entries) {
-      if (entry.isDirectory() && !ignoredName(entry.name) && entry.name !== "src") await visit(join9(directory, entry.name));
+      if (entry.isDirectory() && !ignoredName(entry.name) && entry.name !== "src") await visit(join10(directory2, entry.name));
     }
   }
   await visit(root);
@@ -7882,9 +8001,9 @@ async function discoverRecipeProjects(corpusDir) {
 async function moduleSdk(project, module) {
   if (project.layout === "gradle") return { status: "unknown" };
   const root = resolve8(project.root);
-  for (let directory = module; directory !== root; directory = dirname3(directory)) {
+  for (let directory2 = module; directory2 !== root; directory2 = dirname3(directory2)) {
     try {
-      if (!(await lstat4(join9(directory, "build-profile.json5"))).isFile()) {
+      if (!(await lstat5(join10(directory2, "build-profile.json5"))).isFile()) {
         return { status: "unknown", reason: "invalid-profile" };
       }
     } catch (error) {
@@ -7899,14 +8018,14 @@ async function listRecipeSources(project) {
   for (const scope of [...project.modules].sort((a, b) => b.split("/").length - a.split("/").length)) {
     const module = resolve8(project.root, scope);
     if (moduleScope(project.root, module) !== scope) continue;
-    const main2 = join9(module, "src", "main");
+    const main2 = join10(module, "src", "main");
     if (!await realDirectory(main2)) continue;
     const sdk = await moduleSdk(project, module);
     if (sdk.runtimeOS === "OpenHarmony") continue;
-    async function visit(directory) {
-      for (const entry of await readdir7(directory, { withFileTypes: true })) {
+    async function visit(directory2) {
+      for (const entry of await readdir7(directory2, { withFileTypes: true })) {
         if (ignoredName(entry.name)) continue;
-        const absolutePath = join9(directory, entry.name);
+        const absolutePath = join10(directory2, entry.name);
         if (entry.isDirectory()) await visit(absolutePath);
         if (!entry.isFile() || !/\.(?:ets|ts|js)$/i.test(entry.name) || /\.(?:d|spec|test|generated)\.(?:ets|ts|js)$/i.test(entry.name)) continue;
         const path3 = projectPath(project.root, absolutePath);
@@ -9139,13 +9258,13 @@ var __dirname = dirname4(__filename);
 var PLUGIN_ROOT = resolve10(__dirname, "..");
 function resolveCatalog(rootArg) {
   const root = resolve10(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
-  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join10(root, dir)));
-  const data = flat ? root : join10(root, "dist");
+  const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join11(root, dir)));
+  const data = flat ? root : join11(root, "dist");
   return {
     root,
-    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join10(data, "contracts"),
-    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join10(data, "manifests"),
-    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join10(data, "compositions", "recipes.json")
+    contracts: process.env.VERIKIT_CONTRACTS_DIR ?? join11(data, "contracts"),
+    manifests: process.env.VERIKIT_MANIFESTS_DIR ?? join11(data, "manifests"),
+    compositions: process.env.VERIKIT_COMPOSITIONS_FILE ?? join11(data, "compositions", "recipes.json")
   };
 }
 async function readCatalogJson(path3) {
@@ -9159,7 +9278,7 @@ async function readCatalogJson(path3) {
   }
 }
 async function loadReferenceManifest(kit, catalog) {
-  const manifest = await readCatalogJson(join10(catalog.manifests, `${kit}.json`));
+  const manifest = await readCatalogJson(join11(catalog.manifests, `${kit}.json`));
   if (manifest?.skill === kit && Array.isArray(manifest.references) && manifest.references.every((ref) => typeof ref?.path === "string" && typeof ref.title === "string" && typeof ref.snippet === "string")) {
     return manifest;
   }
@@ -9185,7 +9304,8 @@ var VALUE_FLAGS = /* @__PURE__ */ new Set([
   "corpus",
   "min-projects",
   "reviews",
-  "feedback-scope"
+  "feedback-scope",
+  "trace"
 ]);
 function parseArgs(argv) {
   const args = argv.slice(2);
@@ -9249,7 +9369,7 @@ async function loadSkills(catalog) {
 `);
     }
   }
-  if (skills.length === 0) fail(`no skills found under ${join10(catalog.root, "skills")}`);
+  if (skills.length === 0) fail(`no skills found under ${join11(catalog.root, "skills")}`);
   process.stderr.write(`verikit: discovered ${skills.length} skill(s) under ${catalog.root}
 `);
   try {
@@ -9315,7 +9435,12 @@ async function cmdForgetFeedback(args) {
   const location = await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation);
   process.stdout.write(JSON.stringify({ status: await forgetFeedback(location) }) + "\n");
 }
-async function addReferences(out, catalog, task, kits, limit, docsMode, selectedKits, sdk) {
+async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selectedKits, sdk) {
+  const task = await referenceTaskForWorkspace(rawTask, sdk?.workspaceRoot);
+  if (selectedKits.includes("arkui")) {
+    const checks = arkUIListChecks(task);
+    if (checks) out.ui_checks = checks;
+  }
   const references = /* @__PURE__ */ Object.create(null);
   const missing = [];
   const unmatched = [];
@@ -9325,7 +9450,7 @@ async function addReferences(out, catalog, task, kits, limit, docsMode, selected
       missing.push(kit);
       continue;
     }
-    const ranked = rankTaskReferences(task, manifest.references, limit);
+    const ranked = rankTaskReferences(task, manifest.references, limit, kit);
     references[kit] = ranked;
     if (!ranked.length) unmatched.push(kit);
   }
@@ -9334,13 +9459,13 @@ async function addReferences(out, catalog, task, kits, limit, docsMode, selected
   if (unmatched.length) out.deep_references_unmatched = unmatched;
   if (!selectedKits.length || catalog.root !== PLUGIN_ROOT || process.env.VERIKIT_MANIFESTS_DIR) return;
   const refsByKit = Object.fromEntries(selectedKits.map((kit) => [kit, references[kit] ?? []]));
-  const directory = documentationCacheDirectory();
-  const cache = new DocumentationCache(directory);
+  const directory2 = documentationCacheDirectory();
+  const cache = new DocumentationCache(directory2);
   const scoped = sdk && (sdk.status !== "unknown" || sdk.profilePath || sdk.runtimeOS);
   const mayFetch = !scoped || sdk.status === "resolved" && sdk.runtimeOS !== "OpenHarmony";
   const fallback = { official_references: {}, documentation: { mode: docsMode, bundled_fallback_kits: selectedKits } };
   if (docsMode === "auto" && sdk?.status === "resolved") {
-    const cached = await readCachedAdaptiveDocumentation({ directory, sdk, task, kits: selectedKits, refs: limit });
+    const cached = await readCachedAdaptiveDocumentation({ directory: directory2, sdk, task, kits: selectedKits, refs: limit });
     if (cached) {
       let remaining = AUTO_ARTICLE_LIMIT;
       for (const job of cached.jobs) {
@@ -9360,7 +9485,7 @@ async function addReferences(out, catalog, task, kits, limit, docsMode, selected
     }
   }
   try {
-    Object.assign(out, scoped ? await adaptDocumentation({ directory, cache, sdk, task, kits: selectedKits, refs: limit, fetched }) : fetched);
+    Object.assign(out, scoped ? await adaptDocumentation({ directory: directory2, cache, sdk, task, kits: selectedKits, refs: limit, fetched }) : fetched);
   } catch {
     Object.assign(out, fallback);
   }
@@ -9564,6 +9689,19 @@ async function cmdRoute(args) {
   }
   process.stdout.write(JSON.stringify(out) + "\n");
 }
+async function cmdVerifyUI(args) {
+  const path3 = args.flags.get("trace");
+  if (!path3) fail("verify-ui requires --trace <file> or --trace -");
+  let trace;
+  try {
+    trace = JSON.parse(path3 === "-" ? await readStdin() : await readFile5(path3, "utf8"));
+  } catch {
+    trace = null;
+  }
+  const result = verifyUITrace(trace);
+  process.stdout.write(JSON.stringify(result) + "\n");
+  process.exitCode = { pass: 0, fail: 1, inconclusive: 2 }[result.status];
+}
 async function cmdVerify(args) {
   const skillName = args.flags.get("skill");
   if (!skillName) fail("--skill is required");
@@ -9620,6 +9758,7 @@ Commands:
   verikit forget-feedback --task <text> [--workspace <dir>] [--root <dir>]
                           [--product <name>] [--api-version <version>]
   verikit verify --skill <name> --output <text>|@file|- [--judge <script>] [--root <dir>]
+  verikit verify-ui --trace <file>|-
   verikit extract-recipes --corpus <dir> [--min-projects <n>] [--root <dir>]
   verikit compile-recipes --corpus <dir> --reviews <file> [--root <dir>]
 
@@ -9634,6 +9773,11 @@ to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
 Use --judge to explicitly run a trusted local Node.js judge for semantic checks.
+Use verify-ui for an ArkUI list trace captured by a UI test. Supply JSON with
+scenario ("search" or "filter"), all and matching row IDs, and observed arrays.
+Search steps are initial, filtered, cleared, noMatch, restored.
+Filter steps are initial, filtered, restored, filteredAgain, afterChange.
+For filter, also supply removed, the matching ID changed while filtering.
 Recipe extraction scans local source for draft combinations. Compilation checks
 reviewed recipes against current source evidence and adds them to the catalog.
 Use --kit and --remember together to save a Kit selection for the workspace.
@@ -9662,6 +9806,8 @@ async function main() {
       return cmdRoute(args);
     case "verify":
       return cmdVerify(args);
+    case "verify-ui":
+      return cmdVerifyUI(args);
     case "extract-recipes":
       return cmdRecipes(args, false);
     case "compile-recipes":
