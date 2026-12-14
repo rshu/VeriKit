@@ -122,6 +122,17 @@ test("source paths and ordinary ArkUI pages are not localization requests", () =
   }
 })
 
+test("a bare filename keeps adjacent Chinese intent and does not supply a UI feature", () => {
+  const button = route("使用ArkUI修改Search.ets中的按钮", "--project", "--docs", "offline")
+  assert.deepEqual(button.bundle, ["arkui"])
+  assert.equal(button.ui_checks, undefined)
+  const search = route("用ArkUI给待办列表添加搜索框并编辑Index.ets。", "--project", "--docs", "offline")
+  assert.deepEqual(search.bundle, ["arkui"])
+  assert.ok(search.ui_checks.search)
+  const data = route("在页面使用ArkData读写首选项并编辑Main.ets。", "--project", "--docs", "offline")
+  assert.deepEqual(data.bundle, ["arkdata"])
+})
+
 test("reading source or Preferences on a page does not trigger the ebook exclusion", () => {
   const setting = "Use ArkData Preferences to remember the Show Completed toggle on the ToDoList page."
   for (const task of [
