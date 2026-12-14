@@ -1,6 +1,7 @@
 import { rankReferences, type ReferenceDoc } from "@skillcontract/core"
 import { lstat, opendir } from "node:fs/promises"
 import { join } from "node:path"
+import { localizedUI } from "./routing-policy.js"
 
 // A topic in the task can match either language in an SDK document's title.
 // The body snippets still contribute lexical evidence for unlisted topics.
@@ -109,6 +110,7 @@ export function sharesReferenceTopic(task: string, title: string, kit?: string):
 export function rankTaskReferences(task: string, refs: ReferenceDoc[], limit: number, kit?: string) {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task))
   const components = kit === "arkui" ? COMPONENTS.filter(topic => topic.task.test(task)) : []
+  const languageResources = (kit === "localization-kit" || kit === "arkui") && localizedUI(task)
   const arkts = ARKTS_TASK.test(task)
   const native = NATIVE_TASK.test(task)
   const legacy = LEGACY_TASK.test(task)
@@ -125,6 +127,7 @@ export function rankTaskReferences(task: string, refs: ReferenceDoc[], limit: nu
     let score = (byPath.get(path) ?? 0) + 1.1 * titleMatches
     // A specific control takes priority over the surrounding list or screen.
     if (components.some(topic => topic.title.test(title))) score += 2.2
+    if (languageResources && /多语言(?:适配|支持)/.test(title)) score += 1.1
     if (arkts !== native) {
       if (arkts ? NATIVE_TASK.test(title) : ARKTS_TASK.test(title)) score *= 0.2
       else if (arkts ? ARKTS_TASK.test(title) : NATIVE_TASK.test(title)) score *= 1.25

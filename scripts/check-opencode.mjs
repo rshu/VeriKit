@@ -5,7 +5,7 @@ import { once } from "node:events"
 import { access, mkdir, mkdtemp, realpath, rm, writeFile } from "node:fs/promises"
 import { createServer } from "node:http"
 import { tmpdir } from "node:os"
-import { join, resolve } from "node:path"
+import { dirname, join, resolve } from "node:path"
 import { setTimeout as sleep } from "node:timers/promises"
 import { fileURLToPath } from "node:url"
 
@@ -217,12 +217,17 @@ try {
 
   let since = requests.length
   await run(task, cwd, env)
-  const automatic = routing(routedSystem(task, since))
+  const automaticText = routedSystem(task, since)
+  assert.match(automaticText, /Do not call the `skill` tool with VeriKit Kit slugs/)
+  assert.match(automaticText, /`read` tool/)
+  const automatic = routing(automaticText)
   assert.equal(automatic.routing.status, "single_kit")
   assert.deepEqual(automatic.bundle, ["arkdata"])
   assert.deepEqual(automatic.documentation.bundled_fallback_kits, ["arkdata"])
   assert.equal(await realpath(automatic.bundled_skills.arkdata), join(await realpath(pluginRoot), "skills", "arkdata", "SKILL.md"))
   await access(automatic.bundled_skills.arkdata)
+  const first = automatic.deep_references.arkdata[0]
+  await access(join(dirname(automatic.bundled_skills.arkdata), first.path))
 
   since = requests.length
   await run(unrelated, cwd, env)
@@ -232,6 +237,7 @@ try {
   const called = events.find(event => event.type === "tool_use" && event.part?.tool === requestedTool.function.name)
   assert.equal(called?.part.state.status, "completed", JSON.stringify(events))
   assert.deepEqual(routing(called.part.state.output).selected_kits, ["arkdata"])
+  assert.match(called.part.state.output, /Do not call the `skill` tool with VeriKit Kit slugs/)
   await assert.rejects(access(env.VERIKIT_FEEDBACK_DIR), { code: "ENOENT" })
 
   since = requests.length

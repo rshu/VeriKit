@@ -2,7 +2,7 @@ import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { dirname, join } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import plugin from "@verikit/claude-code-plugin/server"
@@ -100,6 +100,14 @@ function routeData(content) {
   return JSON.parse(data)
 }
 
+function checkFileAccess(content) {
+  const guidance = content.split("</verikit-routing>")[1]
+  assert.match(guidance, /Do not call (?:the )?`skill` tool/)
+  assert.match(guidance, /`read` tool/)
+  assert.match(guidance, /local_path/)
+  assert.match(guidance, /deep_references.*relative to.*bundled_skills/)
+}
+
 test("OpenCode includes active-filter checks for reactive ArkUI lists", async t => {
   const f = await fixture(t)
   const [context] = await f.modelRequest([userMessage("filter", "Use ArkUI to add a Show completed switch to the ToDoList page.")])
@@ -109,6 +117,26 @@ test("OpenCode includes active-filter checks for reactive ArkUI lists", async t 
   assert.match(route.ui_checks.filter, /disappears immediately/)
   assert.equal(route.ui_checks.search, undefined)
   assert.match(context.text, /follow ui_checks/)
+})
+
+test("OpenCode directs the model to readable TodoList guides without native Kit lookups", async t => {
+  const f = await fixture(t)
+  const pages = join(f.directory12, "ets", "pages")
+  await mkdir(pages, { recursive: true })
+  await writeFile(join(pages, "ToDoListPage.ets"), "@Entry @Component struct ToDoListPage {}")
+  for (const [kit, request, guide] of [
+    ["arkui", "Use ArkUI to add a Show completed switch to the ToDoList page.", /Toggle/],
+    ["arkdata", "Use ArkData Preferences to remember the toggle on the ToDoList page. Read existing source first.", /首选项.*ArkTS/],
+  ]) {
+    const [context] = await f.modelRequest([userMessage(kit, request)])
+    checkFileAccess(context.text)
+    const route = routeData(context.text)
+    assert.deepEqual(route.bundle, [kit])
+    const first = route.deep_references[kit][0]
+    assert.match(first.title, guide)
+    const path = join(dirname(route.bundled_skills[kit]), first.path)
+    assert.ok((await readFile(path, "utf8")).length)
+  }
 })
 
 async function preferencesText(route) {
@@ -125,6 +153,7 @@ test("OpenCode adds transient routing for a HarmonyOS user turn and reuses it on
   assert.equal(initial.length, 1)
   assert.equal(initial[0].type, "text")
   const first = routeData(initial[0].text)
+  checkFileAccess(initial[0].text)
   assert.equal(first.routing.relevant, true)
   assert.deepEqual(first.bundle, ["arkdata"])
   assert.equal(first.workspace_sdk.api_version, "12")
@@ -190,6 +219,7 @@ test("OpenCode slash command and explicit tool use the session workspace and pre
   assert.equal(commandData.workspace_sdk.api_version, "22")
   assert.deepEqual(commandData.documentation.bundled_fallback_kits, ["arkdata"])
   assert.match(commandRoute[0].text, /manual VeriKit route/)
+  checkFileAccess(commandRoute[0].text)
   const literalCommand = await f.modelRequest([userMessage("literal-command", `/verikit-route ${text}`)], sessionID)
   assert.deepEqual(literalCommand, commandRoute)
 
@@ -201,7 +231,9 @@ test("OpenCode slash command and explicit tool use the session workspace and pre
   assert.deepEqual(automatic.bundle, ["arkdata"])
 
   await f.seedPreferences("Use the supported references from the exact SDK.", Date.now())
-  const exact = routeData((await tool.execute({ task, kits: ["arkdata"] }, toolContext)).content)
+  const result = await tool.execute({ task, kits: ["arkdata"] }, toolContext)
+  checkFileAccess(result.content)
+  const exact = routeData(result.content)
   assert.deepEqual(exact.selected_kits, ["arkdata"])
   assert.equal(exact.workspace_sdk.api_version, "22")
   assert.equal(exact.adaptive_kits.arkdata.api_version, "22")
@@ -215,6 +247,7 @@ test("OpenCode remembers an explicit user choice and keeps model tool picks temp
   const command = `verikit remember ${kits.join(",")} | ${task}`
   const [first] = await f.modelRequest([userMessage("first-route", task)])
   assert.equal(routeData(first.text).routing.status, "conflict")
+  assert.doesNotMatch(first.text, /`read` tool/)
   const modelPick = await f.tools.get("verikit_route").execute({ task: command, kits }, { sessionID: "default-session" })
   assert.deepEqual(routeData(modelPick.content).selected_kits, kits)
   assert.deepEqual(await f.modelRequest([{ role: "assistant", content: command }]), [])
@@ -232,10 +265,12 @@ test("OpenCode remembers an explicit user choice and keeps model tool picks temp
   const saved = await f.modelRequest([userChoice])
   assert.deepEqual(routeData(saved[0].text).selected_kits, kits)
   assert.equal(routeData(saved[0].text).feedback.status, "recorded")
+  assert.doesNotMatch(saved[0].text, /`read` tool/)
   assert.deepEqual(await f.modelRequest([userChoice, { role: "tool", content: [{ type: "tool-result" }] }]), saved)
 
   const [later] = await f.modelRequest([userMessage("another-session", task)], "same-workspace")
   const reused = routeData(later.text)
+  checkFileAccess(later.text)
   assert.deepEqual(reused.bundle, kits)
   assert.equal(reused.routing.status, "remembered")
   assert.deepEqual(reused.feedback, { status: "reused", match: "exact" })
