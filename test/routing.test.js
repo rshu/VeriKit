@@ -122,6 +122,95 @@ test("source paths and ordinary ArkUI pages are not localization requests", () =
   }
 })
 
+test("instructions about editing, testing and reporting do not imply a feature recipe", () => {
+  const controls = [
+    [[
+      "Use ArkUI to add a Show completed switch to the ToDoList page.",
+      "Edit entry/src/main/ets/pages/ToDoListPage.ets and its row component as needed.",
+      "Start with the switch on, hide completed tasks when off, and restore them when on.",
+      "While hidden, completing another task should immediately remove its row.",
+      "Keep task IDs and existing behavior.",
+      "Use only project file read and edit tools.",
+      "I will run the build and device tests.",
+      "Report the actual VeriKit route status, selected Kits, first reference and any verification guidance you received.",
+    ].join(" "), /Toggle/],
+    [[
+      "Use ArkUI to add a search box to the ToDoList page.",
+      "Edit entry/src/main/ets/pages/ToDoListPage.ets.",
+      "Filter the task list case-insensitively as I type, restore all tasks on clear, and show zero matches for unknown text.",
+      "Keep toggling and task IDs intact.",
+      "Make the edits yourself.",
+      "Use only project file read and edit tools.",
+      "I will run the build and device tests.",
+      "Report the actual VeriKit route status, selected Kits, first reference and UI checks you received, then summarize briefly.",
+    ].join(" "), /TextInput.*Search/],
+    ["Use ArkUI to show the current status. No uploads or downloads."],
+    ["Use ArkUI to read a file and show the UI. Do not process images or EXIF."],
+    ["Use ArkUI to edit this component. I'll run the device tests."],
+    ["Use ArkUI to show a switch component. I will run automated UI tests."],
+    ["Use ArkUI to show network status."],
+    ["Use ArkUI to show network status when offline."],
+    ["Use ArkUI to show network status and save the user's setting."],
+    ["Use ArkUI to add a Show completed switch. Read existing code and report your UI checks."],
+  ]
+  for (const [task, guide] of controls) {
+    const result = route(task, "--project", "--docs", "offline")
+    assert.deepEqual(result.bundle, ["arkui"], task)
+    assert.deepEqual(result.compositions, [], task)
+    if (guide) assert.match(result.deep_references.arkui[0].title, guide)
+  }
+})
+
+test("feature evidence preserves real transfers, image processing and UI tests", () => {
+  for (const [task, recipe] of [
+    ["Use ArkUI to upload or download files and show the status in an ArkUI page.", "core-file-kit-network"],
+    ["Fetch remote content on app launch, cache it locally, and read it offline next time.", "core-file-kit-network"],
+    ["在 ArkUI 页面中上传或下载文件，并展示状态。", "core-file-kit-network"],
+    ["Use ArkUI to read image EXIF in a HarmonyOS app and show it in the UI.", "image"],
+    ["在鸿蒙应用里读取图片 EXIF 并展示到界面上。", "image"],
+    ["Add automated test cases for ArkUI declarative components.", "test"],
+    ["App UI and Lifecycle Automated Testing", "test"],
+    ["Use ArkUI to implement automated testing of UI state and interaction flows after a UIAbility starts", "test"],
+    ["如何测试UIAbility启动后的界面状态和交互流程", "test"],
+    ["需要给ArkUI声明式组件添加自动化测试用例。", "test"],
+  ]) {
+    assert.equal(route(task, "--project", "--docs", "offline").routing.recipes[0]?.id, recipe, task)
+  }
+})
+
+test("explicit UI localization selects the recipe and language resources without overriding exclusions", () => {
+  const request = "Simplified Chinese localization and i18n translations for the TodoList page in entry/src/main/ets/pages/ToDoListPage.ets."
+  for (const task of [
+    "Implement " + request,
+    "Use ArkUI to implement " + request,
+    "Localise the settings screen.",
+    "Translate the settings page into Simplified Chinese.",
+    "Translate the labels on my ArkUI screen into French.",
+    "Use ArkUI to add support for multiple languages on my page.",
+    "Use ArkUI to provide translations for the TodoList screen.",
+    "用 ArkUI 实现待办页面的简体中文本地化。",
+  ]) {
+    const result = route(task, "--project", "--docs", "offline")
+    assert.equal(result.routing.recipes[0]?.id, "localization", task)
+    assert.ok(result.bundle.includes("localization-kit"), task)
+    assert.match(result.deep_references["localization-kit"][0].title, /多语言适配/, task)
+    assert.equal(result.task, task)
+  }
+  for (const task of [
+    "Implement " + request + " Do not use Localization Kit.",
+    "Use ArkUI to list available programming languages. No translation or i18n.",
+    "Use ArkUI to animate a list item's .translate({x: 50}) on tap.",
+    "Use ArkUI to translate a button 20vp along the X axis.",
+    "Use ArkUI to translate a JavaScript page into ArkTS.",
+    "Use ArkUI to edit a localized page. Add a switch. No localization changes.",
+    "Translate the Python API client to Swift for an iOS app.",
+  ]) {
+    const result = route(task, "--project", "--docs", "offline")
+    assert.ok(!result.bundle.includes("localization-kit"), task)
+    assert.ok(result.compositions.every(c => c.id !== "localization"), task)
+  }
+})
+
 test("a bare filename keeps adjacent Chinese intent and does not supply a UI feature", () => {
   const button = route("使用ArkUI修改Search.ets中的按钮", "--project", "--docs", "offline")
   assert.deepEqual(button.bundle, ["arkui"])

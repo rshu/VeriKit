@@ -12,12 +12,49 @@ const SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\][\p{L}\p{N
 const CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi
 const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu
 const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
-const LOCALIZATION_CUES = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|locale(?:s|config)?|i18n|l10n|multi[- ]?lingual|languages?|translat\w*|rtl|right-to-left)\b|国际化|本地化|语言|多语|中英文|翻译|区域设置|用户区域|从右到左/i
+const LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages)\b|国际化|本地化|多语言|多语种|翻译/i
+const LOCALIZATION_CONTEXT = /\b(?:locale(?:s|config)?|languages?|rtl|right-to-left)\b|语言|多语|中英文|区域设置|用户区域|从右到左/i
+const UI_TARGET = /\b(?:arkui|ui|app|pages?|screens?|labels?|strings?|resources?|interface)\b|应用|页面|界面|文案|资源|字符串/i
+const USER_RUNS_CHECKS = /\b(?:(?:i|we)(?:['’]ll| will)\s+(?:run|handle|do)|leave)\s+(?:(?:the|build|and|automated|device|ui|unit|integration|on-device)\s+){0,8}(?:builds?|tests?|checks?|testing)\b(?:\s+to me\b)?/gi
 const GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
   /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
   /\b(?:user|device)(?:['’]s)?\s+(?:(?:current|live)\s+)?position\b|\b(?:current|live)\s+position\s+(?:on|in)\s+(?:(?:a|the)\s+)?map\b|(?:获取|读取|请求|开启|持续|实时|记录|订阅|接入)定位/i,
 ]
+
+// ArkUI also uses translate for movement. Only expand translation requests
+// about language or UI copy, not transforms or source-language conversions.
+function localizationIntent(task: string): boolean {
+  if (LOCALIZATION_INTENT.test(task)) return true
+  return task.split(/[.!?;\n]/).some(clause =>
+    /\btranslat(?:e[ds]?|ing|ions?)\b(?!\s*\()/i.test(clause)
+    && !/\b(?:axis|offset|transforms?|animations?|code|(?:to|into|from)\s+(?:arkts|javascript|typescript))\b|\d\s*(?:vp|px|%)|\b[xy]\s*:/i.test(clause)
+    && /\b(?:translations|text|strings?|labels?|titles?|messages?|locales?|languages?|pages?|screens?|resources?|interface)\b/i.test(clause),
+  )
+}
+
+// These recipes share common words with instructions to read files, edit
+// components, report status or leave testing to the user. Require evidence
+// for the actual feature in the positive part of the request.
+const RECIPE_CUES = new Map<string, (task: string) => boolean>([
+  ["core-file-kit-network", task =>
+    /\b(?:(?:up|down)load\w*|file transfers?)\b|上传|下载|文件传输/i.test(task) ||
+    (/\b(?:remote|servers?|https?|network|online)\b|远端|远程|服务端|服务器|网络/i.test(task)
+      && /\b(?:fetch\w*|requests?|responses?|content|files?|resources?|assets?)\b|获取|请求|响应|内容|文件|资源/i.test(task)
+      && /\b(?:cach(?:e[ds]?|ing)|sav(?:e[ds]?|ing)|offline)\b|缓存|保存|离线/i.test(task))],
+  ["image", task =>
+    /\b(?:images?|imagekit|photos?|pictures?|bitmaps?|pixelmaps?|exif|jpe?g|png|webp|thumbnails?)\b|图片|图像|照片|相片|相册|缩略图/i.test(task)],
+  ["test", task =>
+    /\b(?:(?:unit|ui|automated|automation|integration|end[- ]to[- ]end) test(?:s|ing)?|test (?:cases?|suite|ui|rendering)|uitest|hypium|verify rendering)\b/i.test(task)
+    || /\b(?:write|add|create|implement)\s+(?:\w+\s+){0,3}tests?\b/i.test(task)
+    || /单元测试|自动化测试|界面测试|组件测试|UI\s*测试|测试\s*(?:UIAbility|ArkUI)|验证.{0,12}(?:渲染|点击|状态变化)/i.test(task)],
+  ["localization", task => localizationIntent(task) || LOCALIZATION_CONTEXT.test(task)],
+  ["location", task => GEOLOCATION_CUES.some(cue => cue.test(task))],
+])
+
+export function localizedUI(task: string): boolean {
+  return localizationIntent(task) && UI_TARGET.test(task)
+}
 
 // These cues distinguish capabilities whose general vocabulary overlaps
 // other Kits, such as display controls versus media controls.
@@ -45,6 +82,11 @@ const DIRECT_CAPABILITIES = [
 ]
 
 const CAPABILITIES = [
+  {
+    terms: LOCALIZATION_INTENT,
+    kits: ["localization-kit"],
+    recipe: /\blocalization\b|国际化|本地化/i,
+  },
   {
     terms: /\b(?:networks?|networking|http|websockets?|internet)\b|网络|联网/i,
     kits: ["network-kit", "network-boost-kit", "remote-communication-kit"],
@@ -102,11 +144,16 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
     if (scope.trim()) exclusions.push(scope)
     return " "
   }).trim()
-  const query = evidenceTokens(positiveTask)
-  const rawTokens = new Set(tokenize(positiveTask))
-  const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token))
   const platform = PLATFORM.test(positiveTask)
   const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"))
+  const featureTask = positiveTask.replace(USER_RUNS_CHECKS, " ")
+  // Match the bilingual recipe's "multilingual resources" wording without
+  // changing the task used for exclusions, user feedback or reference lookup.
+  const localize = (platform || (project && !otherPlatform)) && localizedUI(featureTask)
+  const searchText = localize ? featureTask + " multilingual resources" : featureTask
+  const query = evidenceTokens(searchText)
+  const rawTokens = new Set(tokenize(searchText))
+  const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token))
   const sdkKits = new Map([...skillNames].map(kit => [kit.replaceAll("-", ""), kit]))
   const displayNames = [...skillNames].filter(kit => /^[a-z0-9]+(?:-[a-z0-9]+)*-kit$/.test(kit))
     .map(kit => kit.replaceAll("-", String.raw`[^\S\r\n]+`))
@@ -136,7 +183,7 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
   const feedbackTask = normalized.replace(NEGATION, " ").trim()
   return {
     positiveTask,
-    searchTask: [positiveTask, ...variantTokens].join(" "),
+    searchTask: [searchText, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized,
     namedKits: explicitKits,
@@ -145,17 +192,16 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
     otherPlatform,
     hasEvidence: query.size > 0,
     excludedKits,
-    directKits: DIRECT_CAPABILITIES.flatMap(({ kits, cues }) =>
-      cues.every((cue) => cue.test(positiveTask)) ? kits : [],
-    ),
+    directKits: [
+      ...DIRECT_CAPABILITIES.flatMap(({ kits, cues }) => cues.every((cue) => cue.test(positiveTask)) ? kits : []),
+      ...(localize ? ["localization-kit"] : []),
+    ],
     matchesAny(clauses: string[], strict: boolean): boolean {
       return clauses.some((clause) => phraseMatches(query, clause, strict))
     },
     allowsRecipe(composition: Composition): boolean {
-      // Ordinary ArkUI pages, resources and display instructions overlap these
-      // recipes. Require a positive cue for the intended capability.
-      if (composition.id === "localization" && !LOCALIZATION_CUES.test(positiveTask)) return false
-      if (composition.id === "location" && !GEOLOCATION_CUES.some(cue => cue.test(positiveTask))) return false
+      const cue = RECIPE_CUES.get(composition.id)
+      if (cue && !cue(featureTask)) return false
       return composition.skills.every((kit) => !excludedKits.has(kit))
         && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`))
     },

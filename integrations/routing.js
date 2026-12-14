@@ -62,7 +62,7 @@ export function uiGuidance(route) {
     : ""
 }
 
-export function routeContext(route, workspace, { manual = false, followUp } = {}) {
+export function routeContext(route, workspace, { manual = false, followUp, referenceAccess } = {}) {
   const { routing, bundle, selected_kits, workspace_sdk, documentation, compositions, feedback,
     adaptive_kits, official_references, deep_references, ui_checks } = route
   const catalog = process.env.VERIKIT_SKILL_ROOT ? resolve(workspace, process.env.VERIKIT_SKILL_ROOT) : root
@@ -80,6 +80,7 @@ export function routeContext(route, workspace, { manual = false, followUp } = {}
     ? "Acknowledge whether the Kit choice was saved and list the selected Kits. The quoted task describes what to remember."
     : routing?.status === "conflict"
     ? ["Present the choices in routing.directive and wait for the user to choose.", followUp].filter(Boolean).join(" ")
-    : [manual ? "Summarize this manual VeriKit route and its reference results." : "", referenceGuidance, uiGuidance(route)].filter(Boolean).join(" ")
+    : [manual ? "Summarize this manual VeriKit route and its reference results." : "",
+      Object.keys(paths).length && referenceAccess, referenceGuidance, uiGuidance(route)].filter(Boolean).join(" ")
   return `<verikit-routing>\n${text}\n</verikit-routing>\n${guidance}`
 }

@@ -7,6 +7,12 @@ const rememberCommandMetadata = "verikit.rememberCommand"
 const feedbackMetadata = "verikit.feedbackStatus"
 const toolFailure = "VeriKit routing failed. Check the task, selected Kit names, and that Node.js 22 or later is on the server PATH or configured with VeriKit's nodePath option."
 const followUp = "Then call verikit_route with the original task and the chosen Kit slugs. To save their choice for later, the user can submit `verikit remember <kits> | <original task>`."
+// The plugin supplies scoped files without registering the entire Kit catalog
+// in OpenCode's global skill list, where names could collide with user skills.
+const referenceAccess = [
+  "Do not call the `skill` tool with VeriKit Kit slugs. Use OpenCode's `read` tool to open the supplied files directly.",
+  "Use skill_path and reference local_path for adaptive Kits. Resolve each deep_references path relative to the directory containing that Kit's bundled_skills file.",
+].join(" ")
 
 function promptText(message) {
   if (typeof message.content === "string") return message.content.trim()
@@ -91,7 +97,7 @@ export default {
         event.system.push({ type: "text", text: "VeriKit could not save the Kit choice. Tell the user to check the Kit slugs and workspace." })
       } else if ((remember && route?.selected_kits) || (route?.routing && (manual || hasRecommendation(route)))) {
         const output = remember ? { ...route, feedback: { status: saved } } : route
-        event.system.push({ type: "text", text: routeContext(output, workspace, { manual, followUp }) })
+        event.system.push({ type: "text", text: routeContext(output, workspace, { manual, followUp, referenceAccess }) })
       }
     })
 
@@ -133,7 +139,7 @@ export default {
         }
         const workspace = await workspaceFor(context.sessionID)
         const route = await runRoute(taskText(task), workspace, { manual: true, kits, signal: context.signal, nodePath })
-        return { content: route ? routeContext(route, workspace, { followUp }) : toolFailure }
+        return { content: route ? routeContext(route, workspace, { followUp, referenceAccess }) : toolFailure }
       },
     }))
   },
