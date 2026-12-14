@@ -18,6 +18,7 @@ If the task is empty, ask what HarmonyOS feature the user wants to plan. The Ver
 When `adaptive_kits` contains a Kit, use its `skill_path` and the
 references built for the detected workspace SDK. With an unresolved SDK,
 explain any ambiguity before using general guidance. Use `official_references`
-for unscoped official snapshots and `deep_references` for bundled fallback.
+for unscoped official snapshots. Use bundled `deep_references` for uncovered topics
+in `documentation.bundled_fallback_kits` and verify their SDK compatibility.
 
 A user can also submit `verikit remember <kit-slugs> | <original HarmonyOS task>` to save a correction outside a conflict menu. Use the feedback status supplied by the hook when reporting whether the choice was saved.

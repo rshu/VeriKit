@@ -8,8 +8,10 @@ import test from "node:test"
 import { setTimeout as delay } from "node:timers/promises"
 import { fileURLToPath, pathToFileURL } from "node:url"
 import { DocumentationCache } from "../src/documentation/cache.ts"
-import { readCachedAdaptiveDocumentation, refreshCachedKit } from "../src/documentation/adaptive.ts"
+import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit } from "../src/documentation/adaptive.ts"
 import { HUAWEI_INDEX_URL } from "../src/documentation/huawei.ts"
+import { rebuildKit } from "../src/documentation/kit-build.ts"
+import { officialDocumentation } from "../src/documentation/runtime.ts"
 import { discoverWorkspaceSdk } from "../src/documentation/workspace-sdk.ts"
 
 const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
@@ -200,6 +202,57 @@ test("a cached topic match does not mask missing topics or a different SDK", asy
   }), undefined)
   const other = f.createWorkspace("new app", [api18])
   assert.equal(await readCachedAdaptiveDocumentation({ ...input, sdk: await discoverWorkspaceSdk(other) }), undefined)
+})
+
+test("an unrelated adaptive snapshot preserves bundled fallback in every documentation mode", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("API 22 app", [{ ...api18, name: "api22", compileSdkVersion: 22 }])
+  const sdk = await discoverWorkspaceSdk(workspace)
+  const directory = join(f.temp, "cache")
+  const task = "Use ArkData relational database and SQLite queries for invoices."
+  const input = { directory, cache: f.cache, sdk, task, kits: ["arkdata"], refs: 5 }
+  const built = await rebuildKit({
+    directory, kit: "arkdata",
+    target: { api: "22", minApi: "12", runtime: "HarmonyOS", product: "api22", compileApi: "22" },
+    documents: [{
+      url: apiUrl, title: "User Preferences", markdown, compatibility: "projected", checkedAt: Date.now(),
+    }],
+  })
+  assert.ok(built)
+  assert.equal(await f.cache.read(apiUrl), undefined)
+  assert.equal(await readCachedAdaptiveDocumentation(input), undefined)
+  for (const mode of ["offline", "auto", "refresh"]) {
+    const fetched = await officialDocumentation({
+      mode, task, refsByKit: { arkdata: [] }, cache: f.cache, sdkScoped: true,
+      fetchResource: async () => { throw new TypeError("Network unavailable") },
+    })
+    const result = await adaptDocumentation({ ...input, fetched })
+    assert.equal(result.documentation.mode, mode)
+    assert.equal(result.documentation.adaptive_status, "bundled-fallback")
+    assert.deepEqual(result.documentation.bundled_fallback_kits, ["arkdata"])
+    assert.deepEqual(Object.keys(result.adaptive_kits), [])
+  }
+
+  const fallback = f.route(workspace, "--task", task)
+  assert.equal(fallback.documentation.adaptive_status, "bundled-fallback")
+  assert.deepEqual(fallback.adaptive_kits, {})
+  assert.match(fallback.deep_references.arkdata[0].title, /relational|关系型数据库/i)
+})
+
+test("partial adaptive coverage retains matching references and advertises bundled fallback", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("API 12 app", [api12])
+  await f.cache.write({ url: apiUrl, content: markdown, title: "用户首选项", checkedAt: Date.now() })
+  assert.equal(f.route(workspace).documentation.adaptive_status, "ready")
+  const missingTopic = f.route(workspace, "--task", "Use ArkData Preferences and a relational database (RDB) to store Todo items.")
+  assert.equal(missingTopic.documentation.adaptive_status, "partial")
+  assert.deepEqual(missingTopic.documentation.bundled_fallback_kits, ["arkdata"])
+  assert.deepEqual(missingTopic.adaptive_kits.arkdata.references.map(ref => ref.url), [apiUrl])
+
+  const missingKit = f.route(workspace, "--kit", "arkdata,crypto-architecture-kit", "--task", "Use ArkData Preferences and verify a cryptographic signature.")
+  assert.equal(missingKit.documentation.adaptive_status, "partial")
+  assert.deepEqual(missingKit.documentation.bundled_fallback_kits, ["crypto-architecture-kit"])
+  assert.deepEqual(Object.keys(missingKit.adaptive_kits), ["arkdata"])
 })
 
 test("a compatible replacement retires a missing reference even after raw cache eviction", async t => {

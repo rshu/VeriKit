@@ -154,9 +154,11 @@ test("version annotation lookalikes inside examples are retained as code", () =>
     "The initial APIs of this module are supported since API version 12.",
     "## Example",
     "````text",
+    "    ````",
     "## Not an API^99+^",
     "Since: 99.0.0",
     "|key^99+^|literal|",
+    "// 自API 99开始支持。",
     "````",
     "## Upcoming^29+^",
     "Removed.",
@@ -166,5 +168,44 @@ test("version annotation lookalikes inside examples are retained as code", () =>
   assert.equal(result.removedSections, 1)
   assert.equal(result.removedRows, 0)
   assert.match(result.content, /Not an API\^99\+\^/)
+  assert.match(result.content, /自API 99开始支持/)
   assert.doesNotMatch(result.content, /Upcoming/)
+})
+
+test("fenced HTTP examples are kept only when their explicit API requirements are met", () => {
+  const base = [
+    "# @ohos.net.http",
+    "本模块首批接口从API version 6开始支持。",
+    "## 请求示例",
+  ]
+  const compatible = [
+    "```ts",
+    "const httpRequest = http.createHttp();",
+    "// 从API 26开始，可以使用其他可选的写法。",
+    'const text = "// 自API 99开始支持。";',
+    "```",
+  ]
+  const newer = [
+    "```ts",
+    "const options = {",
+    "  body: 'data to send', // 自API 26开始支持。",
+    "  queryParams: { page: 1 }, // 自API 26开始支持。",
+    "};",
+    "```",
+  ]
+  const patch = [
+    "~~~arkts",
+    "/*",
+    " * This is a second example.",
+    " * Requires API version 26.0.1.",
+    " */",
+    "const patchOnly = newExample();",
+    "~~~",
+  ]
+  const rest = ["## 其他说明", "Independent documentation."]
+  const article = [...base, ...compatible, ...newer, ...patch, ...rest].join("\n")
+
+  assert.equal(projectHuaweiArticle(article, 12).content, [...base, ...compatible, ...rest].join("\n"))
+  assert.equal(projectHuaweiArticle(article, "26.0.0").content, [...base, ...compatible, ...newer, ...rest].join("\n"))
+  assert.equal(projectHuaweiArticle(article, "26.0.1").content, article)
 })

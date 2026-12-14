@@ -26,6 +26,45 @@ test("the shipped checks defer when no model judge is configured", () => {
   assert.ok(output.results.every(check => check.status === "deferred"))
 })
 
+test("a trusted local judge can pass, fail, or defer the shipped ArkData checks", t => {
+  const root = mkdtempSync(join(tmpdir(), "verikit-local-judge-"))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const judge = join(root, "arkdata judge.mjs")
+  writeFileSync(judge, `
+    import assert from "node:assert/strict"
+    import { readFileSync } from "node:fs"
+
+    const { skill, prompt, text } = JSON.parse(readFileSync(0, "utf8"))
+    assert.equal(skill, "arkdata")
+    assert.ok(prompt.length > 0)
+    if (text === "broken evaluator") {
+      process.stdout.write("private diagnostic that should never appear in results")
+      process.exit(1)
+    }
+    const verdict = {
+      "ArkData implementation": "pass",
+      "Unrelated text": "fail",
+      "Ambiguous text": "uncertain",
+      "Unsupported result": true,
+    }[text]
+    process.stdout.write(JSON.stringify({ verdict }))
+  `)
+
+  for (const [text, statusCode, checkStatus] of [
+    ["ArkData implementation", 0, "pass"],
+    ["Unrelated text", 1, "fail"],
+    ["Ambiguous text", 2, "deferred"],
+    ["Unsupported result", 2, "skipped"],
+    ["broken evaluator", 2, "skipped"],
+  ]) {
+    const { code, output } = verify("arkdata", text, ["--judge", judge])
+    assert.equal(code, statusCode)
+    assert.ok(output.results.length > 0)
+    assert.ok(output.results.every(check => check.status === checkStatus))
+    assert.doesNotMatch(JSON.stringify(output), /private diagnostic/)
+  }
+})
+
 test("a skill without postconditions reports insufficient evidence", () => {
   const { code, output } = verify("harmonyos-sdk-skill", "Plain text.")
   assert.equal(code, 2)

@@ -40,17 +40,19 @@ export function workspaceSdkSummary(sdk: WorkspaceSdk) {
   }
 }
 
-function forTask(kit: BuiltKit, task: string, refs: number) {
-  const byPath = new Map(kit.references.map(reference => [reference.path, reference]))
-  const ranked = rankTaskReferences(task, kit.references.map(r => ({
+function forTask(built: BuiltKit, kit: string, task: string, refs: number) {
+  const relevant = built.references.filter(reference => matchesCachedArticle(task, kit, reference))
+  const byPath = new Map(relevant.map(reference => [reference.path, reference]))
+  const ranked = rankTaskReferences(task, relevant.map(r => ({
     path: r.path,
     title: r.title,
     snippet: r.snippet ?? r.title,
   })), refs)
+  if (!ranked.length) return
   return {
-    api_version: kit.api,
-    skill_path: kit.skillPath,
-    manifest_path: kit.manifestPath,
+    api_version: built.api,
+    skill_path: built.skillPath,
+    manifest_path: built.manifestPath,
     references: ranked.map(({ path, title, score }) => {
       const r = byPath.get(path)!
       return {
@@ -62,6 +64,8 @@ function forTask(kit: BuiltKit, task: string, refs: number) {
     }),
   }
 }
+
+type AdaptiveKit = NonNullable<ReturnType<typeof forTask>>
 
 function targetForSdk(sdk: WorkspaceSdk): KitBuildTarget | undefined {
   if (!sdk.sdkVersion || sdk.status !== "resolved" || sdk.runtimeOS === "OpenHarmony") return
@@ -78,7 +82,7 @@ function targetForSdk(sdk: WorkspaceSdk): KitBuildTarget | undefined {
 export async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, refs }: AdaptiveScope) {
   const target = targetForSdk(sdk)
   if (!target || !kits.length) return
-  const adaptive: Record<string, ReturnType<typeof forTask>> = Object.create(null)
+  const adaptive: Record<string, AdaptiveKit> = Object.create(null)
   const jobs: BackgroundRefreshJob[] = []
   const matched: { title: string }[] = []
   const now = Date.now()
@@ -86,12 +90,11 @@ export async function readCachedAdaptiveDocumentation({ directory, sdk, task, ki
   for (const kit of kits) {
     const built = await readRebuiltKit({ directory, kit, target })
     if (!built) return
-    const ranked = forTask(built, task, refs)
-    const relevant = ranked.references.filter(ref => matchesCachedArticle(task, kit, ref))
-    if (!relevant.length) return
-    matched.push(...relevant)
+    const ranked = forTask(built, kit, task, refs)
+    if (!ranked) return
+    matched.push(...ranked.references)
     adaptive[kit] = ranked
-    const urls = relevant.filter(ref => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now))
+    const urls = ranked.references.filter(ref => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now))
       .slice(0, AUTO_ARTICLE_LIMIT).map(ref => ref.url)
     if (urls.length) jobs.push({ directory, kit, target, urls })
   }
@@ -176,7 +179,7 @@ export async function refreshCachedKit({ directory, kit, target, urls }: Backgro
 
 export async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fetched }: AdaptiveOptions) {
   const documentation = fetched.documentation
-  const adaptive: Record<string, ReturnType<typeof forTask>> = Object.create(null)
+  const adaptive: Record<string, AdaptiveKit> = Object.create(null)
   const unverified: Record<string, number> = Object.create(null)
 
   const target = targetForSdk(sdk)
@@ -196,8 +199,12 @@ export async function adaptDocumentation({ directory, cache, sdk, task, kits, re
     const refreshed = await updateKit({ directory, kit, target, cache }, fetched.official_references[kit])
     const { built } = refreshed
     if (refreshed.unverified) unverified[kit] = refreshed.unverified
-    if (built) adaptive[kit] = forTask(built, task, refs)
+    const ranked = built && forTask(built, kit, task, refs)
+    if (ranked) adaptive[kit] = ranked
   }
+  const matched = Object.values(adaptive).flatMap(kit => kit.references)
+  const coversTopics = coversReferenceTopics(task, matched)
+  const fallback = kits.filter(kit => !adaptive[kit] || !coversTopics)
   return {
     // For a known SDK, only projected snapshots are suitable as implementation
     // references. The raw fetched pages and the bundled fallbacks keep their
@@ -206,9 +213,9 @@ export async function adaptDocumentation({ directory, cache, sdk, task, kits, re
     adaptive_kits: adaptive,
     documentation: {
       ...documentation,
-      adaptive_status: Object.keys(adaptive).length ? "ready" : "bundled-fallback",
+      adaptive_status: matched.length ? (fallback.length ? "partial" : "ready") : "bundled-fallback",
       unverified_articles: unverified,
-      bundled_fallback_kits: kits.filter(kit => !adaptive[kit]),
+      bundled_fallback_kits: fallback,
     },
   }
 }

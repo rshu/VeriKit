@@ -1142,7 +1142,7 @@ var require_lib = __commonJS({
 });
 
 // src/verikit-cli.ts
-import { resolve as resolve9, dirname as dirname4, join as join10 } from "node:path";
+import { resolve as resolve10, dirname as dirname4, join as join10 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile as readFile5 } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -5807,7 +5807,9 @@ async function forgetFeedback(location) {
 // src/routing-policy.ts
 var PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i;
 var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i;
-var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)[^.!?;,:\n。！？；，：])*)/giu;
+var REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi;
+var CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi;
+var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|[^.!?;,:\n。！？；，：]))*)/giu;
 var PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu;
 var GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
@@ -5905,7 +5907,7 @@ function phraseMatches(query, clause, strict) {
     return overlap >= (strict ? 3 : 2) && overlap / terms.size >= (strict ? 0.4 : 0.5);
   });
 }
-function analyzeTask(task, skillNames) {
+function analyzeTask(task, skillNames, project = false) {
   const exclusions = [];
   const positiveTask = task.replace(NEGATION, (...args) => {
     const scope = args.at(-1).scope;
@@ -5915,7 +5917,20 @@ function analyzeTask(task, skillNames) {
   const query = evidenceTokens(positiveTask);
   const rawTokens = new Set(tokenize(positiveTask));
   const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token));
-  const namedKits = (text) => (text.toLowerCase().match(/\b[a-z][a-z0-9-]*\b/g) ?? []).filter((word) => skillNames.has(word));
+  const platform = PLATFORM.test(positiveTask);
+  const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"));
+  const sdkKits = new Map([...skillNames].map((kit) => [kit.replaceAll("-", ""), kit]));
+  const displayNames = [...skillNames].filter((kit) => /^[a-z0-9]+(?:-[a-z0-9]+)*-kit$/.test(kit)).map((kit) => kit.replaceAll("-", String.raw`[^\S\r\n]+`));
+  const names = [...displayNames, String.raw`[a-z][a-z0-9-]*`].join("|");
+  const kitMentions = new RegExp(String.raw`@kit[./]([a-z][a-z0-9]*)\b|\b(${names})\b`, "gi");
+  const namedKits = (text) => [...text.matchAll(kitMentions)].flatMap(([, module, label]) => {
+    if (label && /\s/.test(label) && !platform && (otherPlatform || !project && !/^[A-Z].*\sKit$/.test(label))) return [];
+    const kit = module ? sdkKits.get(module.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-");
+    return kit && skillNames.has(kit) ? [kit] : [];
+  });
+  const positiveKits = new Set(namedKits(positiveTask));
+  const explicitCoreKits = new Set([...positiveTask.matchAll(CORE_KIT_REQUEST)].flatMap(([, first, second]) => [first, second].filter(Boolean).map((kit) => kit.toLowerCase())));
+  const explicitKits = [...positiveKits].filter((kit) => kit !== "arkts" && kit !== "arkui" || explicitCoreKits.has(kit));
   const excludedKits = new Set(exclusions.flatMap(namedKits));
   const genericExclusions = exclusions.map((scope) => scope.replace(PUSH_ONLY, () => {
     excludedKits.add("push-kit");
@@ -5932,9 +5947,10 @@ function analyzeTask(task, skillNames) {
     searchTask: [positiveTask, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized2,
-    namedKits: [...new Set(namedKits(positiveTask))].filter((kit) => kit !== "arkts" && kit !== "arkui"),
-    explicitPlatform: PLATFORM.test(positiveTask) || namedKits(positiveTask).length > 0,
-    otherPlatform: OTHER_PLATFORM.test(positiveTask),
+    namedKits: explicitKits,
+    requestedKits: explicitKits.filter((kit) => kit !== "harmonyos-sdk-skill"),
+    explicitPlatform: platform || positiveKits.size > 0,
+    otherPlatform,
     hasEvidence: query.size > 0,
     excludedKits,
     directKits: DIRECT_CAPABILITIES.flatMap(
@@ -5984,7 +6000,10 @@ var SYNC = /\b(?:sync|synchroniz\w*|synchronis\w*|cross[- ]device|cloud)\b|同�
 var DIAGNOSTIC = /\b(?:debug\w*|troubleshoot\w*|faq)\b|调试|常见问题/i;
 function coversReferenceTopics(task, references) {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
-  return topics.length < 2 || topics.every(({ title }) => references.some((reference) => title.test(reference.title)));
+  return topics.every(({ title }) => references.some((reference) => title.test(reference.title)));
+}
+function sharesReferenceTopic(task, title) {
+  return TOPICS.some((topic) => topic.task.test(task) && topic.title.test(title));
 }
 function rankTaskReferences(task, refs, limit) {
   const topics = TOPICS.filter(({ task: pattern }) => pattern.test(task));
@@ -6037,10 +6056,13 @@ function cacheKey(url) {
 function validHeader(value2) {
   return value2 === void 0 || typeof value2 === "string" && !/[\r\n]/.test(value2);
 }
+function validTimestamp(value2) {
+  return typeof value2 === "number" && Number.isSafeInteger(value2) && value2 >= 0 && value2 <= MAX_DATE_MS;
+}
 function isCachedResource(value2) {
   if (!value2 || typeof value2 !== "object") return false;
   const entry = value2;
-  return entry.version === 1 && typeof entry.url === "string" && entry.url.length > 0 && typeof entry.content === "string" && entry.content.length > 0 && typeof entry.checkedAt === "number" && Number.isSafeInteger(entry.checkedAt) && entry.checkedAt >= 0 && entry.checkedAt <= MAX_DATE_MS && validHeader(entry.etag) && validHeader(entry.lastModified) && (entry.title === void 0 || typeof entry.title === "string");
+  return entry.version === 1 && typeof entry.url === "string" && entry.url.length > 0 && typeof entry.content === "string" && entry.content.length > 0 && validTimestamp(entry.checkedAt) && (entry.requestStartedAt === void 0 || validTimestamp(entry.requestStartedAt)) && validHeader(entry.etag) && validHeader(entry.lastModified) && (entry.title === void 0 || typeof entry.title === "string");
 }
 async function readBounded(path3) {
   const file = await open3(path3, constants3.O_RDONLY | (constants3.O_NOFOLLOW ?? 0) | (constants3.O_NONBLOCK ?? 0));
@@ -6136,7 +6158,7 @@ var DocumentationCache = class {
     } catch {
     }
   }
-  async write(resource) {
+  async write(resource, ifMatching) {
     const entry = { version: 1, ...resource };
     if (!isCachedResource(entry)) return;
     try {
@@ -6146,10 +6168,16 @@ var DocumentationCache = class {
       if (!unlock) return;
       try {
         const previous = await this.read(resource.url);
-        if (previous && previous.checkedAt > resource.checkedAt) return;
+        if (ifMatching) {
+          if (!previous || previous.checkedAt !== ifMatching.checkedAt || previous.requestStartedAt !== ifMatching.requestStartedAt || previous.etag !== ifMatching.etag || previous.lastModified !== ifMatching.lastModified || previous.content !== ifMatching.content || previous.checkedAt > resource.checkedAt) return previous;
+        } else if (previous) {
+          const superseded = resource.requestStartedAt === void 0 ? previous.checkedAt > resource.checkedAt : (previous.requestStartedAt ?? previous.checkedAt) >= resource.requestStartedAt;
+          if (superseded) return previous;
+        }
         const key = cacheKey(resource.url);
         await atomicWrite(join5(this.directory, `${key}.json`), encoded);
         await this.prune(key);
+        return resource;
       } finally {
         await unlock();
       }
@@ -6481,6 +6509,7 @@ function keywords(value2) {
 function matchesCachedArticle(task, kit, article) {
   const variant = articleVariant(article.title, article.url);
   if (variant === "legacy-js" && !LEGACY_TASK.test(task) || variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task) || variant === "arkts" && NATIVE_TASK.test(task)) return false;
+  if (sharesReferenceTopic(task, article.title)) return true;
   const kitWords = keywords(kit);
   const relevant = [...keywords(task)].filter((word) => !kitWords.has(word));
   const slug2 = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "";
@@ -6660,40 +6689,50 @@ async function officialDocumentation({
   let networkFailures = 0;
   let successful = 0;
   const missingSelectedArticles = /* @__PURE__ */ new Set();
+  function cachedResult(resource, maxAge) {
+    return { resource, source: isFresh(resource, now(), maxAge) ? "cache" : "stale-cache" };
+  }
   async function load2(url, maxAge, force) {
     const cached = await cache.read(url);
-    const fallback = cached ? { resource: cached, source: isFresh(cached, now(), maxAge) ? "cache" : "stale-cache" } : void 0;
+    const fallback = cached ? cachedResult(cached, maxAge) : void 0;
     if (mode === "offline" || coolingDown || controller.signal.aborted || mode === "auto" && !force && fallback?.source === "cache") {
       return fallback;
     }
     attempted++;
     try {
+      const requestStartedAt = now();
       const response = await fetchResource(url, {
         signal: controller.signal,
         etag: cached?.etag,
         lastModified: cached?.lastModified
       });
-      let resource;
       if (response.status === "not_modified") {
         if (!cached) return void 0;
-        resource = {
+        const revalidated = {
           ...cached,
           checkedAt: now(),
+          requestStartedAt: cached.requestStartedAt ?? cached.checkedAt,
           etag: response.etag ?? cached.etag,
           lastModified: response.lastModified ?? cached.lastModified
         };
-      } else {
-        resource = {
-          url,
-          content: response.text,
-          checkedAt: now(),
-          title: response.title,
-          etag: response.etag,
-          lastModified: response.lastModified
-        };
+        const current2 = await cache.write(revalidated, cached) ?? await cache.read(url);
+        successful++;
+        if (current2 === revalidated) return { resource: current2, source: "live" };
+        if (!current2) return fallback;
+        return cachedResult(current2, maxAge);
       }
-      await cache.write(resource);
+      const resource = {
+        url,
+        content: response.text,
+        checkedAt: now(),
+        requestStartedAt,
+        title: response.title,
+        etag: response.etag,
+        lastModified: response.lastModified
+      };
+      const current = await cache.write(resource);
       successful++;
+      if (current && current !== resource) return cachedResult(current, maxAge);
       return { resource, source: "live" };
     } catch (error) {
       if (refreshArticles?.urls.includes(url) && error instanceof HuaweiFetchError && (error.status === 404 || error.status === 410)) {
@@ -6806,6 +6845,12 @@ var SINCE = new RegExp(
   "i"
 );
 var ROW_SINCE = new RegExp(String.raw`(?:^|[\s|。.;；])${SINCE_LABEL}`, "gi");
+var EXAMPLE_COMMENTS = /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|\x60(?:\\[\s\S]|[^\x60\\])*\x60|\/\/([^\r\n]*)|\/\*([\s\S]*?)(?:\*\/|$)/g;
+var EXAMPLE_MINIMUM = new RegExp(
+  String.raw`^[ \t]*(?:\*[ \t]*)?(?:(?:自|从)\s*API\s*(?:version|版本)?\s*(${VERSION})\s*开始支持|(?:Since|Requires|Supported (?:from|since))\s+API(?:\s+version)?\s+(${VERSION})(?!\d|\.\d))`,
+  "gim"
+);
+var EXAMPLE_LANGUAGE = /^(?:arkts|ets|typescript|ts|javascript|js|c|cpp|c\+\+)$/i;
 var ROW = /^ {0,3}\|((?:[^|\\]|\\.)*)\|/;
 var DESCRIPTION_CELL = /(?<!\\)\|((?:[^|\\]|\\.)*)\|[ \t]*$/;
 var TYPE_LINK = /^[ \t]*\[[^\]]+\]\(#([\w$]+)\)/;
@@ -6854,6 +6899,17 @@ function rowMinimum(text, firstCell) {
   }
   return result;
 }
+function exampleMinimum(code) {
+  let minimum;
+  for (const [, inline, block] of code.matchAll(EXAMPLE_COMMENTS)) {
+    const comment = inline ?? block;
+    if (comment === void 0) continue;
+    for (const [, chinese, english] of comment.matchAll(EXAMPLE_MINIMUM)) {
+      minimum = highest(minimum, parseApi(chinese ?? english));
+    }
+  }
+  return minimum;
+}
 function moduleMinimum(section) {
   for (const line of section.lines) {
     if (line.literal) continue;
@@ -6871,15 +6927,20 @@ function sections(markdown) {
   let fence;
   for (const text of markdown.split(/\r?\n/)) {
     if (fence) {
-      current.lines.push({ text, literal: true });
-      const line = text.trim();
-      if (line.startsWith(fence) && [...line].every((char) => char === fence?.[0])) fence = void 0;
+      const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)?.[1];
+      const { delimiter, language, lines } = fence;
+      if (closing?.startsWith(delimiter)) {
+        const minimumApi = EXAMPLE_LANGUAGE.test(language) ? exampleMinimum(lines.slice(1).join("\n")) : void 0;
+        current.lines.push({ text: [...lines, text].join("\n"), literal: true, minimumApi });
+        fence = void 0;
+      } else {
+        lines.push(text);
+      }
       continue;
     }
-    const fenceStart = /^ {0,3}(`{3,}|~{3,})/.exec(text);
+    const fenceStart = /^ {0,3}(`{3,}|~{3,})[ \t]*(\S*)/.exec(text);
     if (fenceStart) {
-      fence = fenceStart[1];
-      current.lines.push({ text, literal: true });
+      fence = { delimiter: fenceStart[1], language: fenceStart[2], lines: [text] };
       continue;
     }
     const heading = /^ {0,3}(#{1,6})[\t ]+\S/.exec(text);
@@ -6890,6 +6951,7 @@ function sections(markdown) {
       current.lines.push({ text, literal: /^(?: {4}|\t)/.test(text) });
     }
   }
+  if (fence) current.lines.push({ text: fence.lines.join("\n"), literal: true });
   return result;
 }
 function sectionMinimum(section) {
@@ -6965,6 +7027,7 @@ function projectHuaweiArticle(markdown, api) {
     }
     if (block.heading) projected.push({ text: block.heading, literal: true });
     for (const line of block.lines) {
+      if (line.minimumApi && newer(line.minimumApi, target)) continue;
       const cell = !line.literal ? ROW.exec(line.text)?.[1] : void 0;
       const introduced = cell === void 0 ? void 0 : rowMinimum(line.text, cell);
       const future2 = introduced && newer(introduced, target);
@@ -6994,7 +7057,7 @@ var KIT = /^[a-z0-9][a-z0-9-]{0,63}$/;
 var SCOPE = /^[a-z0-9-]+-api-[0-9.]+-[a-f0-9]{16}$/;
 var HASH = /^[a-f0-9]{64}$/;
 var REFERENCE_PATH = /^references\/[a-f0-9]{24}\.md$/;
-var PROJECTION_REVISION = 2;
+var PROJECTION_REVISION = 3;
 var CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
 var DAY = 864e5;
 var LOCK_LIFETIME = 6e4;
@@ -7367,17 +7430,19 @@ function workspaceSdkSummary(sdk) {
     reason: sdk.reason
   };
 }
-function forTask(kit, task, refs) {
-  const byPath = new Map(kit.references.map((reference) => [reference.path, reference]));
-  const ranked = rankTaskReferences(task, kit.references.map((r) => ({
+function forTask(built, kit, task, refs) {
+  const relevant = built.references.filter((reference) => matchesCachedArticle(task, kit, reference));
+  const byPath = new Map(relevant.map((reference) => [reference.path, reference]));
+  const ranked = rankTaskReferences(task, relevant.map((r) => ({
     path: r.path,
     title: r.title,
     snippet: r.snippet ?? r.title
   })), refs);
+  if (!ranked.length) return;
   return {
-    api_version: kit.api,
-    skill_path: kit.skillPath,
-    manifest_path: kit.manifestPath,
+    api_version: built.api,
+    skill_path: built.skillPath,
+    manifest_path: built.manifestPath,
     references: ranked.map(({ path: path3, title, score }) => {
       const r = byPath.get(path3);
       return {
@@ -7414,12 +7479,11 @@ async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, ref
   for (const kit of kits) {
     const built = await readRebuiltKit({ directory, kit, target });
     if (!built) return;
-    const ranked = forTask(built, task, refs);
-    const relevant = ranked.references.filter((ref) => matchesCachedArticle(task, kit, ref));
-    if (!relevant.length) return;
-    matched.push(...relevant);
+    const ranked = forTask(built, kit, task, refs);
+    if (!ranked) return;
+    matched.push(...ranked.references);
     adaptive[kit] = ranked;
-    const urls = relevant.filter((ref) => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now)).slice(0, AUTO_ARTICLE_LIMIT).map((ref) => ref.url);
+    const urls = ranked.references.filter((ref) => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now)).slice(0, AUTO_ARTICLE_LIMIT).map((ref) => ref.url);
     if (urls.length) jobs.push({ directory, kit, target, urls });
   }
   if (!coversReferenceTopics(task, matched)) return;
@@ -7511,8 +7575,12 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
     const refreshed = await updateKit({ directory, kit, target, cache }, fetched.official_references[kit]);
     const { built } = refreshed;
     if (refreshed.unverified) unverified[kit] = refreshed.unverified;
-    if (built) adaptive[kit] = forTask(built, task, refs);
+    const ranked = built && forTask(built, kit, task, refs);
+    if (ranked) adaptive[kit] = ranked;
   }
+  const matched = Object.values(adaptive).flatMap((kit) => kit.references);
+  const coversTopics = coversReferenceTopics(task, matched);
+  const fallback = kits.filter((kit) => !adaptive[kit] || !coversTopics);
   return {
     // For a known SDK, only projected snapshots are suitable as implementation
     // references. The raw fetched pages and the bundled fallbacks keep their
@@ -7521,9 +7589,9 @@ async function adaptDocumentation({ directory, cache, sdk, task, kits, refs, fet
     adaptive_kits: adaptive,
     documentation: {
       ...documentation,
-      adaptive_status: Object.keys(adaptive).length ? "ready" : "bundled-fallback",
+      adaptive_status: matched.length ? fallback.length ? "partial" : "ready" : "bundled-fallback",
       unverified_articles: unverified,
-      bundled_fallback_kits: kits.filter((kit) => !adaptive[kit])
+      bundled_fallback_kits: fallback
     }
   };
 }
@@ -7853,8 +7921,8 @@ function readRecipeSource(source) {
   return regularText(source.absolutePath, MAX_SOURCE_BYTES);
 }
 
-// src/recipes/evidence.ts
-var legacyKits = new Map(Object.entries({
+// integrations/kit-module-aliases.js
+var legacyModuleKits = new Map(Object.entries({
   "@ohos.ability.featureAbility": "ability-kit",
   "@ohos.abilityAccessCtrl": "ability-kit",
   "@ohos.app.ability.AbilityConstant": "ability-kit",
@@ -7923,6 +7991,8 @@ var legacyKits = new Map(Object.entries({
   "@ohos.hilog": "performance-analysis-kit",
   "@ohos.sensor": "sensor-service-kit"
 }));
+
+// src/recipes/evidence.ts
 function templateEnd(source, start) {
   const delimiters = ["`"];
   for (let index = start + 1; index < source.length; index++) {
@@ -8317,7 +8387,7 @@ function analyzeRecipeSource(source, knownKits) {
       const statement = parseStaticImport(tokens, index);
       if (statement) {
         const { module } = statement;
-        const kit = /^@kit\.[a-z][a-z0-9]*$/i.test(module) ? modernKits.get(module.slice(5).toLowerCase()) : legacyKits.get(module);
+        const kit = /^@kit\.[a-z][a-z0-9]*$/i.test(module) ? modernKits.get(module.slice(5).toLowerCase()) : legacyModuleKits.get(module);
         if (kit && knownKits.has(kit)) {
           for (const { imported, local } of statement.bindings) {
             const evidence2 = imports.get(local) ?? [];
@@ -9026,12 +9096,49 @@ function compileReviewedRecipes(base, review, candidates) {
   return { ...base, format: "skill-compositions/v1", compositions: [...base.compositions, ...approved] };
 }
 
+// src/verification-judge.ts
+import { execFileSync } from "node:child_process";
+import { resolve as resolve9 } from "node:path";
+var BUDGET_MS = 3e4;
+var MAX_INPUT_BYTES = 2 * 1024 * 1024;
+var MAX_OUTPUT_BYTES = 16 * 1024;
+function localJudge(script, skill) {
+  const scriptPath = resolve9(script);
+  const deadline = performance.now() + BUDGET_MS;
+  return async (prompt, { text }) => {
+    const timeout = Math.floor(deadline - performance.now());
+    if (timeout < 1) throw new Error("Local judge time budget exhausted");
+    const input = JSON.stringify({ skill, prompt, text });
+    if (Buffer.byteLength(input) > MAX_INPUT_BYTES) throw new Error("Local judge input exceeds 2 MiB");
+    let response;
+    try {
+      const stdout = execFileSync(process.execPath, [scriptPath], {
+        input,
+        encoding: "utf8",
+        timeout,
+        killSignal: "SIGKILL",
+        maxBuffer: MAX_OUTPUT_BYTES,
+        windowsHide: true,
+        stdio: ["pipe", "pipe", "ignore"]
+      });
+      response = JSON.parse(stdout);
+    } catch {
+      throw new Error("Local judge failed, returned invalid JSON, or exceeded its limits");
+    }
+    if (typeof response === "object" && response !== null && "verdict" in response) {
+      const { verdict } = response;
+      if (verdict === "pass" || verdict === "fail" || verdict === "uncertain") return verdict;
+    }
+    throw new Error("Local judge must return a pass, fail, or uncertain verdict");
+  };
+}
+
 // src/verikit-cli.ts
 var __filename = fileURLToPath(import.meta.url);
 var __dirname = dirname4(__filename);
-var PLUGIN_ROOT = resolve9(__dirname, "..");
+var PLUGIN_ROOT = resolve10(__dirname, "..");
 function resolveCatalog(rootArg) {
-  const root = resolve9(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
+  const root = resolve10(rootArg ?? process.env.VERIKIT_SKILL_ROOT ?? PLUGIN_ROOT);
   const flat = ["contracts", "manifests", "compositions"].some((dir) => existsSync(join10(root, dir)));
   const data = flat ? root : join10(root, "dist");
   return {
@@ -9071,6 +9178,7 @@ var VALUE_FLAGS = /* @__PURE__ */ new Set([
   "skill",
   "output",
   "docs",
+  "judge",
   "workspace",
   "api-version",
   "product",
@@ -9288,11 +9396,10 @@ async function cmdRoute(args) {
   if (sdk && (sdk.status !== "unknown" || sdk.profilePath || product)) {
     out.workspace_sdk = workspaceSdkSummary(sdk);
   }
-  const intent = analyzeTask(task, skillNames);
-  const ctx = { instruction: intent.searchTask, files: [] };
   const project = args.flags.get("project") === "true" || !!sdk?.profilePath;
-  const trustedContext = intent.explicitPlatform || project && !intent.otherPlatform;
-  const location = (remember || compose) && sdk && trustedContext && !intent.otherPlatform ? await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation) : void 0;
+  const literalIntent = analyzeTask(task, skillNames, project);
+  const locationForIntent = (key, candidate) => sdk && !candidate.otherPlatform && (project || candidate.explicitPlatform) ? feedbackLocation(workspace, sdk, catalogForFeedback(catalog), key, candidate.feedbackTerms, candidate.hasNegation) : void 0;
+  const location = remember || compose ? await locationForIntent(task, literalIntent) : void 0;
   if (selection !== void 0) {
     const kits = [...new Set(selection.split(",").map((kit) => kit.trim().toLowerCase()))];
     for (const kit of kits) if (!skillNames.has(kit)) fail(`unknown Kit: ${kit || "(empty)"}`);
@@ -9300,33 +9407,38 @@ async function cmdRoute(args) {
     if (remember) {
       if (kits.length > 5) fail("--remember accepts up to five Kit slugs");
       const sameScope = expectedScope === void 0 || expectedScope === location?.scope;
-      const compatible2 = kits.every((kit) => !intent.excludedKits.has(kit)) && intent.namedKits.every((kit) => kits.includes(kit)) && !new SkillRanker(skills).rank(ctx).some((kit) => kit.disqualified && kits.includes(kit.name));
+      const ctx = { instruction: literalIntent.searchTask, files: [] };
+      const compatible2 = kits.every((kit) => !literalIntent.excludedKits.has(kit)) && literalIntent.namedKits.every((kit) => kits.includes(kit)) && !new SkillRanker(skills).rank(ctx).some((kit) => kit.disqualified && kits.includes(kit.name));
       out.feedback = { status: sameScope && compatible2 && await recordFeedback(location, kits) ? "recorded" : "unavailable" };
     }
-    await addReferences(out, catalog, intent.positiveTask, kits, refsK, docsMode, kits, sdk);
+    await addReferences(out, catalog, literalIntent.positiveTask, kits, refsK, docsMode, kits, sdk);
     process.stdout.write(JSON.stringify(out) + "\n");
     return;
   }
+  const decodedTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : void 0;
+  const intent = decodedTask ? analyzeTask(decodedTask, skillNames, project) : literalIntent;
   const ranker = new SkillRanker(skills);
   const files = compose ? await loadCompositions(catalog) : { compositions: [] };
   const assessIntent = (candidate) => {
     const trusted = candidate.explicitPlatform || project && !candidate.otherPlatform;
-    const directKits = new Set(trusted ? candidate.directKits : []);
+    const requestedKits = new Set(candidate.requestedKits);
+    const supportedKits = /* @__PURE__ */ new Set([...requestedKits, ...trusted ? candidate.directKits : []]);
     const ranked = ranker.rank({ instruction: candidate.searchTask, files: [] }).map((kit) => {
-      const directMatch = directKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name);
-      return directMatch ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit;
-    }).sort((a, b) => b.combinedScore - a.combinedScore);
+      const supported = supportedKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name);
+      return supported ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit;
+    }).sort((a, b) => Number(requestedKits.has(b.name)) - Number(requestedKits.has(a.name)) || b.combinedScore - a.combinedScore);
     const disallowedKits2 = new Set(candidate.excludedKits);
     for (const kit of ranked) if (kit.disqualified) disallowedKits2.add(kit.name);
     const eligible2 = ranked.filter((kit) => !disallowedKits2.has(kit.name));
     const excluded2 = ranked.filter((kit) => disallowedKits2.has(kit.name));
-    const requiredKits2 = eligible2.filter((kit) => directKits.has(kit.name)).map((kit) => kit.name);
+    const requiredKits2 = eligible2.filter((kit) => supportedKits.has(kit.name)).map((kit) => kit.name);
     const leadingKit2 = eligible2[0];
     const kitEvidence2 = !!leadingKit2 && (requiredKits2.includes(leadingKit2.name) || candidate.matchesAny(leadingKit2.skill.contract?.use_when ?? [], !trusted));
     const recipes2 = files.compositions.filter(
       (recipe) => recipe && recipeStatus(recipe) !== "deprecated" && Array.isArray(recipe?.skills) && recipe.skills.length > 0 && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string") && typeof recipe.name === "string" && typeof recipe.id === "string" && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && requiredKits2.every((kit) => recipe.skills.includes(kit)) && candidate.allowsRecipe(recipe) && candidate.matchesAny([recipe.name, ...recipe.when], !trusted)
     );
-    const relevant2 = candidate.explicitPlatform && candidate.hasEvidence || !candidate.otherPlatform && (kitEvidence2 || recipes2.length > 0);
+    const requestedEligible = requestedKits.size === 0 || requiredKits2.some((kit) => requestedKits.has(kit));
+    const relevant2 = requestedEligible && (candidate.explicitPlatform && candidate.hasEvidence || !candidate.otherPlatform && (kitEvidence2 || recipes2.length > 0));
     const acceptsFeedback2 = (kits, match) => kits.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && candidate.namedKits.every((kit) => kits.includes(kit)) && (match === "exact" || relevant2 && requiredKits2.every((kit) => kits.includes(kit)));
     return { eligible: eligible2, excluded: excluded2, disallowedKits: disallowedKits2, requiredKits: requiredKits2, leadingKit: leadingKit2, kitEvidence: kitEvidence2, recipes: recipes2, relevant: relevant2, acceptsFeedback: acceptsFeedback2 };
   };
@@ -9342,29 +9454,21 @@ async function cmdRoute(args) {
     negativeHits: kit.trigger.negativeHits,
     matchedClauses: kit.trigger.matchedClauses
   }));
-  const alternateTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : void 0;
-  let referenceTask = intent.positiveTask;
-  const lookupAlternate = alternateTask && sdk ? async () => {
-    const alternateIntent = analyzeTask(alternateTask, skillNames);
-    if (alternateIntent.otherPlatform || !project && !alternateIntent.explicitPlatform) return;
-    const alternate = await feedbackLocation(
-      workspace,
-      sdk,
-      catalogForFeedback(catalog),
-      alternateTask,
-      alternateIntent.feedbackTerms,
-      alternateIntent.hasNegation
-    );
-    if (!alternate) return;
-    let assessment;
-    const alternateChoice = await recallFeedback(alternate, (kits, match) => {
-      assessment ??= assessIntent(alternateIntent);
-      return assessment.acceptsFeedback(kits, match);
-    });
-    if (alternateChoice) referenceTask = alternateIntent.positiveTask;
-    return alternateChoice;
+  let referenceTask = literalIntent.positiveTask;
+  let literalAssessment;
+  const acceptsLiteralFeedback = (kits, match) => {
+    if (!decodedTask) return acceptsFeedback(kits, match);
+    literalAssessment ??= assessIntent(literalIntent);
+    return literalAssessment.acceptsFeedback(kits, match);
+  };
+  const lookupAlternate = decodedTask ? async () => {
+    const decodedLocation = await locationForIntent(decodedTask, intent);
+    if (!decodedLocation) return;
+    const choice = await recallFeedback(decodedLocation, acceptsFeedback);
+    if (choice) referenceTask = intent.positiveTask;
+    return choice;
   } : void 0;
-  const saved = compose ? await (location ? recallFeedback(location, acceptsFeedback, lookupAlternate) : lookupAlternate?.()) : void 0;
+  const saved = compose ? await (location ? recallFeedback(location, acceptsLiteralFeedback, lookupAlternate) : lookupAlternate?.()) : void 0;
   if (saved) {
     const directive = `Use [${saved.kits.join(", ")}] from the user's saved workspace choice and consult the matching references.`;
     out.routing = { status: "remembered", relevant: true, directive };
@@ -9424,7 +9528,8 @@ async function cmdRoute(args) {
     let bundle = [];
     let bundleSource = "none";
     if (cls.status === "conflict" && cls.recipe) {
-      if (location) out.feedback_scope = location.scope;
+      const feedback = decodedTask ? await locationForIntent(decodedTask, intent) : location;
+      if (feedback) out.feedback_scope = feedback.scope;
       const alternative = kitOpts.map((kit) => `${kit.name} (${kit.combinedScore.toFixed(2)})`).join(", ");
       routing.directive = `The recipe and top-ranked Kit disagree. Ask the user to choose:
 1. Recipe "${cls.recipe.id}" [${cls.recipe.skills.join(", ")}] (${maturity}).
@@ -9472,6 +9577,8 @@ async function cmdVerify(args) {
   const skills = await loadSkills(resolveCatalog(args.flags.get("root")));
   const skill = skills.find((s) => s.name === skillName);
   if (!skill) fail(`unknown skill: ${skillName}`);
+  const judge = args.flags.get("judge");
+  if (judge === "") fail("--judge requires a script path");
   const result = await verifySkill(
     skill.name,
     skill.contract?.postconditions ?? [],
@@ -9479,7 +9586,7 @@ async function cmdVerify(args) {
       text: output,
       safetyTier: skill.contract?.safety_tier
     },
-    { mode: "gated" }
+    judge ? { mode: "always", enableModelJudge: true, modelJudgeInvoker: localJudge(judge, skill.name) } : { mode: "gated" }
   );
   let status = "inconclusive";
   if (result.results.some((check) => check.status === "fail")) {
@@ -9502,7 +9609,7 @@ function readStdin() {
   });
 }
 function printHelp() {
-  process.stdout.write(`verikit \u2014 VeriKit CLI for Claude Code
+  process.stdout.write(`verikit \u2014 HarmonyOS SDK Kit routing and verification
 
 Commands:
   verikit list-skills [--root <dir>]
@@ -9512,7 +9619,7 @@ Commands:
                 [--workspace <dir>] [--product <name>] [--api-version <version>] [--remember]
   verikit forget-feedback --task <text> [--workspace <dir>] [--root <dir>]
                           [--product <name>] [--api-version <version>]
-  verikit verify --skill <name> --output <text>|@file|- [--root <dir>]
+  verikit verify --skill <name> --output <text>|@file|- [--judge <script>] [--root <dir>]
   verikit extract-recipes --corpus <dir> [--min-projects <n>] [--root <dir>]
   verikit compile-recipes --corpus <dir> --reviews <file> [--root <dir>]
 
@@ -9526,6 +9633,7 @@ snapshots. Use --product to select a build-profile product or --api-version
 to supply the SDK version explicitly.
 Use --project when the task comes from a HarmonyOS workspace.
 Verification exits 0 for pass, 1 for failure, and 2 when inconclusive.
+Use --judge to explicitly run a trusted local Node.js judge for semantic checks.
 Recipe extraction scans local source for draft combinations. Compilation checks
 reviewed recipes against current source evidence and adds them to the catalog.
 Use --kit and --remember together to save a Kit selection for the workspace.

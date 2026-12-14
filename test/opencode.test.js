@@ -283,6 +283,23 @@ test("OpenCode reuses slash-command feedback for a JSON-encoded CLI prompt witho
   assert.deepEqual(routeData(plain.text).bundle, kits)
 })
 
+test("OpenCode routes a first-use multiline CLI prompt with the same intent as a plain prompt", async t => {
+  const f = await fixture(t)
+  const task = "HarmonyOS task. Do not edit styles\nUse network-kit to make an HTTP GET request and render a JSON list."
+  const [plain] = await f.modelRequest([userMessage("plain-multiline", task)])
+  const encoded = JSON.stringify(task)
+  const message = userMessage("encoded-multiline", encoded)
+  const [wrapped] = await f.modelRequest([message])
+  const output = routeData(wrapped.text)
+  const expected = routeData(plain.text)
+  assert.deepEqual(message, userMessage("encoded-multiline", encoded))
+  assert.ok(output.bundle.includes("network-kit"))
+  assert.deepEqual(output.bundle, expected.bundle)
+  assert.deepEqual(output.routing, expected.routing)
+  assert.deepEqual(output.deep_references, expected.deep_references)
+  assert.equal(output.feedback, undefined)
+})
+
 test("OpenCode evaluates a recalled multiline choice against the decoded task", async t => {
   const f = await fixture(t)
   const task = "HarmonyOS task. Do not edit styles\nUse network-kit to make an HTTP GET request and render a JSON list."

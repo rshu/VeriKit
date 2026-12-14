@@ -64,7 +64,7 @@ const HASH = /^[a-f0-9]{64}$/
 const REFERENCE_PATH = /^references\/[a-f0-9]{24}\.md$/
 // Invalidate derived Kits when compatibility projection changes. Keep the raw
 // cache and old immutable paths available for rebuilds and normal eviction.
-const PROJECTION_REVISION = 2
+const PROJECTION_REVISION = 3
 const CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g
 const DAY = 86_400_000
 const LOCK_LIFETIME = 60_000

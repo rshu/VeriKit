@@ -1,5 +1,5 @@
 import { tokenize } from "@skillcontract/core"
-import { rankTaskReferences } from "../reference-ranking.js"
+import { rankTaskReferences, sharesReferenceTopic } from "../reference-ranking.js"
 import { huaweiResourceKind, type HuaweiIndexEntry } from "./huawei.js"
 
 export interface RoutedReference {
@@ -102,6 +102,7 @@ export function matchesCachedArticle(
   if ((variant === "legacy-js" && !LEGACY_TASK.test(task))
     || (variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task))
     || (variant === "arkts" && NATIVE_TASK.test(task))) return false
+  if (sharesReferenceTopic(task, article.title)) return true
   const kitWords = keywords(kit)
   const relevant = [...keywords(task)].filter(word => !kitWords.has(word))
   const slug = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? ""

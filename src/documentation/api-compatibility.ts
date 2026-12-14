@@ -11,6 +11,7 @@ export interface HuaweiProjection {
 interface Line {
   text: string
   literal: boolean
+  minimumApi?: ApiVersion
 }
 
 interface Section {
@@ -44,6 +45,13 @@ const SINCE = new RegExp(
   "i",
 )
 const ROW_SINCE = new RegExp(String.raw`(?:^|[\s|。.;；])${SINCE_LABEL}`, "gi")
+// Match quoted literals first so example strings cannot supply API annotations.
+const EXAMPLE_COMMENTS = /"(?:\\[\s\S]|[^"\\\r\n])*"|'(?:\\[\s\S]|[^'\\\r\n])*'|\x60(?:\\[\s\S]|[^\x60\\])*\x60|\/\/([^\r\n]*)|\/\*([\s\S]*?)(?:\*\/|$)/g
+const EXAMPLE_MINIMUM = new RegExp(
+  String.raw`^[ \t]*(?:\*[ \t]*)?(?:(?:自|从)\s*API\s*(?:version|版本)?\s*(${VERSION})\s*开始支持|(?:Since|Requires|Supported (?:from|since))\s+API(?:\s+version)?\s+(${VERSION})(?!\d|\.\d))`,
+  "gim",
+)
+const EXAMPLE_LANGUAGE = /^(?:arkts|ets|typescript|ts|javascript|js|c|cpp|c\+\+)$/i
 const ROW = /^ {0,3}\|((?:[^|\\]|\\.)*)\|/
 const DESCRIPTION_CELL = /(?<!\\)\|((?:[^|\\]|\\.)*)\|[ \t]*$/
 const TYPE_LINK = /^[ \t]*\[[^\]]+\]\(#([\w$]+)\)/
@@ -99,6 +107,18 @@ function rowMinimum(text: string, firstCell: string): ApiVersion | undefined {
   return result
 }
 
+function exampleMinimum(code: string): ApiVersion | undefined {
+  let minimum: ApiVersion | undefined
+  for (const [, inline, block] of code.matchAll(EXAMPLE_COMMENTS)) {
+    const comment = inline ?? block
+    if (comment === undefined) continue
+    for (const [, chinese, english] of comment.matchAll(EXAMPLE_MINIMUM)) {
+      minimum = highest(minimum, parseApi(chinese ?? english))
+    }
+  }
+  return minimum
+}
+
 function moduleMinimum(section: Section): ApiVersion | undefined {
   for (const line of section.lines) {
     if (line.literal) continue
@@ -114,18 +134,23 @@ function moduleMinimum(section: Section): ApiVersion | undefined {
 function sections(markdown: string): Section[] {
   const result: Section[] = [{ level: 0, lines: [] }]
   let current = result[0]
-  let fence: string | undefined
+  let fence: { delimiter: string; language: string; lines: string[] } | undefined
   for (const text of markdown.split(/\r?\n/)) {
     if (fence) {
-      current.lines.push({ text, literal: true })
-      const line = text.trim()
-      if (line.startsWith(fence) && [...line].every(char => char === fence?.[0])) fence = undefined
+      const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)?.[1]
+      const { delimiter, language, lines } = fence
+      if (closing?.startsWith(delimiter)) {
+        const minimumApi = EXAMPLE_LANGUAGE.test(language) ? exampleMinimum(lines.slice(1).join("\n")) : undefined
+        current.lines.push({ text: [...lines, text].join("\n"), literal: true, minimumApi })
+        fence = undefined
+      } else {
+        lines.push(text)
+      }
       continue
     }
-    const fenceStart = /^ {0,3}(`{3,}|~{3,})/.exec(text)
+    const fenceStart = /^ {0,3}(`{3,}|~{3,})[ \t]*(\S*)/.exec(text)
     if (fenceStart) {
-      fence = fenceStart[1]
-      current.lines.push({ text, literal: true })
+      fence = { delimiter: fenceStart[1], language: fenceStart[2], lines: [text] }
       continue
     }
     const heading = /^ {0,3}(#{1,6})[\t ]+\S/.exec(text)
@@ -136,6 +161,7 @@ function sections(markdown: string): Section[] {
       current.lines.push({ text, literal: /^(?: {4}|\t)/.test(text) })
     }
   }
+  if (fence) current.lines.push({ text: fence.lines.join("\n"), literal: true })
   return result
 }
 
@@ -230,6 +256,8 @@ export function projectHuaweiArticle(markdown: string, api: string | number): Hu
     }
     if (block.heading) projected.push({ text: block.heading, literal: true })
     for (const line of block.lines) {
+      // Keep examples intact. Removing just the annotated line can change the example's behavior.
+      if (line.minimumApi && newer(line.minimumApi, target)) continue
       const cell = !line.literal ? ROW.exec(line.text)?.[1] : undefined
       const introduced = cell === undefined ? undefined : rowMinimum(line.text, cell)
       const future = introduced && newer(introduced, target)

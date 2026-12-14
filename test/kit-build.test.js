@@ -67,7 +67,7 @@ test("an old compatibility projection stays outside the current Kit scope", asyn
   const obsolete = article("preferences", "Previous projection.")
   const initial = await rebuildKit({ ...identity, documents: [obsolete] })
   const scope = dirname(dirname(initial.skillPath))
-  const legacyKey = createHash("sha256").update(JSON.stringify(identity.target)).digest("hex").slice(0, 16)
+  const legacyKey = createHash("sha256").update(JSON.stringify([2, identity.target])).digest("hex").slice(0, 16)
   const legacyScope = join(dirname(scope), `arkdata-api-18-${legacyKey}`)
   await rename(scope, legacyScope)
   assert.equal(await readRebuiltKit(identity), undefined)
