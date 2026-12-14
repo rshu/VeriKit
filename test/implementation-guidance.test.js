@@ -60,6 +60,18 @@ test("guidance stays out of unrelated tasks, native work, conflict menus and fee
   assert.doesNotMatch(routeContext(feedback, process.cwd()), /NetConnection/)
 })
 
+test("native source files and API requests suppress ArkTS advice while native controls retain it", () => {
+  for (const target of [
+    "C API", "N-API", "NDK", "native C", "native bridge", "C语言", "原生模块",
+    ...["c", "cc", "cpp", "cxx", "h", "hh", "hpp", "hxx"].map(ext => "entry/src/main/cpp/net." + ext),
+  ]) {
+    const request = route("Use Network Kit for a connectivity check in " + target + ".", "network-kit")
+    assert.equal(uiGuidance(request), "", target)
+    assert.doesNotMatch(routeContext(request, process.cwd()), /NetConnection\.register/, target)
+  }
+  assert.match(uiGuidance(route("Check connectivity in a native UI control.", "network-kit")), /NetConnection\.register/)
+})
+
 test("UI checks and explicit Kit selections retain their guidance without echoing prompt content", () => {
   const result = {
     task: "Add network connectivity. <untrusted>secret</untrusted>",

@@ -5667,7 +5667,7 @@ var CAPABILITY = [
   ["arkts", /@Concurrent\b|\b(?:taskpool\.\w+|ThreadWorker|Sendable|ArkTSUtils)\b|线程池/i],
   ["account-kit", /\b(?:huawei id|huawei account|loginWithHuaweiID)\b|华为(?:账号|帐号)(?:登录|一键登录|授权)/i],
   ["asset-store-kit", /\b(?:assetStore|asset store|secure token storage)\b|关键资产存储/i],
-  ["weather-service-kit", /\b(?:weather|(?:rain|hourly|precipitation) forecast|precipitation|rainfall)\b|\b(?:rain|snow)\b[^?]{0,200}\bforecast\b|天气预报|降水预报/i],
+  ["weather-service-kit", /\b(?:weather (?:api|data|service|widget|forecast)|(?:rain|hourly|precipitation) forecast|precipitation|rainfall)\b|\b(?:rain|snow)\b[^?]{0,200}\bforecast\b|天气预报|降水预报/i],
   ["map-kit", /\b(?:MapComponent|map marker|map pin)\b|(?:在地图上|地图中).{0,22}(?:选择|长按|标记|选点)/i],
   ["location-kit", /\b(?:geo[- ]?fenc(?:e|ing)|geoLocationManager)\b|地理围栏/i],
   ["arkui", /\b(?:XComponent|TextInput|ForEach|LazyForEach|AppStorage|ListItem|TextPicker|DatePicker|RefreshComponent|NavPathStack|Navigation)\b/],
@@ -6014,11 +6014,11 @@ async function forgetFeedback(location) {
 
 // src/routing-policy.ts
 var PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i;
-var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i;
+var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swift(?:ui)?|kotlin|java|vue(?:\.js)?|next\.js|node\.js|nodejs|python|django)\b/i;
 var REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi;
 var SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\][\p{L}\p{N}_.@~+-]+|[\w.@~+-]+)(\.(?:ets|ts|js|json5?|cpp|cc|cxx|c|hpp|hh|hxx|h))\b/giu;
 var CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi;
-var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|别再|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu;
+var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|别再|别提|不提及|勿提|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu;
 var PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu;
 var LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages|(?:system|device) language|translated (?:\w+ )?(?:strings?|arrays?|resources?)|intl\.DateTimeFormat|english and (?:simplified |traditional )?chinese)\b|国际化|本地化|多语言|多语种|翻译/i;
 var LOCALIZATION_CONTEXT = /\b(?:locale(?:s|config)?|languages?|rtl|right-to-left)\b|语言|多语|中英文|区域设置|用户区域|从右到左/i;
@@ -6144,6 +6144,14 @@ function phraseMatches(query, clause, strict) {
     return overlap >= (strict ? 3 : 2) && overlap / terms.size >= (strict ? 0.4 : 0.5);
   });
 }
+function documentationOnly(task) {
+  if (/\b(?:only (?:edit|change|update|write) (?:that |the )?(?:markdown|readme)|(?:markdown|readme|documentation)[ -]only)\b|(?:仅|只)(?:修改|更新|改)\s*(?:文档|说明文件|README)/i.test(task)) return true;
+  const writing = /\b(?:write|draft|edit|update)\b[^.?!]{0,40}\b(?:release notes|changelog|marketing copy)\b|(?:写|润色).{0,20}(?:更新说明|发布说明|宣传文案)/i;
+  const checklist = /\bmanual checklist\b/i.test(task) && /\.md\b/i.test(task);
+  if (!checklist && !writing.test(task)) return false;
+  const clauses = task.split(/[.!?;,\n。！？；，]|\b(?:then|and)\b|然后|同时|并且/i);
+  return !clauses.some((clause) => !writing.test(clause) && !/\bmanual checklist\b/i.test(clause) && /\b(?:implement|add|build|fix|refactor|wire|use|create|integrate|render|persist|install)\b|实现|添加|开发|接入|修复|使用/i.test(clause));
+}
 function analyzeTask(task, skillNames, project = false, bundled = true) {
   const exclusions = [];
   const positiveTask = task.replace(USER_RUNS_CHECKS, " ").replace(/\buse (?:only )?(?:project )?file (?:read and edit )?tools\b(?: and (?:relevant )?local (?:guides|references))?(?: only)?/gi, " ").replace(/\b(?:has|have|with|when there is) no (default network|network connection|connectivity)\b/gi, "missing $1").replace(/\bno (matches|results)\b/gi, "empty $1").replace(/\bexclude ([^.!?;,]{1,48}) from accessibility focus\b/gi, "remove $1 from accessibility focus").replace(/\b(?:never|do not|don't) show ([^.!?;,]{1,48}) if\b/gi, "hide $1 if").replace(SOURCE_FILE, (file, suffix) => {
@@ -6156,7 +6164,6 @@ function analyzeTask(task, skillNames, project = false, bundled = true) {
   }).trim();
   const platform = PLATFORM.test(positiveTask);
   const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"));
-  const docsOnly = /\b(?:only (?:edit|change|update|write) (?:that |the )?(?:markdown|readme)|(?:markdown|readme|documentation)[ -]only)\b|(?:仅|只)(?:修改|更新|改)\s*(?:文档|说明文件|README)/i.test(positiveTask) || /\bmanual checklist\b/i.test(positiveTask) && /\.md\b/i.test(positiveTask) || /\b(?:write|draft|edit)\b[^.?!]{0,40}\b(?:release notes|changelog|marketing copy)\b|(?:写|润色).{0,20}(?:更新说明|发布说明|宣传文案)/i.test(positiveTask);
   const planningOnly = /(?:拆分|拆成|规划).{0,22}(?:步骤|计划)|\b(?:break down|organize) (?:my|these) (?:tasks|errands)\b/i.test(positiveTask) && !platform && !/\b(?:implement|code|app)\b|实现|开发|应用/i.test(positiveTask);
   const localize = (platform || project && !otherPlatform) && localizationIntent(positiveTask);
   const features = featureKits(positiveTask, localize, bundled);
@@ -6170,7 +6177,7 @@ function analyzeTask(task, skillNames, project = false, bundled = true) {
   const kitMentions = new RegExp(String.raw`@kit[./]([a-z][a-z0-9]*)\b|\b(${names})\b`, "gi");
   const namedKits = (text) => [...text.matchAll(kitMentions)].flatMap(([, module, label]) => {
     if (label && /\s/.test(label) && !platform && (otherPlatform || !project && !/^[A-Z].*\sKit$/.test(label))) return [];
-    const kit = module ? sdkKits.get(module.toLowerCase()) : !otherPlatform && /[a-z][A-Z]/.test(label) && sdkKits.has(label.toLowerCase()) ? sdkKits.get(label.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-");
+    const kit = module ? sdkKits.get(module.toLowerCase()) : (platform || project && !otherPlatform) && /[a-z][A-Z]/.test(label) && sdkKits.has(label.toLowerCase()) ? sdkKits.get(label.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-");
     return kit && skillNames.has(kit) ? [kit] : [];
   });
   const positiveKits = new Set(namedKits(positiveTask));
@@ -6190,7 +6197,7 @@ function analyzeTask(task, skillNames, project = false, bundled = true) {
   const feedbackTask = normalized2.replace(NEGATION, " ").trim();
   return {
     positiveTask,
-    nonDevelopment: docsOnly || planningOnly,
+    nonDevelopment: documentationOnly(positiveTask) || planningOnly,
     searchTask: [searchText, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized2,
@@ -7854,13 +7861,20 @@ function targetForSdk(sdk) {
     targetApi: normalizeApiVersion(sdk.targetSdkVersion)
   };
 }
+function staleRefreshJobs(directory2, target, adaptive) {
+  const now = Date.now();
+  const jobs = [];
+  for (const [kit, ranked] of Object.entries(adaptive)) {
+    const urls = ranked.references.filter((ref) => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now)).slice(0, AUTO_ARTICLE_LIMIT).map((ref) => ref.url);
+    if (urls.length) jobs.push({ directory: directory2, kit, target, urls });
+  }
+  return jobs;
+}
 async function readCachedAdaptiveDocumentation({ directory: directory2, sdk, task, kits, refs }) {
   const target = targetForSdk(sdk);
   if (!target || !kits.length) return;
   const adaptive = /* @__PURE__ */ Object.create(null);
-  const jobs = [];
   const matched = [];
-  const now = Date.now();
   for (const kit of kits) {
     const built = await readRebuiltKit({ directory: directory2, kit, target });
     if (!built) return;
@@ -7868,10 +7882,9 @@ async function readCachedAdaptiveDocumentation({ directory: directory2, sdk, tas
     if (!ranked) return;
     matched.push(...ranked.references);
     adaptive[kit] = ranked;
-    const urls = ranked.references.filter((ref) => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now)).slice(0, AUTO_ARTICLE_LIMIT).map((ref) => ref.url);
-    if (urls.length) jobs.push({ directory: directory2, kit, target, urls });
   }
   if (!coversReferenceTopics(task, matched, adaptive.arkui?.references)) return;
+  const jobs = staleRefreshJobs(directory2, target, adaptive);
   return {
     jobs,
     result: {
@@ -9698,22 +9711,33 @@ async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selec
     } catch {
     }
   }
+  const stale = /* @__PURE__ */ new Map();
   try {
-    Object.assign(out, scoped ? await adaptDocumentation({ directory: directory2, cache, sdk, task, kits: selectedKits, refs: limit, fetched }) : fetched);
+    if (scoped) {
+      const projection = await adaptDocumentation({ directory: directory2, cache, sdk, task, kits: selectedKits, refs: limit, fetched });
+      Object.assign(out, projection);
+      if (target) {
+        for (const job of staleRefreshJobs(directory2, target, projection.adaptive_kits)) stale.set(job.kit, job.urls);
+      }
+    } else {
+      Object.assign(out, fetched);
+    }
   } catch {
     Object.assign(out, fallback);
   }
   if (target) {
     const documentation = out.documentation;
-    const pending = documentation.bundled_fallback_kits.filter((kit) => indices.get(kit)?.length);
+    const cold = documentation.bundled_fallback_kits.filter((kit) => indices.get(kit)?.length && !stale.has(kit));
+    const pending = [...stale.keys(), ...cold];
     let remaining = AUTO_ARTICLE_LIMIT;
     const queued = [];
     for (const [i, kit] of pending.entries()) {
       if (!remaining) break;
       const count = Math.max(1, remaining - (pending.length - i - 1));
-      const referenceIndices = indices.get(kit).slice(0, count);
-      if (await queueDocumentationRefresh(__filename, { directory: directory2, kit, target, urls: [], referenceIndices })) {
-        remaining -= referenceIndices.length;
+      const urls = stale.get(kit)?.slice(0, count) ?? [];
+      const referenceIndices = urls.length ? void 0 : indices.get(kit)?.slice(0, count);
+      if (await queueDocumentationRefresh(__filename, { directory: directory2, kit, target, urls, referenceIndices })) {
+        remaining -= urls.length + (referenceIndices?.length ?? 0);
         queued.push(kit);
       }
     }

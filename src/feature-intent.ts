@@ -12,7 +12,7 @@ const CAPABILITY: ReadonlyArray<[string, RegExp]> = [
   ["arkts", /@Concurrent\b|\b(?:taskpool\.\w+|ThreadWorker|Sendable|ArkTSUtils)\b|线程池/i],
   ["account-kit", /\b(?:huawei id|huawei account|loginWithHuaweiID)\b|华为(?:账号|帐号)(?:登录|一键登录|授权)/i],
   ["asset-store-kit", /\b(?:assetStore|asset store|secure token storage)\b|关键资产存储/i],
-  ["weather-service-kit", /\b(?:weather|(?:rain|hourly|precipitation) forecast|precipitation|rainfall)\b|\b(?:rain|snow)\b[^?]{0,200}\bforecast\b|天气预报|降水预报/i],
+  ["weather-service-kit", /\b(?:weather (?:api|data|service|widget|forecast)|(?:rain|hourly|precipitation) forecast|precipitation|rainfall)\b|\b(?:rain|snow)\b[^?]{0,200}\bforecast\b|天气预报|降水预报/i],
   ["map-kit", /\b(?:MapComponent|map marker|map pin)\b|(?:在地图上|地图中).{0,22}(?:选择|长按|标记|选点)/i],
   ["location-kit", /\b(?:geo[- ]?fenc(?:e|ing)|geoLocationManager)\b|地理围栏/i],
   ["arkui", /\b(?:XComponent|TextInput|ForEach|LazyForEach|AppStorage|ListItem|TextPicker|DatePicker|RefreshComponent|NavPathStack|Navigation)\b/],

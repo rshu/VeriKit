@@ -1,7 +1,7 @@
 import assert from "node:assert/strict"
 import { spawnSync } from "node:child_process"
 import { createHash } from "node:crypto"
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs"
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { basename, dirname, join } from "node:path"
 import test from "node:test"
@@ -360,4 +360,41 @@ test("a cold automatic prompt serves the fallback before an isolated worker warm
     assert.ok(JSON.parse(args[1]).referenceIndices.length)
   }
   assert.doesNotMatch(readApi(f.route(workspace).adaptive_kits.arkdata), /storageType/)
+})
+
+test("automatic routing shares the article budget across stale projections and missing Kits", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("mixed cache", [api12])
+  // No built Kit yet. The foreground can project this expired raw snapshot
+  // while two other Kits have only bundled material.
+  await f.cache.write({
+    url: apiUrl, title: "User Preferences", content: markdown,
+    checkedAt: Date.now() - 48 * 60 * 60 * 1_000,
+  })
+  const preload = join(f.temp, "fetch.mjs")
+  writeFileSync(preload, `
+    globalThis.fetch = async url => {
+      if (process.argv[2] !== "__refresh-docs" || url !== ${JSON.stringify(apiUrl)}) throw new TypeError()
+      return new Response(${JSON.stringify(markdown)}, { headers: { "content-type": "text/markdown" } })
+    }
+  `)
+  f.environment.NODE_OPTIONS = `--import=${pathToFileURL(preload).href}`
+  const selected = ["arkdata", "arkui", "notification-kit"]
+  const first = f.route(workspace, "--interactive", "--docs", "auto", "--kit", selected.join(","),
+    "--task", "Use ArkData Preferences for local settings and add an ArkUI button for a notification.")
+  assert.equal(first.documentation.adaptive_status, "partial")
+  assert.deepEqual(first.documentation.bundled_fallback_kits, selected.slice(1))
+  assert.deepEqual(first.documentation.background_refresh, selected)
+  assert.equal(first.adaptive_kits.arkdata.references[0].url, apiUrl)
+  const leases = join(f.temp, "cache", "background-refresh", "v1")
+  const until = Date.now() + 6_000
+  let completed = []
+  while (Date.now() < until && completed.length < selected.length) {
+    await delay(30)
+    completed = readdirSync(leases, { recursive: true }).filter(path => basename(path).startsWith("cooldown-"))
+  }
+  const jobs = completed.map(path => JSON.parse(readFileSync(join(leases, path), "utf8")))
+  assert.equal(jobs.length, selected.length)
+  assert.deepEqual(jobs.find(job => job.kit === "arkdata").urls, [apiUrl])
+  assert.equal(jobs.reduce((sum, job) => sum + job.urls.length + (job.referenceIndices?.length ?? 0), 0), 3)
 })

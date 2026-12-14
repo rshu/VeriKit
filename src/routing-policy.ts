@@ -3,7 +3,7 @@ import { featureKits, supportsDomains } from "./feature-intent.js"
 import { feedbackTokens, normalizeFeedbackTask } from "./feedback.js"
 
 const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i
-const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i
+const OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swift(?:ui)?|kotlin|java|vue(?:\.js)?|next\.js|node\.js|nodejs|python|django)\b/i
 const REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi
 // Directory and file names describe the edit target, not requested SDK features.
 // Keep the suffix for reference language selection. Feedback still uses the full task.
@@ -11,7 +11,7 @@ const REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/
 // adjoining Chinese prose, which commonly has no whitespace before the name.
 const SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\][\p{L}\p{N}_.@~+-]+|[\w.@~+-]+)(\.(?:ets|ts|js|json5?|cpp|cc|cxx|c|hpp|hh|hxx|h))\b/giu
 const CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi
-const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|别再|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu
+const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|别再|别提|不提及|勿提|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu
 const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
 const LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages|(?:system|device) language|translated (?:\w+ )?(?:strings?|arrays?|resources?)|intl\.DateTimeFormat|english and (?:simplified |traditional )?chinese)\b|国际化|本地化|多语言|多语种|翻译/i
 const LOCALIZATION_CONTEXT = /\b(?:locale(?:s|config)?|languages?|rtl|right-to-left)\b|语言|多语|中英文|区域设置|用户区域|从右到左/i
@@ -135,6 +135,18 @@ function phraseMatches(query: Set<string>, clause: string, strict: boolean): boo
   })
 }
 
+// A request to write release notes may accompany implementation work.
+// Only suppress a writing task if no other clause asks for a code change.
+function documentationOnly(task: string): boolean {
+  if (/\b(?:only (?:edit|change|update|write) (?:that |the )?(?:markdown|readme)|(?:markdown|readme|documentation)[ -]only)\b|(?:仅|只)(?:修改|更新|改)\s*(?:文档|说明文件|README)/i.test(task)) return true
+  const writing = /\b(?:write|draft|edit|update)\b[^.?!]{0,40}\b(?:release notes|changelog|marketing copy)\b|(?:写|润色).{0,20}(?:更新说明|发布说明|宣传文案)/i
+  const checklist = /\bmanual checklist\b/i.test(task) && /\.md\b/i.test(task)
+  if (!checklist && !writing.test(task)) return false
+  const clauses = task.split(/[.!?;,\n。！？；，]|\b(?:then|and)\b|然后|同时|并且/i)
+  return !clauses.some(clause => !writing.test(clause) && !/\bmanual checklist\b/i.test(clause)
+    && /\b(?:implement|add|build|fix|refactor|wire|use|create|integrate|render|persist|install)\b|实现|添加|开发|接入|修复|使用/i.test(clause))
+}
+
 export function analyzeTask(task: string, skillNames: Set<string>, project = false, bundled = true) {
   const exclusions: string[] = []
   const positiveTask = task
@@ -155,9 +167,6 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
     }).trim()
   const platform = PLATFORM.test(positiveTask)
   const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"))
-  const docsOnly = /\b(?:only (?:edit|change|update|write) (?:that |the )?(?:markdown|readme)|(?:markdown|readme|documentation)[ -]only)\b|(?:仅|只)(?:修改|更新|改)\s*(?:文档|说明文件|README)/i.test(positiveTask)
-    || (/\bmanual checklist\b/i.test(positiveTask) && /\.md\b/i.test(positiveTask))
-    || /\b(?:write|draft|edit)\b[^.?!]{0,40}\b(?:release notes|changelog|marketing copy)\b|(?:写|润色).{0,20}(?:更新说明|发布说明|宣传文案)/i.test(positiveTask)
   const planningOnly = /(?:拆分|拆成|规划).{0,22}(?:步骤|计划)|\b(?:break down|organize) (?:my|these) (?:tasks|errands)\b/i.test(positiveTask)
     && !platform && !/\b(?:implement|code|app)\b|实现|开发|应用/i.test(positiveTask)
   // Match the bilingual recipe's "multilingual resources" wording without
@@ -177,7 +186,7 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
     // Phrases such as "test kit" also occur in ordinary requests.
     if (label && /\s/.test(label) && !platform && (otherPlatform || (!project && !/^[A-Z].*\sKit$/.test(label)))) return []
     const kit = module ? sdkKits.get(module.toLowerCase())
-      : !otherPlatform && /[a-z][A-Z]/.test(label) && sdkKits.has(label.toLowerCase()) ? sdkKits.get(label.toLowerCase())
+      : (platform || (project && !otherPlatform)) && /[a-z][A-Z]/.test(label) && sdkKits.has(label.toLowerCase()) ? sdkKits.get(label.toLowerCase())
       : label.toLowerCase().replace(/\s+/g, "-")
     return kit && skillNames.has(kit) ? [kit] : []
   })
@@ -201,7 +210,7 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
   const feedbackTask = normalized.replace(NEGATION, " ").trim()
   return {
     positiveTask,
-    nonDevelopment: docsOnly || planningOnly,
+    nonDevelopment: documentationOnly(positiveTask) || planningOnly,
     searchTask: [searchText, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized,

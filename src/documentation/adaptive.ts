@@ -79,13 +79,24 @@ export function targetForSdk(sdk: WorkspaceSdk): KitBuildTarget | undefined {
   }
 }
 
+// Both a full cache hit and a partial projection can serve expired references.
+// Use the URLs actually shown to the agent, even if there is no bundled match.
+export function staleRefreshJobs(directory: string, target: KitBuildTarget, adaptive: Record<string, AdaptiveKit>) {
+  const now = Date.now()
+  const jobs: BackgroundRefreshJob[] = []
+  for (const [kit, ranked] of Object.entries(adaptive)) {
+    const urls = ranked.references.filter(ref => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now))
+      .slice(0, AUTO_ARTICLE_LIMIT).map(ref => ref.url)
+    if (urls.length) jobs.push({ directory, kit, target, urls })
+  }
+  return jobs
+}
+
 export async function readCachedAdaptiveDocumentation({ directory, sdk, task, kits, refs }: AdaptiveScope) {
   const target = targetForSdk(sdk)
   if (!target || !kits.length) return
   const adaptive: Record<string, AdaptiveKit> = Object.create(null)
-  const jobs: BackgroundRefreshJob[] = []
   const matched: { title: string }[] = []
-  const now = Date.now()
 
   for (const kit of kits) {
     const built = await readRebuiltKit({ directory, kit, target })
@@ -94,11 +105,9 @@ export async function readCachedAdaptiveDocumentation({ directory, sdk, task, ki
     if (!ranked) return
     matched.push(...ranked.references)
     adaptive[kit] = ranked
-    const urls = ranked.references.filter(ref => !isDocumentationArticleFresh(Date.parse(ref.checked_at ?? ""), now))
-      .slice(0, AUTO_ARTICLE_LIMIT).map(ref => ref.url)
-    if (urls.length) jobs.push({ directory, kit, target, urls })
   }
   if (!coversReferenceTopics(task, matched, adaptive.arkui?.references)) return
+  const jobs = staleRefreshJobs(directory, target, adaptive)
 
   return {
     jobs,

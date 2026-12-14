@@ -59,7 +59,7 @@ import { rankTaskReferences, referenceTaskForWorkspace } from "./reference-ranki
 import { arkUIListChecks, verifyUITrace } from "./arkui-list.js"
 import { DocumentationCache } from "./documentation/cache.js"
 import { AUTO_ARTICLE_LIMIT, documentationCacheDirectory, documentationMode, officialDocumentation, type DocumentationMode } from "./documentation/runtime.js"
-import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, targetForSdk, workspaceSdkSummary } from "./documentation/adaptive.js"
+import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, staleRefreshJobs, targetForSdk, workspaceSdkSummary } from "./documentation/adaptive.js"
 import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentation/background.js"
 import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 import { compileReviewedRecipes, extractRecipes } from "./recipes/pipeline.js"
@@ -352,24 +352,35 @@ async function addReferences(
       // Local fallback and the last completed Kit still work when upstream fails.
     }
   }
+  const stale = new Map<string, string[]>()
   try {
-    Object.assign(out, scoped
-      ? await adaptDocumentation({ directory, cache, sdk, task, kits: selectedKits, refs: limit, fetched })
-      : fetched)
+    if (scoped) {
+      const projection = await adaptDocumentation({ directory, cache, sdk, task, kits: selectedKits, refs: limit, fetched })
+      Object.assign(out, projection)
+      if (target) {
+        for (const job of staleRefreshJobs(directory, target, projection.adaptive_kits)) stale.set(job.kit, job.urls)
+      }
+    } else {
+      Object.assign(out, fetched)
+    }
   } catch {
     Object.assign(out, fallback)
   }
   if (target) {
     const documentation = out.documentation as typeof fallback.documentation
-    const pending = documentation.bundled_fallback_kits.filter(kit => indices.get(kit)?.length)
+    // Each Kit has one lease. Prefer refreshing known stale URLs over
+    // discovery when the same Kit also has an uncovered topic.
+    const cold = documentation.bundled_fallback_kits.filter(kit => indices.get(kit)?.length && !stale.has(kit))
+    const pending = [...stale.keys(), ...cold]
     let remaining = AUTO_ARTICLE_LIMIT
     const queued: string[] = []
     for (const [i, kit] of pending.entries()) {
       if (!remaining) break
       const count = Math.max(1, remaining - (pending.length - i - 1))
-      const referenceIndices = indices.get(kit)!.slice(0, count)
-      if (await queueDocumentationRefresh(__filename, { directory, kit, target, urls: [], referenceIndices })) {
-        remaining -= referenceIndices.length
+      const urls = stale.get(kit)?.slice(0, count) ?? []
+      const referenceIndices = urls.length ? undefined : indices.get(kit)?.slice(0, count)
+      if (await queueDocumentationRefresh(__filename, { directory, kit, target, urls, referenceIndices })) {
+        remaining -= urls.length + (referenceIndices?.length ?? 0)
         queued.push(kit)
       }
     }

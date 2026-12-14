@@ -1,8 +1,12 @@
+// Match the native language markers in reference-ranking.ts. A request for
+// a native UI control alone is still a valid ArkUI task.
+const nativeTask = /\bc\+\+|\b(?:ndk|c api|n-api|native[ -]?(?:c|api|module|code|library|bridge))\b|C语言|原生(?:接口|模块|代码)|\.(?:cpp|cc|cxx|c|h|hh|hpp|hxx)\b/i
+
 // Keep these hints specific to the chosen Kits. A compile target alone cannot
 // establish whether a newer API is available on every supported device.
 export function implementationGuidance({ task, bundle, selected_kits, workspace_sdk, routing }) {
   if (routing?.relevant === false || ["conflict", "uncertain"].includes(routing?.status)) return ""
-  if (typeof task !== "string" || /\b(?:C\+\+|NDK\b|native C\b)|\.(?:cpp|cc|h)\b/i.test(task)) return ""
+  if (typeof task !== "string" || nativeTask.test(task)) return ""
   const kits = new Set(selected_kits ?? bundle)
   const minimum = Number.parseInt(workspace_sdk?.minimum_api, 10)
   const compile = Number.parseInt(workspace_sdk?.compile_api ?? workspace_sdk?.api_version, 10)
