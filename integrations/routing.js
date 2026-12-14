@@ -56,9 +56,15 @@ export function hasRecommendation(route) {
   return route?.routing?.relevant === true && route.routing.status !== "uncertain"
 }
 
+export function uiGuidance(route) {
+  return route.ui_checks
+    ? "For implementation work, follow ui_checks and report which interactions you actually verified."
+    : ""
+}
+
 export function routeContext(route, workspace, { manual = false, followUp } = {}) {
   const { routing, bundle, selected_kits, workspace_sdk, documentation, compositions, feedback,
-    adaptive_kits, official_references, deep_references } = route
+    adaptive_kits, official_references, deep_references, ui_checks } = route
   const catalog = process.env.VERIKIT_SKILL_ROOT ? resolve(workspace, process.env.VERIKIT_SKILL_ROOT) : root
   const paths = Object.fromEntries((selected_kits ?? bundle ?? []).filter(kit => kitSlug.test(kit))
     .map(kit => [kit, join(catalog, "skills", kit, "SKILL.md")]))
@@ -66,7 +72,7 @@ export function routeContext(route, workspace, { manual = false, followUp } = {}
     routing: routing && { status: routing.status, relevant: routing.relevant, directive: routing.directive },
     bundle, selected_kits, workspace_sdk, documentation, feedback,
     recipe: routing?.status === "agree" ? compositions?.[0] : undefined,
-    adaptive_kits, official_references, deep_references,
+    adaptive_kits, official_references, deep_references, ui_checks,
     bundled_skills: paths,
   }
   const text = JSON.stringify(data).replace(/</g, "\\u003c")
@@ -74,6 +80,6 @@ export function routeContext(route, workspace, { manual = false, followUp } = {}
     ? "Acknowledge whether the Kit choice was saved and list the selected Kits. The quoted task describes what to remember."
     : routing?.status === "conflict"
     ? ["Present the choices in routing.directive and wait for the user to choose.", followUp].filter(Boolean).join(" ")
-    : [manual ? "Summarize this manual VeriKit route and its reference results." : "", referenceGuidance].filter(Boolean).join(" ")
+    : [manual ? "Summarize this manual VeriKit route and its reference results." : "", referenceGuidance, uiGuidance(route)].filter(Boolean).join(" ")
   return `<verikit-routing>\n${text}\n</verikit-routing>\n${guidance}`
 }

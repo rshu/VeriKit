@@ -47,7 +47,7 @@ function forTask(built: BuiltKit, kit: string, task: string, refs: number) {
     path: r.path,
     title: r.title,
     snippet: r.snippet ?? r.title,
-  })), refs)
+  })), refs, kit)
   if (!ranked.length) return
   return {
     api_version: built.api,
@@ -98,7 +98,7 @@ export async function readCachedAdaptiveDocumentation({ directory, sdk, task, ki
       .slice(0, AUTO_ARTICLE_LIMIT).map(ref => ref.url)
     if (urls.length) jobs.push({ directory, kit, target, urls })
   }
-  if (!coversReferenceTopics(task, matched)) return
+  if (!coversReferenceTopics(task, matched, adaptive.arkui?.references)) return
 
   return {
     jobs,
@@ -203,7 +203,7 @@ export async function adaptDocumentation({ directory, cache, sdk, task, kits, re
     if (ranked) adaptive[kit] = ranked
   }
   const matched = Object.values(adaptive).flatMap(kit => kit.references)
-  const coversTopics = coversReferenceTopics(task, matched)
+  const coversTopics = coversReferenceTopics(task, matched, adaptive.arkui?.references)
   const fallback = kits.filter(kit => !adaptive[kit] || !coversTopics)
   return {
     // For a known SDK, only projected snapshots are suitable as implementation

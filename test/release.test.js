@@ -1,9 +1,22 @@
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { globSync, readFileSync } from "node:fs"
 import test from "node:test"
+import { fileURLToPath } from "node:url"
 
 const root = new URL("../", import.meta.url)
 const read = path => readFileSync(new URL(path, root), "utf8")
+
+test("VeriKit documentation uses release names and omits raw hashes", () => {
+  const docs = globSync(["*.md", "docs/**/*.md", "vendor/**/*.md", "integrations/**/*.md", "skills/*/SKILL.md"], {
+    cwd: fileURLToPath(root),
+  })
+  const digest = /\b(?:[a-f0-9]{32}|[a-f0-9]{40}|[a-f0-9]{64}|[a-f0-9]{128})\b/i
+  const revision = /\b(?:commit|revision|sha)\b[\s/:=`]*[a-f0-9]{7,}\b/i
+  for (const path of docs) {
+    const text = read(path)
+    assert.ok(!digest.test(text) && !revision.test(text), `Replace the hash in ${path} with a release name or description`)
+  }
+})
 
 test("the packaged executable runs directly with Node and release versions agree", () => {
   const pkg = JSON.parse(read("package.json"))

@@ -51,7 +51,8 @@
       "管理应用数据模型、持久化方案和数据共享链路 / Manage app data models, persistence choices, and data sharing flows"
     ],
     "do_not_use_when": [
-      "需求是解析txt、epub、mobi、azw或azw3电子书，并提供排版、翻页、书签等阅读交互；应改用 reader-kit / The requirement is to parse txt, epub, mobi, azw, or azw3 ebooks and provide layout, page turning, bookmarks, and reading interactions; use reader-kit instead"
+      "解析 txt、epub、mobi、azw 或 azw3 电子书时请使用 reader-kit / Use reader-kit to parse txt, epub, mobi, azw or azw3 ebooks",
+      "电子书排版、翻页和书签功能请使用 reader-kit / Use reader-kit for typography and bookmarks on ebook pages (epub, mobi, azw or azw3)"
     ],
     "preconditions": [
       "工程已集成可用的ArkData相关SDK/API，并与目标语言接口（ArkTS或C/C++）匹配 / The project has the required ArkData SDK/APIs integrated and matched to the target language interface (ArkTS or C/C++)",

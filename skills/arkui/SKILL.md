@@ -32,6 +32,12 @@ ArkUI提供丰富的UI组件和布局能力，包括线性布局（Row/Column）
 
 ## 使用指南
 
+### 响应式列表 / Reactive lists
+
+- Keep the original collection and use stable item IDs as keys. Pass the observed items and query or filter explicitly to the helper used by `ForEach`. Test initial async loading, matching, clearing and a query with no matches.
+- If a child changes whether its row belongs in the list, notify the owning component. Update the model once and make the parent observe the change. In V1 a callback can reassign a shallow copy of the source array after an item changes. Test a row change while the filter is active.
+- 在设备或模拟器上检查每一步实际显示的行。搜索清空后应恢复原列表，筛选开启时修改条目应立即更新列表。仅编译通过时，请明确说明尚未验证交互。
+
 **重要提示：** 本Kit的references目录下包含大量详细参考文档。在查询时，请根据用户的具体问题，仅加载references中与问题相关的MD文件进行阅读，不要一次性加载所有文件，以免上下文过长影响回答质量。先通过标题和描述判断哪些文件与当前问题相关，再针对性地读取。
 
 ## 参考文档

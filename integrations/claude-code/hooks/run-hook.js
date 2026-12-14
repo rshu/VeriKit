@@ -3,7 +3,7 @@ import { createHash, randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, isAbsolute, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { parseRememberPrompt } from '../../routing.js'
+import { parseRememberPrompt, uiGuidance } from '../../routing.js'
 import { catalogKits, flushEditAdvisories, kitReply, monitorEdit, transcriptFile } from './monitor.js'
 
 const pluginRoot = fileURLToPath(new URL('../../../', import.meta.url))
@@ -179,6 +179,7 @@ function confirmedRouting(task, selectedKits, workspace, { remember = false, fee
     'Proceed with the confirmed Kits.',
     saved,
     referenceGuidance,
+    refs && uiGuidance(refs),
   ]
   return routingContext({
     ...refs,
@@ -250,7 +251,7 @@ function submitPrompt(input, path) {
   const guidance = command
     ? 'Summarize this manual route and its reference results. Follow routing.status when reporting confidence. ' + referenceGuidance
     : referenceGuidance
-  return routingContext(route, guidance)
+  return routingContext(route, [guidance, uiGuidance(route)].filter(Boolean).join(' '))
 }
 
 let output = proceed

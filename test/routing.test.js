@@ -99,6 +99,63 @@ test("an action beginning with React to is routed in a HarmonyOS project", () =>
   assert.deepEqual(output.bundle, ["connectivity-kit"])
 })
 
+test("source paths and ordinary ArkUI pages are not localization requests", () => {
+  const search = "Use ArkUI to add a search box to the ToDoList page."
+  for (const task of [
+    search + " Update only entry/src/main/ets/pages/ToDoListPage.ets.",
+    search + " Edit only " + String.raw`C:\android\network-kit\pages\ArkData.ets`,
+    "Use ArkUI to add a search box to the ToDoList pages.",
+    "Use ArkUI to add a search box to the page using local resources. No localization.",
+  ]) {
+    const result = route(task, "--project", "--docs", "offline")
+    assert.equal(result.task, task)
+    assert.equal(result.routing.status, "single_kit", task)
+    assert.deepEqual(result.bundle, ["arkui"], task)
+    assert.ok(!result.compositions.some(recipe => recipe.id === "localization"), task)
+  }
+  for (const task of [
+    "Need to use multilingual resources in ArkUI pages. Edit pages/Index.ets.",
+    "在 ArkUI 页面中接入多语言资源。",
+  ]) {
+    const result = route(task, "--project", "--docs", "offline")
+    assert.equal(result.routing.recipes[0]?.id, "localization", task)
+  }
+})
+
+test("a bare filename keeps adjacent Chinese intent and does not supply a UI feature", () => {
+  const button = route("使用ArkUI修改Search.ets中的按钮", "--project", "--docs", "offline")
+  assert.deepEqual(button.bundle, ["arkui"])
+  assert.equal(button.ui_checks, undefined)
+  const search = route("用ArkUI给待办列表添加搜索框并编辑Index.ets。", "--project", "--docs", "offline")
+  assert.deepEqual(search.bundle, ["arkui"])
+  assert.ok(search.ui_checks.search)
+  const data = route("在页面使用ArkData读写首选项并编辑Main.ets。", "--project", "--docs", "offline")
+  assert.deepEqual(data.bundle, ["arkdata"])
+})
+
+test("reading source or Preferences on a page does not trigger the ebook exclusion", () => {
+  const setting = "Use ArkData Preferences to remember the Show Completed toggle on the ToDoList page."
+  for (const task of [
+    setting + " Read existing source first.",
+    setting + " Read no source files.",
+    "Read and write ArkData Preferences from the settings page.",
+  ]) {
+    const result = route(task, "--project", "--docs", "offline")
+    assert.equal(result.routing.status, "single_kit", task)
+    assert.deepEqual(result.bundle, ["arkdata"], task)
+    assert.equal(result.top[0].disqualified, false, task)
+  }
+  for (const task of [
+    "Use ArkData to parse EPUB ebooks with page turning and bookmarks.",
+    "Use ArkData to read ebooks with page turning controls.",
+    "使用 ArkData 解析电子书，提供翻页和书签功能。",
+  ]) {
+    const result = route(task, "--project", "--docs", "offline", "--top", "101")
+    assert.equal(result.top.find(kit => kit.name === "arkdata")?.disqualified, true, task)
+    assert.ok(!result.bundle.includes("arkdata"), task)
+  }
+})
+
 test("recipe conflicts keep choices pending and support exact selected references", () => {
   const output = route(httpList)
   assert.equal(output.routing.status, "conflict")

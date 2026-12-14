@@ -1,5 +1,5 @@
 import { tokenize } from "@skillcontract/core"
-import { rankTaskReferences, sharesReferenceTopic } from "../reference-ranking.js"
+import { ARKTS_TASK, LEGACY_TASK, NATIVE_TASK, rankTaskReferences, sharesReferenceTopic } from "../reference-ranking.js"
 import { huaweiResourceKind, type HuaweiIndexEntry } from "./huawei.js"
 
 export interface RoutedReference {
@@ -72,9 +72,6 @@ const TERM_ALIASES: Readonly<Record<string, string>> = {
   notifications: "notification",
 }
 const GENERIC_ARTICLE_TERMS = new Set(["data", "apis", "file", "local", "settings"])
-const ARKTS_TASK = /\bArkTS\b/i
-const NATIVE_TASK = /\b(?:NDK|C API|native)\b|\bC\+\+|原生|C语言/i
-const LEGACY_TASK = /\blegacy[ -]+(?:js|javascript)\b|传统JS/i
 const KIT_ALIASES: Readonly<Record<string, readonly string[]>> = {
   arkui: ["方舟UI框架"],
   arkdata: ["方舟数据管理"],
@@ -88,7 +85,9 @@ function normalized(value: string): string {
 }
 
 function keywords(value: string): Set<string> {
-  const text = value.normalize("NFKC").replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ")
+  // Strip the language marker before splitting camelCase ("Ark TS").
+  const text = value.normalize("NFKC").replace(/\bArkTS\b|\.ets\b/gi, " ")
+    .replace(/([a-z0-9])([A-Z])/g, "$1 $2").replace(/[-_.]/g, " ")
   return new Set(tokenize(text, { dropStructuralCjk: true })
     .filter(token => !STOP.has(token)).map(token => TERM_ALIASES[token] ?? token))
 }
@@ -101,8 +100,8 @@ export function matchesCachedArticle(
   const variant = articleVariant(article.title, article.url)
   if ((variant === "legacy-js" && !LEGACY_TASK.test(task))
     || (variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task))
-    || (variant === "arkts" && NATIVE_TASK.test(task))) return false
-  if (sharesReferenceTopic(task, article.title)) return true
+    || (variant === "arkts" && (NATIVE_TASK.test(task) || LEGACY_TASK.test(task)))) return false
+  if (sharesReferenceTopic(task, article.title, kit)) return true
   const kitWords = keywords(kit)
   const relevant = [...keywords(task)].filter(word => !kitWords.has(word))
   const slug = new URL(article.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? ""
@@ -121,8 +120,8 @@ function articleVariant(title: string, url: string): Page["variant"] {
   const path = new URL(url).pathname
   if (/(?:\bC\/C\+\+\b|\bC\+\+|\bC API\b|\bNDK\b)/i.test(title)
     || /\/(?:capi-|native-)/i.test(path)) return "native"
-  if (/\/(?:js-(?:lite-)?components-|js-service-widget-|ui-js-|js-framework-)/i.test(path)) return "legacy-js"
-  if (/\bArkTS\b/i.test(title) || /\/(?:ts-basic-components-|arkts-)/i.test(path)) return "arkts"
+  if (LEGACY_TASK.test(title) || /\/(?:js-(?:lite-)?components-|js-service-widget-|ui-js-|js-framework-)/i.test(path)) return "legacy-js"
+  if (/\bArkTS\b/i.test(title) || /\/(?:ts-|arkts-)/i.test(path)) return "arkts"
 }
 
 function pageFromEntry(entry: HuaweiIndexEntry, headings: ReadonlyMap<string, string>): Page | undefined {
@@ -186,7 +185,7 @@ export function selectOfficialArticles(
   const compatibility = (page: Page) => {
     if (page.variant === "legacy-js" && !legacyTask) return 0.5
     if (page.variant === "native" && !nativeTask) return 0.6
-    if (page.variant === "arkts" && nativeTask) return 0.5
+    if (page.variant === "arkts" && (nativeTask || legacyTask)) return 0.5
     return 1
   }
   const rankedGroups: OfficialArticle[][] = []
@@ -197,12 +196,12 @@ export function selectOfficialArticles(
       path: page.url,
       title: page.title,
       snippet: new URL(page.url).pathname.split("/").at(-1)?.replace(/\.md$/i, "") ?? "",
-    })), group.entries.size)
+    })), group.entries.size, kit)
     for (const result of candidates) {
       const bundled = group.refs.get(normalized(result.title))
       const documentTerms = keywords(result.title + " " + (new URL(result.path).pathname.split("/").at(-1) ?? ""))
       const shared = [...documentTerms].filter(term => !kitWords.has(term) && requestTerms.has(term))
-      if (!bundled && !shared.length) continue
+      if (!bundled && !shared.length && !sharesReferenceTopic(task, result.title, kit)) continue
       const score = result.score + Math.min(shared.length, 3) * 0.55 + (bundled ? bundled.score * 0.35 : 0)
       ranked.set(result.path, {
         kit,
