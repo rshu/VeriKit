@@ -1,7 +1,10 @@
 ---
 name: audio-kit
-description: Audio Kit提供音频播放、录制、音量管理、音频会话管理、设备路由、低时延音频和音振协同能力，支持ArkTS和C/C++接口。
+description: 音频播放、采集与设备路由
 ---
+
+<!-- verikit:summary -->
+Audio Kit提供音频播放、录制、音量管理、音频会话管理、设备路由、低时延音频和音振协同能力，支持ArkTS和C/C++接口。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: graphics-accelerate-kit
-description: 为 HarmonyOS 上高性能游戏和图形密集型应用提供图形渲染加速、游戏资源下载加速和游戏启动加速服务，全面提升图形处理性能和用户体验。
+description: 游戏渲染、下载与启动加速
 ---
+
+<!-- verikit:summary -->
+为 HarmonyOS 上高性能游戏和图形密集型应用提供图形渲染加速、游戏资源下载加速和游戏启动加速服务，全面提升图形处理性能和用户体验。
 
 ## 功能说明
 

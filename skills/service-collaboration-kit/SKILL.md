@@ -1,7 +1,10 @@
 ---
 name: service-collaboration-kit
-description: 为HarmonyOS应用提供同账号下的跨设备协同能力，支持手机、平板和PC之间的相机、扫描及图库功能共享。
+description: 跨设备共享相机、扫描与图库
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供同账号下的跨设备协同能力，支持手机、平板和PC之间的相机、扫描及图库功能共享。
 
 ## 功能说明
 

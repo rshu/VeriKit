@@ -152,7 +152,7 @@ set `VERIKIT_SDK_PRODUCT` or `VERIKIT_API_VERSION` in the environment.
 
 | Documentation mode | Behavior |
 | --- | --- |
-| `auto` (default) | Return a matching cached Kit immediately and refresh expired references in the background. Allow up to 2.5 seconds for network lookup on a cache miss. |
+| `auto` (default) | Automatic hooks in a resolved HarmonyOS workspace use cached or bundled references immediately and refresh missing or stale documentation in the background. Manual lookups can wait up to 2.5 seconds on a cache miss. |
 | `offline` | Use cached or bundled references without fetching docs. |
 | `refresh` | Recheck the selected official references immediately. |
 
@@ -326,8 +326,7 @@ codex plugin add verikit@verikit-codex
 | Codex | `$verikit:verikit-route`，或在桌面应用的技能选择器中选择 VeriKit 路由技能 |
 | OpenCode | `/verikit-route` |
 
-VeriKit 根据 `build-profile.json5` 检测 SDK 版本。默认优先返回匹配的缓存 Kit，并在后台更新过期
-文档。设置 `VERIKIT_DOCS_MODE=offline` 可关闭文档网络请求，使用缓存或内置参考。
+VeriKit 根据 `build-profile.json5` 检测 SDK 版本。确认 HarmonyOS 版本后，自动路由立即返回匹配的缓存 Kit 或内置参考，在后台补充缺失或过期的文档。手动查询未命中缓存时，网络等待上限为 2.5 秒。设置 `VERIKIT_DOCS_MODE=offline` 可关闭文档网络请求，使用缓存或内置参考。
 [SDK 与离线模式说明](#sdk-and-offline-use) · [更新与排查](#updates-and-troubleshooting)
 
 对 ArkUI 搜索或筛选任务，按 `ui_checks` 在模拟器或设备上测试，从界面记录各步骤实际显示

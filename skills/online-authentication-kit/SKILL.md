@@ -1,7 +1,10 @@
 ---
 name: online-authentication-kit
-description: Online Authentication Kit 提供基于FIDO、FIDO2/Passkey、IFAA和SOTER标准的免密认证能力，支持生物特征（指纹、人脸）登录和支付。当实现指纹或人脸认证、通行密钥注册或任何免密身份验证功能时使用本技能。
+description: FIDO 免密认证与通行密钥
 ---
+
+<!-- verikit:summary -->
+Online Authentication Kit 提供基于FIDO、FIDO2/Passkey、IFAA和SOTER标准的免密认证能力，支持生物特征（指纹、人脸）登录和支付。当实现指纹或人脸认证、通行密钥注册或任何免密身份验证功能时使用本技能。
 
 ## 功能说明
 

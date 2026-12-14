@@ -1,7 +1,10 @@
 ---
 name: core-file-kit
-description: Core File Kit提供文件管理能力，包括应用文件访问、通过FilePicker选择用户文件、数据备份恢复、分布式文件系统及端云文件协同。
+description: 文件读写、文件选择与备份
 ---
+
+<!-- verikit:summary -->
+Core File Kit提供文件管理能力，包括应用文件访问、通过FilePicker选择用户文件、数据备份恢复、分布式文件系统及端云文件协同。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: harmonyos-sdk-skill
-description: HarmonyOS SDK 全部100个Kit技能的总索引和导航中心，按17个功能领域分类。当需要查找某个HarmonyOS开发任务应使用哪个Kit时，加载本技能进行发现和导航。
+description: 按任务查找 HarmonyOS SDK Kit
 ---
+
+<!-- verikit:summary -->
+HarmonyOS SDK 全部100个Kit技能的总索引和导航中心，按17个功能领域分类。当需要查找某个HarmonyOS开发任务应使用哪个Kit时，加载本技能进行发现和导航。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: data-protection-kit
-description: Data Protection Kit提供系统级数据防泄漏（DLP）能力，包括基于账号认证的文件权限管理（只读、编辑、拥有者级别）、.dlp格式加密存储，以及通过网络、剪切板和截屏沙箱限制保护的授权分享，防止数据泄漏。
+description: 文件权限与数据防泄漏
 ---
+
+<!-- verikit:summary -->
+Data Protection Kit提供系统级数据防泄漏（DLP）能力，包括基于账号认证的文件权限管理（只读、编辑、拥有者级别）、.dlp格式加密存储，以及通过网络、剪切板和截屏沙箱限制保护的授权分享，防止数据泄漏。
 
 ## 功能说明
 

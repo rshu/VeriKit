@@ -1,7 +1,10 @@
 ---
 name: contacts-kit
-description: Contacts Kit提供联系人管理能力，支持联系人的增删改查操作，以及通过Picker方式引导用户选择联系人。
+description: 通讯录管理与联系人选择
 ---
+
+<!-- verikit:summary -->
+Contacts Kit提供联系人管理能力，支持联系人的增删改查操作，以及通过Picker方式引导用户选择联系人。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: ar-engine
-description: AR Engine提供HarmonyOS增强现实能力，包括6DoF运动跟踪、平面检测、语义理解、深度估计、网格扫描、图像/人脸/人体跟踪及骨骼关键点检测、高精度几何重建和AR物体摆放，支持ArkTS和C/C++接口。
+description: AR 运动跟踪与平面检测
 ---
+
+<!-- verikit:summary -->
+AR Engine提供HarmonyOS增强现实能力，包括6DoF运动跟踪、平面检测、语义理解、深度估计、网格扫描、图像/人脸/人体跟踪及骨骼关键点检测、高精度几何重建和AR物体摆放，支持ArkTS和C/C++接口。
 
 ## 功能说明
 

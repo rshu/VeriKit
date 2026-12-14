@@ -1,7 +1,10 @@
 ---
 name: test-kit
-description: 提供HarmonyOS应用自动化测试框架，支持使用ArkTS编写单元测试、UI测试和性能测试，涵盖断言API、UI控件操作和性能数据采集能力。
+description: 单元、UI 与性能自动化测试
 ---
+
+<!-- verikit:summary -->
+提供HarmonyOS应用自动化测试框架，支持使用ArkTS编写单元测试、UI测试和性能测试，涵盖断言API、UI控件操作和性能数据采集能力。
 
 ## 功能说明
 

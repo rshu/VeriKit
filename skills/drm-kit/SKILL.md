@@ -1,7 +1,10 @@
 ---
 name: drm-kit
-description: DRM Kit提供数字版权管理能力，包括DRM插件管理、证书下载、许可证管理、节目授权与解密，支持HLS和DASH媒体协议、MP4和TS封装格式、安全视频通路保护渲染，并提供ArkTS和C/C++开发接口。
+description: 媒体版权许可与解密
 ---
+
+<!-- verikit:summary -->
+DRM Kit提供数字版权管理能力，包括DRM插件管理、证书下载、许可证管理、节目授权与解密，支持HLS和DASH媒体协议、MP4和TS封装格式、安全视频通路保护渲染，并提供ArkTS和C/C++开发接口。
 
 ## 功能说明
 

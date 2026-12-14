@@ -1,7 +1,10 @@
 ---
 name: network-kit
-description: 综合网络服务，提供HTTP请求、WebSocket、Socket（TCP/UDP/TLS）、连接管理、DNS解析、MDNS发现、VPN、防火墙配置和流量统计能力，支持ArkTS和C/C++开发接口。
+description: HTTP、WebSocket、套接字与 DNS
 ---
+
+<!-- verikit:summary -->
+综合网络服务，提供HTTP请求、WebSocket、Socket（TCP/UDP/TLS）、连接管理、DNS解析、MDNS发现、VPN、防火墙配置和流量统计能力，支持ArkTS和C/C++开发接口。
 
 ## 功能说明
 

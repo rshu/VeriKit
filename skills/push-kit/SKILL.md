@@ -1,7 +1,10 @@
 ---
 name: push-kit
-description: 为HarmonyOS应用提供云端到终端的消息推送平台，通过系统级长连接支持通知消息、VoIP通话、实况窗、卡片刷新及后台消息等推送能力。
+description: 云端消息与通知推送
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供云端到终端的消息推送平台，通过系统级长连接支持通知消息、VoIP通话、实况窗、卡片刷新及后台消息等推送能力。
 
 ## 功能说明
 

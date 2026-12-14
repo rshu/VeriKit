@@ -1,7 +1,10 @@
 ---
 name: data-augmentation-kit
-description: Data Augmentation Kit提供知识库管理、基于多路召回与重排序的智慧化数据检索、支持自定义提示词和参数的RAG检索增强生成，以及数据不出端的端侧大模型问答能力，帮助构建个性化智慧数据平台。
+description: 知识库检索与重排序
 ---
+
+<!-- verikit:summary -->
+Data Augmentation Kit提供知识库管理、基于多路召回与重排序的智慧化数据检索、支持自定义提示词和参数的RAG检索增强生成，以及数据不出端的端侧大模型问答能力，帮助构建个性化智慧数据平台。
 
 ## 功能说明
 

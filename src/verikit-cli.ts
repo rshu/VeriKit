@@ -53,12 +53,13 @@ import {
   type Composition,
 } from "@skillcontract/core"
 import { classifyConflict, band, topKits } from "./conflict.js"
+import { restoreRankingText } from "./skill-description.js"
 import { analyzeTask } from "./routing-policy.js"
 import { rankTaskReferences, referenceTaskForWorkspace } from "./reference-ranking.js"
 import { arkUIListChecks, verifyUITrace } from "./arkui-list.js"
 import { DocumentationCache } from "./documentation/cache.js"
 import { AUTO_ARTICLE_LIMIT, documentationCacheDirectory, documentationMode, officialDocumentation, type DocumentationMode } from "./documentation/runtime.js"
-import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, workspaceSdkSummary } from "./documentation/adaptive.js"
+import { adaptDocumentation, readCachedAdaptiveDocumentation, refreshCachedKit, staleRefreshJobs, targetForSdk, workspaceSdkSummary } from "./documentation/adaptive.js"
 import { queueDocumentationRefresh, runDocumentationRefresh } from "./documentation/background.js"
 import { discoverWorkspaceSdk, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 import { compileReviewedRecipes, extractRecipes } from "./recipes/pipeline.js"
@@ -193,7 +194,7 @@ async function loadSkills(catalog: CatalogPaths): Promise<ParsedSkill[]> {
   const seenNames = new Set<string>()
   for (const file of files) {
     try {
-      const skill = await parseSkillFile(file)
+      const skill = restoreRankingText(await parseSkillFile(file))
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name) || seenNames.has(skill.name)) {
         process.stderr.write(`verikit: invalid or duplicate skill name in ${file}\n`)
         continue
@@ -289,6 +290,7 @@ async function addReferences(
   docsMode: DocumentationMode,
   selectedKits: string[],
   sdk: WorkspaceSdk | undefined,
+  interactive = false,
 ) {
   const task = await referenceTaskForWorkspace(rawTask, sdk?.workspaceRoot)
   if (selectedKits.includes("arkui")) {
@@ -296,6 +298,7 @@ async function addReferences(
     if (checks) out.ui_checks = checks
   }
   const references: Record<string, ReturnType<typeof rankTaskReferences>> = Object.create(null)
+  const indices = new Map<string, number[]>()
   const missing: string[] = []
   const unmatched: string[] = []
   for (const kit of new Set(kits)) {
@@ -306,6 +309,10 @@ async function addReferences(
     }
     const ranked = rankTaskReferences(task, manifest.references, limit, kit)
     references[kit] = ranked
+    if (interactive && docsMode === "auto") {
+      indices.set(kit, ranked.slice(0, AUTO_ARTICLE_LIMIT)
+        .map(ref => manifest.references.findIndex(row => row.path === ref.path)).filter(i => i >= 0))
+    }
     if (!ranked.length) unmatched.push(kit)
   }
   out.deep_references = references
@@ -332,20 +339,52 @@ async function addReferences(
       return
     }
   }
+  // Automatic hooks must not hold an editor turn open for a network miss.
+  // First serve the local projection (including partial matches), then warm
+  // missing Kits under the same bounded, SDK-specific lease as stale refresh.
+  const target = interactive && docsMode === "auto" && sdk ? targetForSdk(sdk) : undefined
   let fetched: Awaited<ReturnType<typeof officialDocumentation>> = fallback
   if (mayFetch) {
     try {
-      fetched = await officialDocumentation({ mode: docsMode, task, refsByKit, cache, sdkScoped: !!scoped })
+      fetched = await officialDocumentation({ mode: target ? "offline" : docsMode, task, refsByKit, cache, sdkScoped: !!scoped })
+      fetched.documentation.mode = docsMode
     } catch {
       // Local fallback and the last completed Kit still work when upstream fails.
     }
   }
+  const stale = new Map<string, string[]>()
   try {
-    Object.assign(out, scoped
-      ? await adaptDocumentation({ directory, cache, sdk, task, kits: selectedKits, refs: limit, fetched })
-      : fetched)
+    if (scoped) {
+      const projection = await adaptDocumentation({ directory, cache, sdk, task, kits: selectedKits, refs: limit, fetched })
+      Object.assign(out, projection)
+      if (target) {
+        for (const job of staleRefreshJobs(directory, target, projection.adaptive_kits)) stale.set(job.kit, job.urls)
+      }
+    } else {
+      Object.assign(out, fetched)
+    }
   } catch {
     Object.assign(out, fallback)
+  }
+  if (target) {
+    const documentation = out.documentation as typeof fallback.documentation
+    // Each Kit has one lease. Prefer refreshing known stale URLs over
+    // discovery when the same Kit also has an uncovered topic.
+    const cold = documentation.bundled_fallback_kits.filter(kit => indices.get(kit)?.length && !stale.has(kit))
+    const pending = [...stale.keys(), ...cold]
+    let remaining = AUTO_ARTICLE_LIMIT
+    const queued: string[] = []
+    for (const [i, kit] of pending.entries()) {
+      if (!remaining) break
+      const count = Math.max(1, remaining - (pending.length - i - 1))
+      const urls = stale.get(kit)?.slice(0, count) ?? []
+      const referenceIndices = urls.length ? undefined : indices.get(kit)?.slice(0, count)
+      if (await queueDocumentationRefresh(__filename, { directory, kit, target, urls, referenceIndices })) {
+        remaining -= urls.length + (referenceIndices?.length ?? 0)
+        queued.push(kit)
+      }
+    }
+    if (queued.length) Object.assign(documentation, { background_refresh: queued })
   }
 }
 
@@ -382,7 +421,7 @@ async function cmdRoute(args: ParsedArgs) {
     out.workspace_sdk = workspaceSdkSummary(sdk)
   }
   const project = args.flags.get("project") === "true" || !!sdk?.profilePath
-  const literalIntent = analyzeTask(task, skillNames, project)
+  const literalIntent = analyzeTask(task, skillNames, project, catalog.root === PLUGIN_ROOT)
   const locationForIntent = (key: string, candidate: typeof literalIntent) =>
     sdk && !candidate.otherPlatform && (project || candidate.explicitPlatform)
       ? feedbackLocation(workspace, sdk, catalogForFeedback(catalog), key, candidate.feedbackTerms, candidate.hasNegation)
@@ -401,13 +440,13 @@ async function cmdRoute(args: ParsedArgs) {
         !new SkillRanker(skills).rank(ctx).some(kit => kit.disqualified && kits.includes(kit.name))
       out.feedback = { status: sameScope && compatible && await recordFeedback(location, kits) ? "recorded" : "unavailable" }
     }
-    await addReferences(out, catalog, literalIntent.positiveTask, kits, refsK, docsMode, kits, sdk)
+    await addReferences(out, catalog, literalIntent.positiveTask, kits, refsK, docsMode, kits, sdk, args.flags.has("interactive"))
     process.stdout.write(JSON.stringify(out) + "\n")
     return
   }
 
   const decodedTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : undefined
-  const intent = decodedTask ? analyzeTask(decodedTask, skillNames, project) : literalIntent
+  const intent = decodedTask ? analyzeTask(decodedTask, skillNames, project, catalog.root === PLUGIN_ROOT) : literalIntent
   const ranker = new SkillRanker(skills)
   const files: CompositionsFile = compose ? await loadCompositions(catalog) : { compositions: [] }
   const assessIntent = (candidate: typeof intent) => {
@@ -417,7 +456,8 @@ async function cmdRoute(args: ParsedArgs) {
     const ranked = ranker.rank({ instruction: candidate.searchTask, files: [] }).map((kit) => {
       const supported = supportedKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name)
       return supported ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit
-    }).sort((a, b) => Number(requestedKits.has(b.name)) - Number(requestedKits.has(a.name)) || b.combinedScore - a.combinedScore)
+    }).sort((a, b) => Number(requestedKits.has(b.name)) - Number(requestedKits.has(a.name))
+      || Number(supportedKits.has(b.name)) - Number(supportedKits.has(a.name)) || b.combinedScore - a.combinedScore)
     const disallowedKits = new Set(candidate.excludedKits)
     for (const kit of ranked) if (kit.disqualified) disallowedKits.add(kit.name)
     const eligible = ranked.filter((kit) => !disallowedKits.has(kit.name))
@@ -436,15 +476,15 @@ async function cmdRoute(args: ParsedArgs) {
       && typeof recipe.name === "string" && typeof recipe.id === "string"
       && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits.has(kit))
       && requiredKits.every((kit) => recipe.skills.includes(kit))
-      && candidate.allowsRecipe(recipe)
+      && candidate.allowsRecipe(recipe, requiredKits)
       && candidate.matchesAny([recipe.name, ...recipe.when], !trusted),
     )
     const requestedEligible = requestedKits.size === 0 || requiredKits.some(kit => requestedKits.has(kit))
-    const relevant = requestedEligible && ((candidate.explicitPlatform && candidate.hasEvidence) || (
+    const relevant = !candidate.nonDevelopment && requestedEligible && ((candidate.explicitPlatform && candidate.hasEvidence) || (
       !candidate.otherPlatform && (kitEvidence || recipes.length > 0)
     ))
     const acceptsFeedback = (kits: string[], match: FeedbackMatch) =>
-      kits.every(kit => skillNames.has(kit) && !disallowedKits.has(kit)) && candidate.namedKits.every(kit => kits.includes(kit)) &&
+      !candidate.nonDevelopment && kits.every(kit => skillNames.has(kit) && !disallowedKits.has(kit)) && candidate.namedKits.every(kit => kits.includes(kit)) &&
       (match === "exact" || (relevant && requiredKits.every(kit => kits.includes(kit))))
     return { eligible, excluded, disallowedKits, requiredKits, leadingKit, kitEvidence, recipes, relevant, acceptsFeedback }
   }
@@ -486,7 +526,7 @@ async function cmdRoute(args: ParsedArgs) {
     out.bundle_source = "feedback"
     out.feedback = { status: "reused", match: saved.match }
     out.recommendation = directive
-    await addReferences(out, catalog, referenceTask, saved.kits, refsK, docsMode, saved.kits, sdk)
+    await addReferences(out, catalog, referenceTask, saved.kits, refsK, docsMode, saved.kits, sdk, args.flags.has("interactive"))
     process.stdout.write(JSON.stringify(out) + "\n")
     return
   }
@@ -578,7 +618,7 @@ async function cmdRoute(args: ParsedArgs) {
     const targets = relevant && leadingKit ? [leadingKit.name] : []
     if (Array.isArray(out.bundle)) targets.push(...out.bundle as string[])
     const selected = Array.isArray(out.bundle) ? out.bundle as string[] : targets
-    await addReferences(out, catalog, intent.positiveTask, targets, refsK, docsMode, selected, sdk)
+    await addReferences(out, catalog, intent.positiveTask, targets, refsK, docsMode, selected, sdk, args.flags.has("interactive"))
   }
 
   process.stdout.write(JSON.stringify(out) + "\n")
@@ -707,7 +747,15 @@ async function main() {
   const args = parseArgs(process.argv)
   switch (args.command) {
     case "__refresh-docs":
-      return runDocumentationRefresh(args.positional[0] ?? "", refreshCachedKit)
+      return runDocumentationRefresh(args.positional[0] ?? "", async job => {
+        if (!job.referenceIndices) return refreshCachedKit(job)
+        if (process.env.VERIKIT_MANIFESTS_DIR) return
+        const manifest = await loadReferenceManifest(job.kit, resolveCatalog(PLUGIN_ROOT))
+        if (!manifest) return
+        const seed = job.referenceIndices.map(i => manifest.references[i]).filter(Boolean)
+          .map((ref, i) => ({ path: ref.path, title: ref.title, score: 1 / (1 + i) }))
+        await refreshCachedKit(job, seed)
+      })
     case "list-skills":
       return cmdListSkills(args)
     case "route":

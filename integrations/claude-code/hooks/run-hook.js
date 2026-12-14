@@ -123,7 +123,10 @@ function markMenuShown(input, path) {
 }
 
 function routingContext(route, guidance) {
-  const { feedback_scope: _scope, ...visibleRoute } = route
+  // Keep the authoritative decision, guidance and references. Raw ranking
+  // traces and alternate chains are diagnostics for the standalone CLI.
+  const { feedback_scope, top, provenance, chains, recommendation, compositions, ...visibleRoute } = route
+  if (route.routing?.status === 'agree') visibleRoute.recipe = compositions?.[0]
   const data = JSON.stringify(visibleRoute).replace(/</g, '\\u003c')
   return {
     hookSpecificOutput: {
@@ -229,7 +232,7 @@ function submitPrompt(input, path) {
   if (!command && (ordinalReply.test(task.normalize('NFKC')) || recipeReply.test(task.toLowerCase()) ||
     kitReply(task, catalogKits(process.env.VERIKIT_SKILL_ROOT || pluginRoot)))) return proceed
   const route = runRoute(['--task=' + task, '--top', '5', '--compose', '--deep', '--refs', '5',
-    ...(command ? ['--project'] : projectArgument(input.cwd)), ...workspaceArgument(input.cwd)])
+    ...(command ? ['--project'] : ['--interactive', ...projectArgument(input.cwd)]), ...workspaceArgument(input.cwd)])
   if (!route?.routing || (!command && (!route.routing.relevant || route.routing.status === 'uncertain'))) return proceed
 
   if (route.routing.status === 'conflict') {

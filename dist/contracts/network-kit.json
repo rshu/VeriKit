@@ -46,8 +46,8 @@
       "配置 VPN 连接让应用流量走指定隧道 / Configure a VPN connection so app traffic goes through a designated tunnel"
     ],
     "do_not_use_when": [
-      "需求是蓝牙配对与收发、Wi‑Fi STA/P2P/AP组网，或NFC标签读写与卡模拟，应改用 connectivity-kit / The requirement involves Bluetooth pairing and data exchange, Wi‑Fi STA/P2P/AP networking, or NFC tag read/write and card emulation; use connectivity-kit instead",
-      "需求是同账号设备间共享相机、扫描或图库能力，支持手机平板PC协同体验，应改用 service-collaboration-kit / The requirement is to share camera, scanning, or gallery capabilities across same-account phones, tablets, and PCs; use service-collaboration-kit instead"
+      "需求是蓝牙配对与收发、Wi‑Fi STA/P2P/AP组网，或NFC标签读写与卡模拟，应改用 connectivity-kit / Bluetooth pairing, Bluetooth data exchange, Wi‑Fi STA/P2P/AP provisioning, NFC tags or card emulation",
+      "需求是同账号设备间共享相机、扫描或图库能力，支持手机平板PC协同体验，应改用 service-collaboration-kit / Cross-device camera sharing, remote scanning, or shared photo galleries across devices"
     ],
     "preconditions": [
       "应用已在 module.json5 中声明所需网络权限（如 ohos.permission.INTERNET、ohos.permission.GET_NETWORK_INFO） / Required network permissions (such as ohos.permission.INTERNET and ohos.permission.GET_NETWORK_INFO) are declared in module.json5",

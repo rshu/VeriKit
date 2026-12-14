@@ -1,7 +1,10 @@
 ---
 name: avcodec-kit
-description: AVCodec Kit提供音视频编解码、封装与解封装能力，支持硬件加速、HDR Vivid、Audio Vivid、可变帧率和时域可分层编码，适用于媒体应用开发。
+description: 音视频编解码与封装
 ---
+
+<!-- verikit:summary -->
+AVCodec Kit提供音视频编解码、封装与解封装能力，支持硬件加速、HDR Vivid、Audio Vivid、可变帧率和时域可分层编码，适用于媒体应用开发。
 
 ## 功能说明
 

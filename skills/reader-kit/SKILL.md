@@ -1,7 +1,10 @@
 ---
 name: reader-kit
-description: 提供txt、epub、mobi、azw和azw3格式电子书的解析、排版及阅读交互能力，支持在HarmonyOS上快速构建阅读应用。
+description: 电子书解析、排版与阅读
 ---
+
+<!-- verikit:summary -->
+提供txt、epub、mobi、azw和azw3格式电子书的解析、排版及阅读交互能力，支持在HarmonyOS上快速构建阅读应用。
 
 ## 功能说明
 

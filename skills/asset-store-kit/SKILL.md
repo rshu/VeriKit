@@ -1,7 +1,10 @@
 ---
 name: asset-store-kit
-description: Asset Store Kit提供短敏感数据（如密码、令牌、凭据）的安全存储与管理，采用AES256-GCM加密，支持基于属主和群组的访问控制以及用户认证授权。
+description: 密码、令牌与凭据的安全存储
 ---
+
+<!-- verikit:summary -->
+Asset Store Kit提供短敏感数据（如密码、令牌、凭据）的安全存储与管理，采用AES256-GCM加密，支持基于属主和群组的访问控制以及用户认证授权。
 
 ## 功能说明
 

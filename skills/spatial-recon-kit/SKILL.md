@@ -1,7 +1,10 @@
 ---
 name: spatial-recon-kit
-description: 为HarmonyOS应用提供3D Gaussian Splatting模型渲染、滤镜效果及空间场景重建能力，使用C/C++接口。
+description: 三维高斯渲染与场景重建
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供3D Gaussian Splatting模型渲染、滤镜效果及空间场景重建能力，使用C/C++接口。
 
 ## 功能说明
 

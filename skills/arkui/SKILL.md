@@ -1,7 +1,10 @@
 ---
 name: arkui
-description: ArkUI为HarmonyOS提供完整的UI框架，包括声明式和类Web开发范式、丰富的组件、布局、动画、状态管理（V1/V2）、自定义渲染、Navigation路由以及NDK构建UI能力。
+description: 声明式组件、布局、状态管理与导航
 ---
+
+<!-- verikit:summary -->
+ArkUI为HarmonyOS提供完整的UI框架，包括声明式和类Web开发范式、丰富的组件、布局、动画、状态管理（V1/V2）、自定义渲染、Navigation路由以及NDK构建UI能力。
 
 ## 功能说明
 

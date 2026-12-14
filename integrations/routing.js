@@ -2,6 +2,7 @@ import { execFile } from "node:child_process"
 import { join, resolve } from "node:path"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
+import { implementationGuidance } from "./implementation-guidance.js"
 
 const exec = promisify(execFile)
 const root = fileURLToPath(new URL("../", import.meta.url))
@@ -40,6 +41,7 @@ export async function runRoute(task, workspace, {
   if (remember) args.push("--remember")
   if (decodeFeedbackTask) args.push("--decode-feedback-task")
   if (manual) args.push("--project")
+  else if (!kits.length) args.push("--interactive")
   try {
     const { stdout } = await exec(nodePath, args, {
       cwd: workspace, timeout: 15_000, killSignal: "SIGKILL", maxBuffer: 8 * 1024 * 1024,
@@ -57,9 +59,10 @@ export function hasRecommendation(route) {
 }
 
 export function uiGuidance(route) {
-  return route.ui_checks
-    ? "For implementation work, follow ui_checks and report which interactions you actually verified."
-    : ""
+  return [
+    route.ui_checks && "For implementation work, follow ui_checks and report which interactions you actually verified.",
+    implementationGuidance(route),
+  ].filter(Boolean).join(" ")
 }
 
 export function routeContext(route, workspace, { manual = false, followUp, referenceAccess } = {}) {

@@ -1,7 +1,10 @@
 ---
 name: notification-kit
-description: Notification Kit 为HarmonyOS应用提供本地通知发布能力，支持文本、进度条、多行通知、角标管理、跨设备通知同步及通知订阅扩展。当实现通知相关功能（如显示提醒、下载进度或跨设备通知协同）时使用本技能。
+description: 本地通知与进度提醒
 ---
+
+<!-- verikit:summary -->
+Notification Kit 为HarmonyOS应用提供本地通知发布能力，支持文本、进度条、多行通知、角标管理、跨设备通知同步及通知订阅扩展。当实现通知相关功能（如显示提醒、下载进度或跨设备通知协同）时使用本技能。
 
 ## 功能说明
 

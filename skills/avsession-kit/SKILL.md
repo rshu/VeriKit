@@ -1,7 +1,10 @@
 ---
 name: avsession-kit
-description: AVSession Kit提供音视频会话管理，支持统一播控、投播（Cast+/DLNA）、后台播放和桌面歌词等能力，用于HarmonyOS媒体应用。
+description: 媒体播控、投屏与后台播放
 ---
+
+<!-- verikit:summary -->
+AVSession Kit提供音视频会话管理，支持统一播控、投播（Cast+/DLNA）、后台播放和桌面歌词等能力，用于HarmonyOS媒体应用。
 
 ## 功能说明
 

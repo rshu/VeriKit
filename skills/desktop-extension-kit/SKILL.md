@@ -1,7 +1,10 @@
 ---
 name: desktop-extension-kit
-description: Desktop Extension Kit为PC/2in1设备上的应用提供系统级桌面集成能力，支持状态栏自定义图标、弹窗和右键菜单，以及快捷栏分组菜单项和任务的添加、更新、删除操作，增强桌面用户交互体验。
+description: 桌面集成与状态栏
 ---
+
+<!-- verikit:summary -->
+Desktop Extension Kit为PC/2in1设备上的应用提供系统级桌面集成能力，支持状态栏自定义图标、弹窗和右键菜单，以及快捷栏分组菜单项和任务的添加、更新、删除操作，增强桌面用户交互体验。
 
 ## 功能说明
 

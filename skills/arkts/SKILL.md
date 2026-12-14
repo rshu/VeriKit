@@ -1,7 +1,10 @@
 ---
 name: arkts
-description: ArkTS是HarmonyOS应用开发的主要编程语言，基于TypeScript扩展了增强并发能力（TaskPool、Worker、Sendable）、基础类库、字节码编译、代码混淆（ArkGuard）及模块加载能力。
+description: 语言、基础库与 TaskPool 并发
 ---
+
+<!-- verikit:summary -->
+ArkTS是HarmonyOS应用开发的主要编程语言，基于TypeScript扩展了增强并发能力（TaskPool、Worker、Sendable）、基础类库、字节码编译、代码混淆（ArkGuard）及模块加载能力。
 
 ## 功能说明
 

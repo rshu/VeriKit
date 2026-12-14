@@ -1,7 +1,10 @@
 ---
 name: ime-kit
-description: IME Kit（输入法框架服务）为HarmonyOS提供输入法框架，支持应用与输入法应用之间的通信，实现文本输入、自绘编辑框绑定和输入法管理。
+description: 输入法开发与软键盘
 ---
+
+<!-- verikit:summary -->
+IME Kit（输入法框架服务）为HarmonyOS提供输入法框架，支持应用与输入法应用之间的通信，实现文本输入、自绘编辑框绑定和输入法管理。
 
 ## 功能说明
 

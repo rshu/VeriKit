@@ -1,7 +1,10 @@
 ---
 name: ipc-kit
-description: IPC Kit（进程间通信服务）为HarmonyOS提供IPC和RPC能力，基于Binder和软总线驱动实现跨进程和跨设备的数据传输与远程过程调用。
+description: 跨进程通信与 RPC
 ---
+
+<!-- verikit:summary -->
+IPC Kit（进程间通信服务）为HarmonyOS提供IPC和RPC能力，基于Binder和软总线驱动实现跨进程和跨设备的数据传输与远程过程调用。
 
 ## 功能说明
 

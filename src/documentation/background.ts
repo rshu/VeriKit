@@ -11,6 +11,8 @@ export interface BackgroundRefreshJob {
   kit: string
   target: KitBuildTarget
   urls: string[]
+  // On a cold cache, pass public catalog row numbers instead of a user task.
+  referenceIndices?: number[]
 }
 
 const KIT = /^[a-z0-9][a-z0-9-]{0,63}$/
@@ -30,11 +32,16 @@ function object(value: unknown): value is Record<string, unknown> {
 
 function normalizeJob(value: unknown): BackgroundRefreshJob | undefined {
   if (!object(value)) return
-  const { directory, kit, target, urls } = value
+  const { directory, kit, target, urls, referenceIndices } = value
   if (typeof directory !== "string" || !directory || directory.includes("\0") ||
     typeof kit !== "string" || !KIT.test(kit) || !object(target) || !Array.isArray(urls) ||
-    urls.length < 1 || urls.length > MAX_URLS || !urls.every(url =>
+    urls.length > MAX_URLS || !urls.every(url =>
       typeof url === "string" && huaweiResourceKind(url) === "document")) return
+
+  if (!urls.length) {
+    if (!Array.isArray(referenceIndices) || !referenceIndices.length || referenceIndices.length > MAX_URLS ||
+      !referenceIndices.every(index => Number.isSafeInteger(index) && index >= 0 && index < 100_000)) return
+  } else if (referenceIndices !== undefined) return
 
   const { runtime, product } = target
   if (runtime !== undefined && (typeof runtime !== "string" || !LABEL.test(runtime))) return
@@ -49,6 +56,7 @@ function normalizeJob(value: unknown): BackgroundRefreshJob | undefined {
   return {
     directory: resolve(directory), kit, target: { api, minApi, runtime, product, compileApi, targetApi },
     urls: [...new Set(urls.map(url => new URL(url).href))],
+    ...(Array.isArray(referenceIndices) ? { referenceIndices: [...new Set(referenceIndices)] } : {}),
   }
 }
 

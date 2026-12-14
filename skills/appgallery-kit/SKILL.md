@@ -1,7 +1,10 @@
 ---
 name: appgallery-kit
-description: AppGallery Kit提供应用市场服务，包括应用内支付（IAP）数字商品管理、应用推荐、按需分发、归因分析、应用更新通知、图标管理、隐私管理和评论服务。
+description: 应用市场分发、推荐与更新
 ---
+
+<!-- verikit:summary -->
+AppGallery Kit提供应用市场服务，包括应用内支付（IAP）数字商品管理、应用推荐、按需分发、归因分析、应用更新通知、图标管理、隐私管理和评论服务。
 
 ## 功能说明
 

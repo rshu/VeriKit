@@ -1,7 +1,10 @@
 ---
 name: core-vision-kit
-description: Core Vision Kit为HarmonyOS应用提供基础机器视觉能力，包括支持中英日韩繁体中文的OCR文字识别、人脸检测与比对、主体分割、多目标识别以及17点骨骼检测的人体姿态分析。
+description: OCR、人脸检测与姿态分析
 ---
+
+<!-- verikit:summary -->
+Core Vision Kit为HarmonyOS应用提供基础机器视觉能力，包括支持中英日韩繁体中文的OCR文字识别、人脸检测与比对、主体分割、多目标识别以及17点骨骼检测的人体姿态分析。
 
 ## 功能说明
 

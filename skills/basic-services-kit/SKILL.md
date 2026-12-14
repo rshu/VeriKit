@@ -1,7 +1,10 @@
 ---
 name: basic-services-kit
-description: Basic Services Kit提供剪贴板、文件上传下载、压缩解压、打印、进程间/线程间通信、USB管理和应用账号管理等基础能力，适用于HarmonyOS应用开发。
+description: 剪贴板、传输、压缩、打印与 USB
 ---
+
+<!-- verikit:summary -->
+Basic Services Kit提供剪贴板、文件上传下载、压缩解压、打印、进程间/线程间通信、USB管理和应用账号管理等基础能力，适用于HarmonyOS应用开发。
 
 ## 功能说明
 

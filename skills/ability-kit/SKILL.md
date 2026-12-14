@@ -1,7 +1,10 @@
 ---
 name: ability-kit
-description: Ability Kit提供HarmonyOS核心应用模型，支持应用生命周期管理、UIAbility与ServiceAbility组件、基于Want和Deep Linking的应用间跳转、意图框架、跨端协同和多窗口能力，兼容Stage模型和FA模型两种开发范式。
+description: UIAbility 生命周期、启动与跨应用跳转
 ---
+
+<!-- verikit:summary -->
+Ability Kit提供HarmonyOS核心应用模型，支持应用生命周期管理、UIAbility与ServiceAbility组件、基于Want和Deep Linking的应用间跳转、意图框架、跨端协同和多窗口能力，兼容Stage模型和FA模型两种开发范式。
 
 ## 功能说明
 

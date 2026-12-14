@@ -1,7 +1,10 @@
 ---
 name: cloud-foundation-kit
-description: Cloud Foundation Kit提供Serverless云端能力，包括云函数、云数据库、云存储和预加载服务，支持HarmonyOS应用的端云一体化开发。
+description: 云函数、云数据库与云存储
 ---
+
+<!-- verikit:summary -->
+Cloud Foundation Kit提供Serverless云端能力，包括云函数、云数据库、云存储和预加载服务，支持HarmonyOS应用的端云一体化开发。
 
 ## 功能说明
 

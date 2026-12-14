@@ -1,7 +1,10 @@
 ---
 name: driver-development-kit
-description: Driver Development Kit提供使用ArkTS和C API开发外设驱动的完整解决方案，支持USB、HID、Serial和SCSI协议的即插即用能力，面向文档扫描仪和医疗设备等专业办公外设，以及非标HID设备的扩展增强能力开发。
+description: 外设驱动开发
 ---
+
+<!-- verikit:summary -->
+Driver Development Kit提供使用ArkTS和C API开发外设驱动的完整解决方案，支持USB、HID、Serial和SCSI协议的即插即用能力，面向文档扫描仪和医疗设备等专业办公外设，以及非标HID设备的扩展增强能力开发。
 
 ## 功能说明
 

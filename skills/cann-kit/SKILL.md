@@ -1,7 +1,10 @@
 ---
 name: cann-kit
-description: CANN Kit提供面向华为Kirin芯片的AI异构计算架构，支持模型推理与优化、基于AscendC的自定义算子开发，以及从训练到端侧推理的端到端部署。
+description: 麒麟芯片推理与自定义算子
 ---
+
+<!-- verikit:summary -->
+CANN Kit提供面向华为Kirin芯片的AI异构计算架构，支持模型推理与优化、基于AscendC的自定义算子开发，以及从训练到端侧推理的端到端部署。
 
 ## 功能说明
 
