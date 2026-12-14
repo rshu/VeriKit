@@ -24,6 +24,8 @@ interface DocumentationOptions {
   refsByKit: Readonly<Record<string, readonly RoutedReference[]>>
   cache: DocumentationCache
   sdkScoped?: boolean
+  background?: boolean
+  articleLimit?: number
   refreshArticles?: { kit: string; urls: readonly string[] }
   fetchResource?: typeof fetchHuaweiResource
   now?: () => number
@@ -68,14 +70,14 @@ export function documentationCacheDirectory(env: NodeJS.ProcessEnv = process.env
 }
 
 export async function officialDocumentation({
-  mode, task, refsByKit, cache, sdkScoped = false, refreshArticles, fetchResource = fetchHuaweiResource, now = Date.now,
+  mode, task, refsByKit, cache, sdkScoped = false, refreshArticles, background = false, articleLimit = AUTO_ARTICLE_LIMIT, fetchResource = fetchHuaweiResource, now = Date.now,
 }: DocumentationOptions) {
   const kits = refreshArticles ? [refreshArticles.kit] : Object.keys(refsByKit)
-  const maximum = mode === "refresh" ? 6 : AUTO_ARTICLE_LIMIT
+  const maximum = mode === "refresh" ? 6 : Math.min(AUTO_ARTICLE_LIMIT, Math.max(1, articleLimit))
   const official: Record<string, OfficialReference[]> = Object.create(null)
   const controller = new AbortController()
   const timer = mode === "offline" ? undefined : setTimeout(
-    () => controller.abort(), mode === "refresh" || refreshArticles ? REFRESH_BUDGET : AUTO_BUDGET,
+    () => controller.abort(), mode === "refresh" || refreshArticles || background ? REFRESH_BUDGET : AUTO_BUDGET,
   )
   const requests = new Map<string, Promise<LoadedResource | undefined>>()
   let coolingDown = false

@@ -1,7 +1,10 @@
 ---
 name: nearlink-kit
-description: 星闪（NearLink/SparkLink）短距离通信服务，提供低功耗高速率的设备发现、基于SSAP的连接管理、加密配对和可靠数据传输能力。
+description: 星闪设备发现与通信
 ---
+
+<!-- verikit:summary -->
+星闪（NearLink/SparkLink）短距离通信服务，提供低功耗高速率的设备发现、基于SSAP的连接管理、加密配对和可靠数据传输能力。
 
 ## 功能说明
 

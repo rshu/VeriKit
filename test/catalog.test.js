@@ -1,8 +1,11 @@
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
 import { readFileSync, readdirSync } from "node:fs"
 import { join } from "node:path"
 import { test } from "node:test"
 import { fileURLToPath } from "node:url"
+import { parseSkillFile } from "@skillcontract/core"
+import { restoreRankingText } from "../src/skill-description.ts"
 
 const root = fileURLToPath(new URL("../", import.meta.url))
 const skillsDir = join(root, "skills")
@@ -15,6 +18,42 @@ const kitNames = readdirSync(skillsDir, { withFileTypes: true })
 function readJson(...segments) {
   return JSON.parse(readFileSync(join(root, ...segments), "utf8"))
 }
+
+test("Claude lists compact skills while the CLI ranks the full descriptions", async () => {
+  const output = execFileSync(process.execPath, [join(root, "dist/verikit-cli.js"), "list-skills"], {
+    encoding: "utf8", stdio: ["ignore", "pipe", "pipe"],
+  })
+  const listed = new Map(output.trim().split("\n").map(line => {
+    const { name, description } = JSON.parse(line)
+    return [name, description]
+  }))
+  const names = [indexName, ...kitNames]
+  assert.equal(listed.size, names.length)
+  let menuLength = 0
+  for (const name of names) {
+    const path = join(skillsDir, name, "SKILL.md")
+    const skill = await parseSkillFile(path)
+    assert.equal(skill.name, name)
+    assert.deepEqual(skill.warnings, [], name)
+    assert.doesNotMatch(readFileSync(path, "utf8"), /^disable-model-invocation:\s*true/m, name)
+    menuLength += `- verikit:${name}: ${skill.description}\n`.length
+    const ranked = restoreRankingText(skill)
+    assert.ok(ranked.description.length > skill.description.length, name)
+    assert.equal(listed.get(name), ranked.description.slice(0, 200), name)
+    assert.match(ranked.body, /^\r?\n## 功能说明\r?\n/, name)
+  }
+  // Track the actual listing format without adding a model tokenizer dependency.
+  assert.ok(menuLength <= 42 * names.length, `Claude skill menu is ${menuLength} characters`)
+})
+
+test("only the marked first paragraph is promoted into the ranking description", () => {
+  const skill = { name: "example", description: "Short", body: "\r\nAn ordinary paragraph.\r\n\r\nMore" }
+  assert.equal(restoreRankingText(skill), skill)
+  const marked = { ...skill, body: "\r\n<!-- verikit:summary -->\r\nFull description\r\n" + skill.body }
+  assert.deepEqual(restoreRankingText(marked), { ...skill, description: "Full description" })
+  const later = { ...skill, body: skill.body + marked.body }
+  assert.equal(restoreRankingText(later), later)
+})
 
 test("the SDK index links to every shipped Kit skill", () => {
   const index = readFileSync(join(skillsDir, indexName, "SKILL.md"), "utf8")

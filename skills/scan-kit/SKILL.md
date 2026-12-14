@@ -1,7 +1,10 @@
 ---
 name: scan-kit
-description: 为HarmonyOS提供统一的条形码和二维码扫码、识别及生成能力，通过AI算法优化暗光、模糊、曲面码等复杂场景的识别效果。
+description: 二维码与条形码识别和生成
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS提供统一的条形码和二维码扫码、识别及生成能力，通过AI算法优化暗光、模糊、曲面码等复杂场景的识别效果。
 
 ## 功能说明
 

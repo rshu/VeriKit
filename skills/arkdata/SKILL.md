@@ -1,7 +1,10 @@
 ---
 name: arkdata
-description: ArkData提供HarmonyOS数据管理能力，包括数据持久化（用户首选项、KV-Store、关系型数据库、向量数据库）、标准化数据定义、跨应用数据共享、跨设备数据同步和端云同步。
+description: 首选项、KV、关系型数据库与数据同步
 ---
+
+<!-- verikit:summary -->
+ArkData提供HarmonyOS数据管理能力，包括数据持久化（用户首选项、KV-Store、关系型数据库、向量数据库）、标准化数据定义、跨应用数据共享、跨设备数据同步和端云同步。
 
 ## 功能说明
 

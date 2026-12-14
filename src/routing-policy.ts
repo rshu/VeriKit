@@ -1,4 +1,5 @@
 import { tokenize, type Composition } from "@skillcontract/core"
+import { featureKits, supportsDomains } from "./feature-intent.js"
 import { feedbackTokens, normalizeFeedbackTask } from "./feedback.js"
 
 const PLATFORM = /\b(?:harmonyos|openharmony|arkts|arkui|deveco|ohpm)\b|鸿蒙|@(?:kit|ohos|hms)[./]/i
@@ -10,12 +11,12 @@ const REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/
 // adjoining Chinese prose, which commonly has no whitespace before the name.
 const SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\][\p{L}\p{N}_.@~+-]+|[\w.@~+-]+)(\.(?:ets|ts|js|json5?|cpp|cc|cxx|c|hpp|hh|hxx|h))\b/giu
 const CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi
-const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu
+const NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|别再|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu
 const PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu
-const LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages)\b|国际化|本地化|多语言|多语种|翻译/i
+const LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages|(?:system|device) language|translated (?:\w+ )?(?:strings?|arrays?|resources?)|intl\.DateTimeFormat|english and (?:simplified |traditional )?chinese)\b|国际化|本地化|多语言|多语种|翻译/i
 const LOCALIZATION_CONTEXT = /\b(?:locale(?:s|config)?|languages?|rtl|right-to-left)\b|语言|多语|中英文|区域设置|用户区域|从右到左/i
 const UI_TARGET = /\b(?:arkui|ui|app|pages?|screens?|labels?|strings?|resources?|interface)\b|应用|页面|界面|文案|资源|字符串/i
-const USER_RUNS_CHECKS = /\b(?:(?:i|we)(?:['’]ll| will)\s+(?:run|handle|do)|leave)\s+(?:(?:the|build|and|automated|device|ui|unit|integration|on-device)\s+){0,8}(?:builds?|tests?|checks?|testing)\b(?:\s+to me\b)?/gi
+const USER_RUNS_CHECKS = /\b(?:(?:i|we)(?:['’]ll| will)\s+(?:run|handle|do)|leave)\s+(?:(?:the|builds?|and|automated|device|ui|unit|integration|on-device)\s+){0,8}(?:builds?|tests?|checks?|testing)\b(?:\s+to me\b)?/gi
 const GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
   /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
@@ -42,8 +43,9 @@ const RECIPE_CUES = new Map<string, (task: string) => boolean>([
     (/\b(?:remote|servers?|https?|network|online)\b|远端|远程|服务端|服务器|网络/i.test(task)
       && /\b(?:fetch\w*|requests?|responses?|content|files?|resources?|assets?)\b|获取|请求|响应|内容|文件|资源/i.test(task)
       && /\b(?:cach(?:e[ds]?|ing)|sav(?:e[ds]?|ing)|offline)\b|缓存|保存|离线/i.test(task))],
-  ["image", task =>
-    /\b(?:images?|imagekit|photos?|pictures?|bitmaps?|pixelmaps?|exif|jpe?g|png|webp|thumbnails?)\b|图片|图像|照片|相片|相册|缩略图/i.test(task)],
+  ["local-persistence", task => !/\b(?:relational database|RdbStore|relationalStore)\b/i.test(task)],
+  ["media-playback", task => !/\bAVPlayer\b/i.test(task) || /\b(?:controls?|player (?:page|screen)|buttons?|progress bar|arkui|ui)\b|控件|进度条|界面|按钮/i.test(task)],
+  ["http-fetch-and-render", task => /\b(?:https?|REST(?:ful)?|fetch(?:ing)?|endpoint|remote (?:api|data)|network requests?)\b|网络请求|远程接口|请求数据/i.test(task)],
   ["test", task =>
     /\b(?:(?:unit|ui|automated|automation|integration|end[- ]to[- ]end) test(?:s|ing)?|test (?:cases?|suite|ui|rendering)|uitest|hypium|verify rendering)\b/i.test(task)
     || /\b(?:write|add|create|implement)\s+(?:\w+\s+){0,3}tests?\b/i.test(task)
@@ -133,24 +135,36 @@ function phraseMatches(query: Set<string>, clause: string, strict: boolean): boo
   })
 }
 
-export function analyzeTask(task: string, skillNames: Set<string>, project = false) {
+export function analyzeTask(task: string, skillNames: Set<string>, project = false, bundled = true) {
   const exclusions: string[] = []
-  const positiveTask = task.replace(SOURCE_FILE, (file, suffix) => {
-    // Standalone .js names can identify a framework such as React.js.
-    if (/\.js$/i.test(file) && !/[/\\]/.test(file)) return file
-    return " " + suffix
-  }).replace(NEGATION, (...args) => {
-    const scope = (args.at(-1) as { scope: string }).scope
-    if (scope.trim()) exclusions.push(scope)
-    return " "
-  }).trim()
+  const positiveTask = task
+    .replace(USER_RUNS_CHECKS, " ")
+    .replace(/\buse (?:only )?(?:project )?file (?:read and edit )?tools\b(?: and (?:relevant )?local (?:guides|references))?(?: only)?/gi, " ")
+    .replace(/\b(?:has|have|with|when there is) no (default network|network connection|connectivity)\b/gi, "missing $1")
+    .replace(/\bno (matches|results)\b/gi, "empty $1")
+    .replace(/\bexclude ([^.!?;,]{1,48}) from accessibility focus\b/gi, "remove $1 from accessibility focus")
+    .replace(/\b(?:never|do not|don't) show ([^.!?;,]{1,48}) if\b/gi, "hide $1 if")
+    .replace(SOURCE_FILE, (file, suffix) => {
+      // Standalone .js names can identify a framework such as React.js.
+      if (/\.js$/i.test(file) && !/[/\\]/.test(file)) return file
+      return " " + suffix
+    }).replace(NEGATION, (...args) => {
+      const scope = (args.at(-1) as { scope: string }).scope
+      if (scope.trim()) exclusions.push(scope)
+      return " "
+    }).trim()
   const platform = PLATFORM.test(positiveTask)
   const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"))
-  const featureTask = positiveTask.replace(USER_RUNS_CHECKS, " ")
+  const docsOnly = /\b(?:only (?:edit|change|update|write) (?:that |the )?(?:markdown|readme)|(?:markdown|readme|documentation)[ -]only)\b|(?:仅|只)(?:修改|更新|改)\s*(?:文档|说明文件|README)/i.test(positiveTask)
+    || (/\bmanual checklist\b/i.test(positiveTask) && /\.md\b/i.test(positiveTask))
+    || /\b(?:write|draft|edit)\b[^.?!]{0,40}\b(?:release notes|changelog|marketing copy)\b|(?:写|润色).{0,20}(?:更新说明|发布说明|宣传文案)/i.test(positiveTask)
+  const planningOnly = /(?:拆分|拆成|规划).{0,22}(?:步骤|计划)|\b(?:break down|organize) (?:my|these) (?:tasks|errands)\b/i.test(positiveTask)
+    && !platform && !/\b(?:implement|code|app)\b|实现|开发|应用/i.test(positiveTask)
   // Match the bilingual recipe's "multilingual resources" wording without
   // changing the task used for exclusions, user feedback or reference lookup.
-  const localize = (platform || (project && !otherPlatform)) && localizedUI(featureTask)
-  const searchText = localize ? featureTask + " multilingual resources" : featureTask
+  const localize = (platform || (project && !otherPlatform)) && localizationIntent(positiveTask)
+  const features = featureKits(positiveTask, localize, bundled)
+  const searchText = localize ? positiveTask + " multilingual resources" : positiveTask
   const query = evidenceTokens(searchText)
   const rawTokens = new Set(tokenize(searchText))
   const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token))
@@ -162,7 +176,9 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
   const namedKits = (text: string) => [...text.matchAll(kitMentions)].flatMap(([, module, label]) => {
     // Phrases such as "test kit" also occur in ordinary requests.
     if (label && /\s/.test(label) && !platform && (otherPlatform || (!project && !/^[A-Z].*\sKit$/.test(label)))) return []
-    const kit = module ? sdkKits.get(module.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-")
+    const kit = module ? sdkKits.get(module.toLowerCase())
+      : !otherPlatform && /[a-z][A-Z]/.test(label) && sdkKits.has(label.toLowerCase()) ? sdkKits.get(label.toLowerCase())
+      : label.toLowerCase().replace(/\s+/g, "-")
     return kit && skillNames.has(kit) ? [kit] : []
   })
   const positiveKits = new Set(namedKits(positiveTask))
@@ -179,10 +195,13 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
     for (const kit of kits) excludedKits.add(kit)
   }
 
+  if (genericExclusions.some(scope => GEOLOCATION_CUES.some(cue => cue.test(scope)))) excludedKits.add("location-kit")
+
   const normalized = normalizeFeedbackTask(task)
   const feedbackTask = normalized.replace(NEGATION, " ").trim()
   return {
     positiveTask,
+    nonDevelopment: docsOnly || planningOnly,
     searchTask: [searchText, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized,
@@ -193,15 +212,33 @@ export function analyzeTask(task: string, skillNames: Set<string>, project = fal
     hasEvidence: query.size > 0,
     excludedKits,
     directKits: [
+      ...(GEOLOCATION_CUES.some(cue => cue.test(positiveTask)) && /\b(?:get|read|fetch|lookup|locate|track|request|query)\b|获取|查询|读取|定位服务/i.test(positiveTask) ? ["location-kit"] : []),
       ...DIRECT_CAPABILITIES.flatMap(({ kits, cues }) => cues.every((cue) => cue.test(positiveTask)) ? kits : []),
-      ...(localize ? ["localization-kit"] : []),
+      ...features.kits,
     ],
     matchesAny(clauses: string[], strict: boolean): boolean {
       return clauses.some((clause) => phraseMatches(query, clause, strict))
     },
-    allowsRecipe(composition: Composition): boolean {
+    allowsRecipe(composition: Composition, required: string[]): boolean {
+      // A specific API call already identifies its owner. An overlapping
+      // scenario cannot justify expanding that call into unrelated helpers.
+      if (required.some(kit => features.calls.has(kit)) && composition.skills.some(kit => !required.includes(kit))) return false
+      // The full recipes add lifecycle, storage and page setup. A resource
+      // edit, a unit suite, or a connectivity listener needs no such setup.
+      if (composition.id === "localization" && (!localizedUI(positiveTask)
+        || (/^(?:please )?(?:translate|locali[sz]e)\b/i.test(positiveTask) && !/\b(?:pages?|screens?|app|interface)\b/i.test(positiveTask))
+        || /\b(?:translated|format strings?|subtitles?|page title|(?:string|language) resources?|intl\.DateTimeFormat|(?:button|switch) labels?|resource folders?)\b|(?:本地化|翻译).{0,12}(?:按钮|标题)/i.test(positiveTask))) return false
+      if (composition.id === "notification-with-action" && /\b(?:notification (?:id|permission)|notificationManager)\b|通知\s*(?:ID|权限)/i.test(positiveTask)
+        && !/\b(?:open|navigate|tap|click|progress)\b|跳转|打开|进度条/i.test(positiveTask)) return false
+      if (composition.id === "test" && /\b(?:unit tests?|hypium)\b|单元测试/i.test(positiveTask)
+        && !/\b(?:arkui|ui|uitest|uiability)\b|界面|组件/i.test(positiveTask)) return false
+      if (composition.skills.includes("core-file-kit") && composition.skills.includes("network-kit")
+        && !RECIPE_CUES.get("core-file-kit-network")!(positiveTask)) return false
+      if (composition.skills.includes("localization-kit") && !localize && !LOCALIZATION_CONTEXT.test(positiveTask)) return false
+      if (!supportsDomains(positiveTask, composition.skills)) return false
+      if (composition.skills.includes("location-kit") && !GEOLOCATION_CUES.some(cue => cue.test(positiveTask))) return false
       const cue = RECIPE_CUES.get(composition.id)
-      if (cue && !cue(featureTask)) return false
+      if (cue && !cue(positiveTask)) return false
       return composition.skills.every((kit) => !excludedKits.has(kit))
         && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`))
     },

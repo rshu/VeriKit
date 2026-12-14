@@ -1,7 +1,10 @@
 ---
 name: ui-design-kit
-description: 提供符合HarmonyOS Design System规范的UI组件，包括导航、侧边栏、页签、光影效果、图标处理及应用内多窗，助力构建精致界面。
+description: 鸿蒙设计系统组件与光影效果
 ---
+
+<!-- verikit:summary -->
+提供符合HarmonyOS Design System规范的UI组件，包括导航、侧边栏、页签、光影效果、图标处理及应用内多窗，助力构建精致界面。
 
 ## 功能说明
 

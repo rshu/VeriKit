@@ -1,7 +1,10 @@
 ---
 name: performance-analysis-kit
-description: Performance Analysis Kit 提供应用事件打点、链路跟踪、故障检测、性能监控及调试工具，用于提升HarmonyOS应用质量。当调试崩溃、分析性能瓶颈、监控应用健康状态、记录事件或使用HiLog、HiTraceMeter、hdc等DFX工具时使用本技能。
+description: 性能监控、事件追踪与故障诊断
 ---
+
+<!-- verikit:summary -->
+Performance Analysis Kit 提供应用事件打点、链路跟踪、故障检测、性能监控及调试工具，用于提升HarmonyOS应用质量。当调试崩溃、分析性能瓶颈、监控应用健康状态、记录事件或使用HiLog、HiTraceMeter、hdc等DFX工具时使用本技能。
 
 ## 功能说明
 

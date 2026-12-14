@@ -49,7 +49,7 @@
       "需求是发布本地提醒、显示下载进度、多行通知、角标管理或做通知订阅扩展与跨端通知同步，应改用 notification-kit / The requirement is to publish local alerts, show download progress, manage badges, or handle notification subscription extensions and cross-device notification sync; use notification-kit instead",
       "需求是从云端向终端下发通知消息、后台消息、VoIP呼叫、实况窗更新或卡片刷新，应改用 push-kit / The requirement is to deliver cloud-to-device notification messages, background messages, VoIP calls, live updates, or card refreshes; use push-kit instead",
       "需求是在锁屏、通知中心或状态栏持续展示进行中服务状态，如打车、配送、航班或导航追踪，应改用 live-view-kit / The requirement is to continuously present ongoing service status on the lock screen, notification center, or status bar for ride-hailing, delivery, flights, or navigation tracking; use live-view-kit instead",
-      "需求是识别或生成二维码、条形码，或处理暗光、模糊、曲面码等复杂扫码场景，应改用 scan-kit / The requirement is to scan or generate QR codes and barcodes, or handle difficult cases like low light, blur, or curved codes; use scan-kit instead"
+      "仅涉及扫码识别、条码解码、弱光或曲面码识别时请使用 scan-kit / Scanner configuration, barcode decoding or low-light recognition belongs to scan-kit"
     ],
     "preconditions": [
       "设备与应用运行环境支持Share Kit相关能力，API版本满足所用接口要求 / The device and app runtime support Share Kit capabilities, and the API version meets the requirements of the used interfaces",

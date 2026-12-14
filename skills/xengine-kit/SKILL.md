@@ -1,7 +1,10 @@
 ---
 name: xengine-kit
-description: 提供基于华为马良GPU的图形渲染加速能力，包括AI/GPU超分、自适应VRS、光线追踪、Subpass Shading和高性能GPU排序。
+description: GPU 超分与光线追踪
 ---
+
+<!-- verikit:summary -->
+提供基于华为马良GPU的图形渲染加速能力，包括AI/GPU超分、自适应VRS、光线追踪、Subpass Shading和高性能GPU排序。
 
 ## 功能说明
 

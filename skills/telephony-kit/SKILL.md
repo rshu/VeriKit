@@ -1,7 +1,10 @@
 ---
 name: telephony-kit
-description: 提供电话通信API，支持在HarmonyOS设备上拨打电话、收发短信、管理SIM卡信息、蜂窝数据连接、网络搜索及eSIM卡管理。
+description: 拨号、短信、SIM 卡与蜂窝网络
 ---
+
+<!-- verikit:summary -->
+提供电话通信API，支持在HarmonyOS设备上拨打电话、收发短信、管理SIM卡信息、蜂窝数据连接、网络搜索及eSIM卡管理。
 
 ## 功能说明
 

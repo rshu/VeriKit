@@ -1,7 +1,10 @@
 ---
 name: pdf-kit
-description: PDF Kit 为HarmonyOS应用提供PDF文档加载、编辑、预览、批注、转换及页面管理能力。当处理PDF文件（包括查看、编辑文本/图片、添加水印、将页面转换为图片或实现PDF批注功能）时使用本技能。
+description: PDF 预览、编辑与批注
 ---
+
+<!-- verikit:summary -->
+PDF Kit 为HarmonyOS应用提供PDF文档加载、编辑、预览、批注、转换及页面管理能力。当处理PDF文件（包括查看、编辑文本/图片、添加水印、将页面转换为图片或实现PDF批注功能）时使用本技能。
 
 ## 功能说明
 

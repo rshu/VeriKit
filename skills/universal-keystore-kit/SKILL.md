@@ -1,7 +1,10 @@
 ---
 name: universal-keystore-kit
-description: 提供统一的密钥管理服务，支持通过ArkTS和C/C++ API进行密钥生成、导入、加密解密、签名验签、密钥协商、HMAC/CMAC、密钥证明及访问控制。
+description: 密钥管理与签名验签
 ---
+
+<!-- verikit:summary -->
+提供统一的密钥管理服务，支持通过ArkTS和C/C++ API进行密钥生成、导入、加密解密、签名验签、密钥协商、HMAC/CMAC、密钥证明及访问控制。
 
 ## 功能说明
 

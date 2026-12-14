@@ -1,7 +1,10 @@
 ---
 name: crypto-architecture-kit
-description: Crypto Architecture Kit提供统一的加解密算法框架，屏蔽底层算法库差异，通过ArkTS和C/C++接口提供密钥生成与转换、对称/非对称加解密、签名验签、消息摘要与MAC计算、密钥协商、密钥派生和安全随机数生成能力。
+description: 加解密算法与签名验签
 ---
+
+<!-- verikit:summary -->
+Crypto Architecture Kit提供统一的加解密算法框架，屏蔽底层算法库差异，通过ArkTS和C/C++接口提供密钥生成与转换、对称/非对称加解密、签名验签、消息摘要与MAC计算、密钥协商、密钥派生和安全随机数生成能力。
 
 ## 功能说明
 

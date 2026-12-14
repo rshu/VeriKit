@@ -46,7 +46,7 @@
     ],
     "do_not_use_when": [
       "需求是管理UIAbility/ServiceAbility生命周期、用Want发起页面跳转、Deep Linking拉起应用、多窗口或跨端协同，应改用 ability-kit / The task is about UIAbility or ServiceAbility lifecycle, Want-based navigation, deep linking app launch, multi-window, or cross-device collaboration; use ability-kit instead",
-      "需求是编写ArkTS语言代码，使用TaskPool、Worker、Sendable、ArkGuard或模块加载等语言与运行时能力，应改用 arkts / The requirement is to write ArkTS code or use TaskPool, Worker, Sendable, ArkGuard, or module loading capabilities; use arkts instead",
+      "需求是编写ArkTS语言代码，使用TaskPool、Worker、Sendable、ArkGuard或模块加载等语言与运行时能力，应改用 arkts / ArkTS runtime features such as TaskPool, ThreadWorker, Sendable, ArkGuard or module loading",
       "需求是在应用内嵌网页、调用Web组件、进行JavaScript交互、同层渲染或用DevTools调试页面，应改用 arkweb / The task is to embed web pages with Web components, handle JavaScript interaction, use layered rendering, or debug pages with DevTools; use arkweb instead",
       "需求是实现通用链接、跨安装延迟链接、跳转应用市场或营销分享落地链路，应改用 app-linking-kit / The requirement is to implement universal links, deferred deep links across installation, AppGallery jumps, or marketing/share landing links; use app-linking-kit instead",
       "需求是用FFRT进行并发编程，构建串行/并发队列、任务依赖图或任务伙伴协作，并做超时与长耗时诊断，应改用 function-flow-runtime-kit / The task is to use FFRT for concurrency with serial or concurrent queues, task dependency graphs, task co-runner collaboration, and timeout or long-running diagnostics; use function-flow-runtime-kit instead"

@@ -1,7 +1,10 @@
 ---
 name: mindspore-lite-kit
-description: 轻量化端侧AI引擎，支持模型推理和训练，兼容TensorFlow Lite、Caffe、ONNX等多种框架模型转换，通过CPU和NNRt实现硬件加速，提供ArkTS和Native C/C++开发接口。
+description: 端侧模型训练与推理
 ---
+
+<!-- verikit:summary -->
+轻量化端侧AI引擎，支持模型推理和训练，兼容TensorFlow Lite、Caffe、ONNX等多种框架模型转换，通过CPU和NNRt实现硬件加速，提供ArkTS和Native C/C++开发接口。
 
 ## 功能说明
 

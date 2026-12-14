@@ -1,7 +1,10 @@
 ---
 name: location-kit
-description: Location Kit（位置服务）为HarmonyOS应用提供GNSS、基站和WLAN/蓝牙等多种定位技术，以及地理围栏和地理编码能力，适用于导航、围栏监控、地址查找等基于位置的场景。
+description: 设备定位与地理围栏
 ---
+
+<!-- verikit:summary -->
+Location Kit（位置服务）为HarmonyOS应用提供GNSS、基站和WLAN/蓝牙等多种定位技术，以及地理围栏和地理编码能力，适用于导航、围栏监控、地址查找等基于位置的场景。
 
 ## 功能说明
 

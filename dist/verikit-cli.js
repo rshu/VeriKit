@@ -5,6 +5,14 @@ var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
 var __getOwnPropNames = Object.getOwnPropertyNames;
 var __getProtoOf = Object.getPrototypeOf;
 var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __esm = (fn, res, err) => function __init() {
+  if (err) throw err[0];
+  try {
+    return fn && (res = (0, fn[__getOwnPropNames(fn)[0]])(fn = 0)), res;
+  } catch (e) {
+    throw err = [e], e;
+  }
+};
 var __commonJS = (cb, mod) => function __require() {
   try {
     return mod || (0, cb[__getOwnPropNames(cb)[0]])((mod = { exports: {} }).exports, mod), mod.exports;
@@ -29,9 +37,18 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   mod
 ));
 
+// <define:VERIKIT_SYMBOLS>
+var define_VERIKIT_SYMBOLS_default;
+var init_define_VERIKIT_SYMBOLS = __esm({
+  "<define:VERIKIT_SYMBOLS>"() {
+    define_VERIKIT_SYMBOLS_default = { AICaptionComponent: "speech-kit", AICaptionController: "speech-kit", AICaptionOptions: "speech-kit", AVCastPicker: "avsession-kit", AVCastPickerState: "avsession-kit", AVInputCastPicker: "avsession-kit", AbilityConstant: "ability-kit", AbilityLifecycleCallback: "ability-kit", AbilityStage: "ability-kit", ActionBarButton: "ui-design-kit", ActionBarStyle: "ui-design-kit", AdComponent: "ads-kit", AlbumInfo: "media-library-kit", AlbumPickerComponent: "media-library-kit", AlbumPickerOptions: "media-library-kit", AnimatedDrawableDescriptor: "arkui", AnimationOptions: "arkui", AnimatorOptions: "arkui", AnimatorResult: "arkui", AppServiceExtensionAbility: "ability-kit", AppStorageV2: "arkui", ApplicationStateChangeCallback: "ability-kit", ArcButton: "arkui", ArcButtonOptions: "arkui", ArcButtonPosition: "arkui", ArcButtonStatus: "arkui", ArcButtonStyleMode: "arkui", ArcDirection: "arkui", ArcDotIndicator: "arkui", ArcList: "arkui", ArcListAttribute: "arkui", ArcListItem: "arkui", ArcListItemAttribute: "arkui", ArcSwiper: "arkui", ArcSwiperAttribute: "arkui", ArcSwiperController: "arkui", ArkTSUtils: "arkts", ArrayList: "arkts", AssetAccelerationExtensionAbility: "graphics-accelerate-kit", AssetAccelerationExtensionInfo: "graphics-accelerate-kit", AttributeUpdater: "arkui", AudioData: "speech-kit", AutoAdComponent: "ads-kit", BackupExtensionAbility: "core-file-kit", BankCardConfig: "vision-kit", BaseItemInfo: "media-library-kit", BottomBuilderShowType: "ui-design-kit", BuilderNode: "arkui", BundleVersion: "core-file-kit", BusinessError: "basic-services-kit", CallerInfo: "call-service-kit", CallerInfoQueryExtensionAbility: "call-service-kit", CardContentConfig: "vision-kit", CardRecognition: "vision-kit", CardRecognitionConfig: "vision-kit", CardRecognitionResult: "vision-kit", CardSide: "vision-kit", CardType: "vision-kit", CircleShape: "arkui", ClickType: "media-library-kit", CollaborationServiceFilter: "service-collaboration-kit", CollaborationServiceStateDialog: "service-collaboration-kit", ColorMetrics: "arkui", CommonModifier: "arkui", CompletionHandler: "ability-kit", ComponentAppear: "arkui", ComponentBuilt: "arkui", ComponentContent: "arkui", ComponentDisappear: "arkui", ComponentInit: "arkui", ComponentRecycle: "arkui", ComponentReuse: "arkui", ComponentUtils: "arkui", ConfigurationConstant: "ability-kit", ConnectOptions: "arkui", ConnectionInfo: "arkweb", ContentFormCard: "arkdata", ContentRequestType: "graphics-accelerate-kit", CryptoExtensionAbility: "universal-keystore-kit", CustomColors: "arkui", CustomComponentLifecycle: "arkui", CustomComponentLifecycleObserver: "arkui", CustomTheme: "arkui", DataType: "media-library-kit", DividerMode: "ui-design-kit", DocType: "vision-kit", DocumentScanner: "vision-kit", DocumentScannerConfig: "vision-kit", DrawContext: "arkui", DrawableDescriptor: "arkui", DriverExtensionAbility: "driver-development-kit", EllipseShape: "arkui", EmbeddedUIExtensionAbility: "ability-kit", EnterpriseAdminExtensionAbility: "mdm-kit", EntityType: "natural-language-kit", EnvironmentBackgroundType: "arkgraphics-3d", EnvironmentCallback: "ability-kit", ErrorEvent: "arkts", ExpandMode: "arkui", ExtendBarMode: "ui-design-kit", FaultLogExtensionAbility: "performance-analysis-kit", FenceExtensionAbility: "location-kit", FilterId: "vision-kit", FormEditExtensionAbility: "form-kit", FormExtensionAbility: "form-kit", FormType: "arkdata", FrameNode: "arkui", FunctionComponent: "agent-framework-kit", FunctionController: "agent-framework-kit", FunctionalButton: "scenario-fusion-kit", FunctionalInput: "scenario-fusion-kit", HandwriteComponent: "pen-kit", HandwriteController: "pen-kit", HashMap: "arkts", HdsActionBar: "ui-design-kit", HdsListItem: "ui-design-kit", HdsListItemCard: "ui-design-kit", HdsNavDestination: "ui-design-kit", HdsNavDestinationAttribute: "ui-design-kit", HdsNavigation: "ui-design-kit", HdsNavigationAttribute: "ui-design-kit", HdsNavigationMenuContentOptions: "ui-design-kit", HdsNavigationTitleMode: "ui-design-kit", HdsSceneController: "ui-design-kit", HdsSceneType: "ui-design-kit", HdsSideBar: "ui-design-kit", HdsSideMenu: "ui-design-kit", HdsSideMenuBadgeParam: "ui-design-kit", HdsSideMenuMainItem: "ui-design-kit", HdsSideMenuSubItem: "ui-design-kit", HdsSnackBar: "ui-design-kit", HdsTabs: "ui-design-kit", HdsTabsAttribute: "ui-design-kit", HdsTabsController: "ui-design-kit", HdsVisualComponent: "ui-design-kit", HdsVisualComponentAttribute: "ui-design-kit", HideMode: "ui-design-kit", HuksCryptoExtensionCertInfo: "universal-keystore-kit", HuksCryptoExtensionResult: "universal-keystore-kit", IconStyleMode: "ui-design-kit", ImmersiveMode: "arkui", InputMethodExtensionAbility: "ime-kit", InsightIntentEntity: "ability-kit", InsightIntentEntry: "ability-kit", InsightIntentEntryExecutor: "ability-kit", InsightIntentExecutor: "ability-kit", InstantShapeGenerator: "pen-kit", ItemInfo: "media-library-kit", ItemType: "media-library-kit", KeyCode: "input-kit", KeyEvent: "input-kit", KeyboardAvoidMode: "arkui", LayeredDrawableDescriptor: "arkui", LayoutConstraint: "arkui", LengthMetrics: "arkui", LengthUnit: "arkui", LevelMode: "arkui", LevelOrder: "arkui", LightType: "arkgraphics-3d", LightWeightMap: "arkts", ListFileOptions: "core-file-kit", LiveFormExtensionAbility: "form-kit", LiveFormInfo: "form-kit", LoginWithHuaweiIDButton: "account-kit", MapComponent: "map-kit", MaterialType: "arkgraphics-3d", MaxCountType: "media-library-kit", MeasureUtils: "arkui", MessageEvents: "arkts", MetallicRoughnessMaterial: "arkgraphics-3d", MovingPhotoView: "media-library-kit", MovingPhotoViewAttribute: "media-library-kit", MovingPhotoViewController: "media-library-kit", MultiWindowEntryInAPP: "ui-design-kit", MultiWindowEntryInAPPAttribute: "ui-design-kit", MutableBinding: "arkui", NodeAdapter: "arkui", NodeContent: "arkui", NodeController: "arkui", NodeRenderState: "arkui", NotificationSubscriberExtensionAbility: "notification-kit", OpenLinkOptions: "ability-kit", OverlayManager: "arkui", PartnerAgentExtensionAbility: "connectivity-kit", PathShape: "arkui", PdfView: "pdf-kit", PenHspInfo: "pen-kit", PenType: "pen-kit", PersistenceV2: "arkui", PhotoBrowserInfo: "media-library-kit", PhotoBrowserRange: "media-library-kit", PhotoEditorExtensionAbility: "ability-kit", PhotoPickerComponent: "media-library-kit", PhotoSource: "media-library-kit", PiPWindow: "arkui", PickerColorMode: "media-library-kit", PickerController: "media-library-kit", PickerOptions: "media-library-kit", PixelMapDrawableDescriptor: "arkui", PlainArray: "arkts", PointPredictor: "pen-kit", PostProcessSettings: "arkgraphics-3d", PrefixImage: "ui-design-kit", PrintExtensionAbility: "basic-services-kit", PromptAction: "arkui", ReadOptions: "core-file-kit", ReadPageComponent: "reader-kit", ReadStateCode: "speech-kit", RecentPhotoComponent: "media-library-kit", RecentPhotoOptions: "media-library-kit", RectShape: "arkui", RefreshModifier: "arkui", ReminderMode: "media-library-kit", RemoteNotificationExtensionAbility: "push-kit", RenderNode: "arkui", SaveMode: "media-library-kit", SaveOption: "vision-kit", SceneNodeParameters: "arkgraphics-3d", SceneResourceFactory: "arkgraphics-3d", SceneResourceParameters: "arkgraphics-3d", ScrollEffectType: "ui-design-kit", ShaderMaterial: "arkgraphics-3d", ShapeClip: "arkui", ShapeInfo: "pen-kit", ShapeMask: "arkui", ShareExtensionAbility: "ability-kit", ShootingMode: "vision-kit", SnackBarIconOptions: "ui-design-kit", SnackBarMessageOptions: "ui-design-kit", SnackBarOperationOptions: "ui-design-kit", SnackBarOperationType: "ui-design-kit", SnackBarStyleOptions: "ui-design-kit", StartupConfig: "ability-kit", StartupConfigEntry: "ability-kit", StartupListener: "ability-kit", StartupTask: "ability-kit", StatusBarViewExtensionAbility: "desktop-extension-kit", SuffixSwitch: "ui-design-kit", TargetInfo: "arkui", TextMenuController: "arkui", TextModifier: "arkui", TextReader: "speech-kit", TextReaderIcon: "speech-kit", TextStyleMode: "ui-design-kit", ThemeControl: "arkui", ThreadWorkerGlobalScope: "arkts", TimeGuardExtensionAbility: "screen-time-guard-kit", ToneMappingType: "arkgraphics-3d", TreeMap: "arkts", TreeSet: "arkts", UIExtensionContentSession: "ability-kit", VpnExtensionAbility: "network-kit", WantConstant: "ability-kit", WebNativeMessagingExtensionAbility: "arkweb", WindowManager: "speech-kit", WorkSchedulerExtensionAbility: "background-tasks-kit", WriteOptions: "core-file-kit", abilityAccessCtrl: "ability-kit", abilityConnectionManager: "distributed-service-kit", adminManager: "mdm-kit", antifraudPicker: "device-security-kit", appAccount: "basic-services-kit", appInfoManager: "appgallery-kit", appPicker: "screen-time-guard-kit", arEngine: "ar-engine", arViewController: "ar-engine", assetDownloadManager: "graphics-accelerate-kit", atomicService: "scenario-fusion-kit", attributionManager: "appgallery-kit", attributionTestManager: "appgallery-kit", audioHaptic: "audio-kit", avMusicTemplate: "avsession-kit", avSession: "avsession-kit", backgroundTaskManager: "background-tasks-kit", baseProfile: "connectivity-kit", bookParser: "reader-kit", bundleManager: "ability-kit", businessRiskIntelligentDetection: "device-security-kit", calendarManager: "calendar-kit", cameraPicker: "camera-kit", cardEmulation: "connectivity-kit", certificateManager: "device-certificate-kit", certificateManagerDialog: "device-certificate-kit", cloudCommon: "cloud-foundation-kit", cloudData: "arkdata", cloudDatabase: "cloud-foundation-kit", cloudFunction: "cloud-foundation-kit", cloudResPrefetch: "cloud-foundation-kit", cloudStorage: "cloud-foundation-kit", cloudSync: "core-file-kit", commentManager: "appgallery-kit", commonEventManager: "basic-services-kit", commonType: "arkdata", componentUtils: "arkui", contextConstant: "ability-kit", createCollaborationServiceMenuItems: "service-collaboration-kit", cryptoFramework: "crypto-architecture-kit", customScan: "scan-kit", dataTransfer: "nearlink-kit", deferredLink: "app-linking-kit", detectBarcode: "scan-kit", deviceCertificate: "device-security-kit", deviceManager: "driver-development-kit", deviceStatus: "multimodal-awareness-kit", displaySync: "arkgraphics-2d", distributedDataObject: "arkdata", distributedDeviceManager: "distributed-service-kit", distributedKVStore: "arkdata", dlpAntiPeep: "device-security-kit", dlpPermission: "data-protection-kit", dragController: "arkui", ecnyPaymentService: "payment-kit", faceComparator: "core-vision-kit", faceDetector: "core-vision-kit", fileGuard: "enterprise-data-guard-kit", fileIo: "core-file-kit", fileManagerService: "file-manager-service-kit", filePreview: "preview-kit", fileShare: "core-file-kit", fileTransfer: "enterprise-space-kit", fileUri: "core-file-kit", fileUriService: "scenario-fusion-kit", floatingBall: "arkui", formBindingData: "form-kit", formInfo: "form-kit", formProvider: "form-kit", functionalButtonComponentManager: "scenario-fusion-kit", functionalInputComponentManager: "scenario-fusion-kit", gameNearbyTransfer: "game-service-kit", gamePerformance: "game-service-kit", gamePlayer: "game-service-kit", generateBarcode: "scan-kit", geoLocationManager: "location-kit", guardService: "screen-time-guard-kit", harmonyShare: "share-kit", hdsDrawable: "ui-design-kit", hdsEffect: "ui-design-kit", hdsMaterial: "ui-design-kit", healthService: "health-service-kit", healthStore: "health-service-kit", hiAppEvent: "performance-analysis-kit", hiTraceChain: "performance-analysis-kit", hiTraceMeter: "performance-analysis-kit", huksExternalCrypto: "universal-keystore-kit", imageFeaturePicker: "pen-kit", inputConsumer: "input-kit", inputDevice: "input-kit", inputMethod: "ime-kit", inputMethodEngine: "ime-kit", interactiveLiveness: "vision-kit", invoiceAssistant: "account-kit", knowledgeProcessor: "data-augmentation-kit", launchAcceleration: "graphics-accelerate-kit", linkEnhance: "distributed-service-kit", liveViewManager: "live-view-kit", localChatModel: "data-augmentation-kit", loginComponentManager: "account-kit", mapCommon: "map-kit", mechanicManager: "mechanic-kit", metadataBinding: "multimodal-awareness-kit", mindSporeLite: "mindspore-lite-kit", minorsProtection: "account-kit", moduleInstallManager: "appgallery-kit", navigationInfoMgr: "car-kit", netBoost: "network-boost-kit", netFirewall: "network-kit", netHandover: "network-boost-kit", netQuality: "network-boost-kit", notificationExtensionSubscription: "notification-kit", notificationManager: "notification-kit", objectDetection: "core-vision-kit", openFileBoost: "preview-kit", partnerAgent: "connectivity-kit", paymentService: "payment-kit", pdfService: "pdf-kit", pdfViewManager: "pdf-kit", petalMaps: "map-kit", photoAccessHelper: "media-library-kit", privacyManager: "appgallery-kit", productViewManager: "appgallery-kit", promotionService: "payment-kit", promptAction: "arkui", pushCommon: "push-kit", pushService: "push-kit", quickBarManager: "desktop-extension-kit", readerCore: "reader-kit", realNameService: "payment-kit", recoveryKey: "enterprise-data-guard-kit", relationalStore: "arkdata", reminderAgentManager: "background-tasks-kit", remoteDevice: "nearlink-kit", runningLock: "basic-services-kit", safetyDetect: "device-security-kit", scanBarcode: "scan-kit", scanCore: "scan-kit", sceneManager: "appgallery-kit", sceneMap: "map-kit", securityAudit: "device-security-kit", securityLabel: "core-file-kit", serialManager: "basic-services-kit", shippingAddress: "account-kit", skeletonDetection: "core-vision-kit", smartMobilityCommon: "car-kit", spaceManager: "enterprise-space-kit", spatialRender: "spatial-recon-kit", speechRecognizer: "core-speech-kit", startupManager: "ability-kit", staticMap: "map-kit", statusBarManager: "desktop-extension-kit", storageStatistics: "core-file-kit", stylusInteraction: "pen-kit", subjectSegmentation: "core-vision-kit", superPrivacyMode: "device-security-kit", symbolRegister: "ui-design-kit", systemShare: "share-kit", systemSoundManager: "audio-kit", textProcessing: "natural-language-kit", textRecognition: "core-vision-kit", textToSpeech: "core-speech-kit", thirdPaymentService: "payment-kit", trustedAppService: "device-security-kit", trustedAuthentication: "device-security-kit", typeNode: "arkui", uiObserver: "arkui", unifiedDataChannel: "arkdata", uniformDataStruct: "arkdata", uniformTypeDescriptor: "arkdata", updateManager: "appgallery-kit", usbManager: "basic-services-kit", userStatus: "multimodal-awareness-kit", videoProcessingEngine: "image-kit", visionBase: "core-vision-kit", visionImageAnalyzer: "vision-kit", voipCall: "call-service-kit", vpnExtension: "network-kit", walletPass: "wallet-kit", walletTransitCard: "wallet-kit", wantConstant: "ability-kit", weatherService: "weather-service-kit", webNativeMessagingExtensionManager: "arkweb", webSocket: "network-kit", wifiManager: "connectivity-kit", workScheduler: "background-tasks-kit" };
+  }
+});
+
 // node_modules/json5/lib/unicode.js
 var require_unicode = __commonJS({
   "node_modules/json5/lib/unicode.js"(exports, module) {
+    init_define_VERIKIT_SYMBOLS();
     module.exports.Space_Separator = /[\u1680\u2000-\u200A\u202F\u205F\u3000]/;
     module.exports.ID_Start = /[\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0370-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u048A-\u052F\u0531-\u0556\u0559\u0561-\u0587\u05D0-\u05EA\u05F0-\u05F2\u0620-\u064A\u066E\u066F\u0671-\u06D3\u06D5\u06E5\u06E6\u06EE\u06EF\u06FA-\u06FC\u06FF\u0710\u0712-\u072F\u074D-\u07A5\u07B1\u07CA-\u07EA\u07F4\u07F5\u07FA\u0800-\u0815\u081A\u0824\u0828\u0840-\u0858\u0860-\u086A\u08A0-\u08B4\u08B6-\u08BD\u0904-\u0939\u093D\u0950\u0958-\u0961\u0971-\u0980\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BD\u09CE\u09DC\u09DD\u09DF-\u09E1\u09F0\u09F1\u09FC\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A59-\u0A5C\u0A5E\u0A72-\u0A74\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABD\u0AD0\u0AE0\u0AE1\u0AF9\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3D\u0B5C\u0B5D\u0B5F-\u0B61\u0B71\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BD0\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D\u0C58-\u0C5A\u0C60\u0C61\u0C80\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBD\u0CDE\u0CE0\u0CE1\u0CF1\u0CF2\u0D05-\u0D0C\u0D0E-\u0D10\u0D12-\u0D3A\u0D3D\u0D4E\u0D54-\u0D56\u0D5F-\u0D61\u0D7A-\u0D7F\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0E01-\u0E30\u0E32\u0E33\u0E40-\u0E46\u0E81\u0E82\u0E84\u0E87\u0E88\u0E8A\u0E8D\u0E94-\u0E97\u0E99-\u0E9F\u0EA1-\u0EA3\u0EA5\u0EA7\u0EAA\u0EAB\u0EAD-\u0EB0\u0EB2\u0EB3\u0EBD\u0EC0-\u0EC4\u0EC6\u0EDC-\u0EDF\u0F00\u0F40-\u0F47\u0F49-\u0F6C\u0F88-\u0F8C\u1000-\u102A\u103F\u1050-\u1055\u105A-\u105D\u1061\u1065\u1066\u106E-\u1070\u1075-\u1081\u108E\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16EE-\u16F8\u1700-\u170C\u170E-\u1711\u1720-\u1731\u1740-\u1751\u1760-\u176C\u176E-\u1770\u1780-\u17B3\u17D7\u17DC\u1820-\u1877\u1880-\u1884\u1887-\u18A8\u18AA\u18B0-\u18F5\u1900-\u191E\u1950-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u1A00-\u1A16\u1A20-\u1A54\u1AA7\u1B05-\u1B33\u1B45-\u1B4B\u1B83-\u1BA0\u1BAE\u1BAF\u1BBA-\u1BE5\u1C00-\u1C23\u1C4D-\u1C4F\u1C5A-\u1C7D\u1C80-\u1C88\u1CE9-\u1CEC\u1CEE-\u1CF1\u1CF5\u1CF6\u1D00-\u1DBF\u1E00-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u2071\u207F\u2090-\u209C\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2160-\u2188\u2C00-\u2C2E\u2C30-\u2C5E\u2C60-\u2CE4\u2CEB-\u2CEE\u2CF2\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D80-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2E2F\u3005-\u3007\u3021-\u3029\u3031-\u3035\u3038-\u303C\u3041-\u3096\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312E\u3131-\u318E\u31A0-\u31BA\u31F0-\u31FF\u3400-\u4DB5\u4E00-\u9FEA\uA000-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA61F\uA62A\uA62B\uA640-\uA66E\uA67F-\uA69D\uA6A0-\uA6EF\uA717-\uA71F\uA722-\uA788\uA78B-\uA7AE\uA7B0-\uA7B7\uA7F7-\uA801\uA803-\uA805\uA807-\uA80A\uA80C-\uA822\uA840-\uA873\uA882-\uA8B3\uA8F2-\uA8F7\uA8FB\uA8FD\uA90A-\uA925\uA930-\uA946\uA960-\uA97C\uA984-\uA9B2\uA9CF\uA9E0-\uA9E4\uA9E6-\uA9EF\uA9FA-\uA9FE\uAA00-\uAA28\uAA40-\uAA42\uAA44-\uAA4B\uAA60-\uAA76\uAA7A\uAA7E-\uAAAF\uAAB1\uAAB5\uAAB6\uAAB9-\uAABD\uAAC0\uAAC2\uAADB-\uAADD\uAAE0-\uAAEA\uAAF2-\uAAF4\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB65\uAB70-\uABE2\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D\uFB1F-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE70-\uFE74\uFE76-\uFEFC\uFF21-\uFF3A\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDD40-\uDD74\uDE80-\uDE9C\uDEA0-\uDED0\uDF00-\uDF1F\uDF2D-\uDF4A\uDF50-\uDF75\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF\uDFD1-\uDFD5]|\uD801[\uDC00-\uDC9D\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC60-\uDC76\uDC80-\uDC9E\uDCE0-\uDCF2\uDCF4\uDCF5\uDD00-\uDD15\uDD20-\uDD39\uDD80-\uDDB7\uDDBE\uDDBF\uDE00\uDE10-\uDE13\uDE15-\uDE17\uDE19-\uDE33\uDE60-\uDE7C\uDE80-\uDE9C\uDEC0-\uDEC7\uDEC9-\uDEE4\uDF00-\uDF35\uDF40-\uDF55\uDF60-\uDF72\uDF80-\uDF91]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2]|\uD804[\uDC03-\uDC37\uDC83-\uDCAF\uDCD0-\uDCE8\uDD03-\uDD26\uDD50-\uDD72\uDD76\uDD83-\uDDB2\uDDC1-\uDDC4\uDDDA\uDDDC\uDE00-\uDE11\uDE13-\uDE2B\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEDE\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3D\uDF50\uDF5D-\uDF61]|\uD805[\uDC00-\uDC34\uDC47-\uDC4A\uDC80-\uDCAF\uDCC4\uDCC5\uDCC7\uDD80-\uDDAE\uDDD8-\uDDDB\uDE00-\uDE2F\uDE44\uDE80-\uDEAA\uDF00-\uDF19]|\uD806[\uDCA0-\uDCDF\uDCFF\uDE00\uDE0B-\uDE32\uDE3A\uDE50\uDE5C-\uDE83\uDE86-\uDE89\uDEC0-\uDEF8]|\uD807[\uDC00-\uDC08\uDC0A-\uDC2E\uDC40\uDC72-\uDC8F\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD30\uDD46]|\uD808[\uDC00-\uDF99]|\uD809[\uDC00-\uDC6E\uDC80-\uDD43]|[\uD80C\uD81C-\uD820\uD840-\uD868\uD86A-\uD86C\uD86F-\uD872\uD874-\uD879][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2E]|\uD811[\uDC00-\uDE46]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDED0-\uDEED\uDF00-\uDF2F\uDF40-\uDF43\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDF00-\uDF44\uDF50\uDF93-\uDF9F\uDFE0\uDFE1]|\uD821[\uDC00-\uDFEC]|\uD822[\uDC00-\uDEF2]|\uD82C[\uDC00-\uDD1E\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB]|\uD83A[\uDC00-\uDCC4\uDD00-\uDD43]|\uD83B[\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD869[\uDC00-\uDED6\uDF00-\uDFFF]|\uD86D[\uDC00-\uDF34\uDF40-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEA1\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0]|\uD87E[\uDC00-\uDE1D]/;
     module.exports.ID_Continue = /[\xAA\xB5\xBA\xC0-\xD6\xD8-\xF6\xF8-\u02C1\u02C6-\u02D1\u02E0-\u02E4\u02EC\u02EE\u0300-\u0374\u0376\u0377\u037A-\u037D\u037F\u0386\u0388-\u038A\u038C\u038E-\u03A1\u03A3-\u03F5\u03F7-\u0481\u0483-\u0487\u048A-\u052F\u0531-\u0556\u0559\u0561-\u0587\u0591-\u05BD\u05BF\u05C1\u05C2\u05C4\u05C5\u05C7\u05D0-\u05EA\u05F0-\u05F2\u0610-\u061A\u0620-\u0669\u066E-\u06D3\u06D5-\u06DC\u06DF-\u06E8\u06EA-\u06FC\u06FF\u0710-\u074A\u074D-\u07B1\u07C0-\u07F5\u07FA\u0800-\u082D\u0840-\u085B\u0860-\u086A\u08A0-\u08B4\u08B6-\u08BD\u08D4-\u08E1\u08E3-\u0963\u0966-\u096F\u0971-\u0983\u0985-\u098C\u098F\u0990\u0993-\u09A8\u09AA-\u09B0\u09B2\u09B6-\u09B9\u09BC-\u09C4\u09C7\u09C8\u09CB-\u09CE\u09D7\u09DC\u09DD\u09DF-\u09E3\u09E6-\u09F1\u09FC\u0A01-\u0A03\u0A05-\u0A0A\u0A0F\u0A10\u0A13-\u0A28\u0A2A-\u0A30\u0A32\u0A33\u0A35\u0A36\u0A38\u0A39\u0A3C\u0A3E-\u0A42\u0A47\u0A48\u0A4B-\u0A4D\u0A51\u0A59-\u0A5C\u0A5E\u0A66-\u0A75\u0A81-\u0A83\u0A85-\u0A8D\u0A8F-\u0A91\u0A93-\u0AA8\u0AAA-\u0AB0\u0AB2\u0AB3\u0AB5-\u0AB9\u0ABC-\u0AC5\u0AC7-\u0AC9\u0ACB-\u0ACD\u0AD0\u0AE0-\u0AE3\u0AE6-\u0AEF\u0AF9-\u0AFF\u0B01-\u0B03\u0B05-\u0B0C\u0B0F\u0B10\u0B13-\u0B28\u0B2A-\u0B30\u0B32\u0B33\u0B35-\u0B39\u0B3C-\u0B44\u0B47\u0B48\u0B4B-\u0B4D\u0B56\u0B57\u0B5C\u0B5D\u0B5F-\u0B63\u0B66-\u0B6F\u0B71\u0B82\u0B83\u0B85-\u0B8A\u0B8E-\u0B90\u0B92-\u0B95\u0B99\u0B9A\u0B9C\u0B9E\u0B9F\u0BA3\u0BA4\u0BA8-\u0BAA\u0BAE-\u0BB9\u0BBE-\u0BC2\u0BC6-\u0BC8\u0BCA-\u0BCD\u0BD0\u0BD7\u0BE6-\u0BEF\u0C00-\u0C03\u0C05-\u0C0C\u0C0E-\u0C10\u0C12-\u0C28\u0C2A-\u0C39\u0C3D-\u0C44\u0C46-\u0C48\u0C4A-\u0C4D\u0C55\u0C56\u0C58-\u0C5A\u0C60-\u0C63\u0C66-\u0C6F\u0C80-\u0C83\u0C85-\u0C8C\u0C8E-\u0C90\u0C92-\u0CA8\u0CAA-\u0CB3\u0CB5-\u0CB9\u0CBC-\u0CC4\u0CC6-\u0CC8\u0CCA-\u0CCD\u0CD5\u0CD6\u0CDE\u0CE0-\u0CE3\u0CE6-\u0CEF\u0CF1\u0CF2\u0D00-\u0D03\u0D05-\u0D0C\u0D0E-\u0D10\u0D12-\u0D44\u0D46-\u0D48\u0D4A-\u0D4E\u0D54-\u0D57\u0D5F-\u0D63\u0D66-\u0D6F\u0D7A-\u0D7F\u0D82\u0D83\u0D85-\u0D96\u0D9A-\u0DB1\u0DB3-\u0DBB\u0DBD\u0DC0-\u0DC6\u0DCA\u0DCF-\u0DD4\u0DD6\u0DD8-\u0DDF\u0DE6-\u0DEF\u0DF2\u0DF3\u0E01-\u0E3A\u0E40-\u0E4E\u0E50-\u0E59\u0E81\u0E82\u0E84\u0E87\u0E88\u0E8A\u0E8D\u0E94-\u0E97\u0E99-\u0E9F\u0EA1-\u0EA3\u0EA5\u0EA7\u0EAA\u0EAB\u0EAD-\u0EB9\u0EBB-\u0EBD\u0EC0-\u0EC4\u0EC6\u0EC8-\u0ECD\u0ED0-\u0ED9\u0EDC-\u0EDF\u0F00\u0F18\u0F19\u0F20-\u0F29\u0F35\u0F37\u0F39\u0F3E-\u0F47\u0F49-\u0F6C\u0F71-\u0F84\u0F86-\u0F97\u0F99-\u0FBC\u0FC6\u1000-\u1049\u1050-\u109D\u10A0-\u10C5\u10C7\u10CD\u10D0-\u10FA\u10FC-\u1248\u124A-\u124D\u1250-\u1256\u1258\u125A-\u125D\u1260-\u1288\u128A-\u128D\u1290-\u12B0\u12B2-\u12B5\u12B8-\u12BE\u12C0\u12C2-\u12C5\u12C8-\u12D6\u12D8-\u1310\u1312-\u1315\u1318-\u135A\u135D-\u135F\u1380-\u138F\u13A0-\u13F5\u13F8-\u13FD\u1401-\u166C\u166F-\u167F\u1681-\u169A\u16A0-\u16EA\u16EE-\u16F8\u1700-\u170C\u170E-\u1714\u1720-\u1734\u1740-\u1753\u1760-\u176C\u176E-\u1770\u1772\u1773\u1780-\u17D3\u17D7\u17DC\u17DD\u17E0-\u17E9\u180B-\u180D\u1810-\u1819\u1820-\u1877\u1880-\u18AA\u18B0-\u18F5\u1900-\u191E\u1920-\u192B\u1930-\u193B\u1946-\u196D\u1970-\u1974\u1980-\u19AB\u19B0-\u19C9\u19D0-\u19D9\u1A00-\u1A1B\u1A20-\u1A5E\u1A60-\u1A7C\u1A7F-\u1A89\u1A90-\u1A99\u1AA7\u1AB0-\u1ABD\u1B00-\u1B4B\u1B50-\u1B59\u1B6B-\u1B73\u1B80-\u1BF3\u1C00-\u1C37\u1C40-\u1C49\u1C4D-\u1C7D\u1C80-\u1C88\u1CD0-\u1CD2\u1CD4-\u1CF9\u1D00-\u1DF9\u1DFB-\u1F15\u1F18-\u1F1D\u1F20-\u1F45\u1F48-\u1F4D\u1F50-\u1F57\u1F59\u1F5B\u1F5D\u1F5F-\u1F7D\u1F80-\u1FB4\u1FB6-\u1FBC\u1FBE\u1FC2-\u1FC4\u1FC6-\u1FCC\u1FD0-\u1FD3\u1FD6-\u1FDB\u1FE0-\u1FEC\u1FF2-\u1FF4\u1FF6-\u1FFC\u203F\u2040\u2054\u2071\u207F\u2090-\u209C\u20D0-\u20DC\u20E1\u20E5-\u20F0\u2102\u2107\u210A-\u2113\u2115\u2119-\u211D\u2124\u2126\u2128\u212A-\u212D\u212F-\u2139\u213C-\u213F\u2145-\u2149\u214E\u2160-\u2188\u2C00-\u2C2E\u2C30-\u2C5E\u2C60-\u2CE4\u2CEB-\u2CF3\u2D00-\u2D25\u2D27\u2D2D\u2D30-\u2D67\u2D6F\u2D7F-\u2D96\u2DA0-\u2DA6\u2DA8-\u2DAE\u2DB0-\u2DB6\u2DB8-\u2DBE\u2DC0-\u2DC6\u2DC8-\u2DCE\u2DD0-\u2DD6\u2DD8-\u2DDE\u2DE0-\u2DFF\u2E2F\u3005-\u3007\u3021-\u302F\u3031-\u3035\u3038-\u303C\u3041-\u3096\u3099\u309A\u309D-\u309F\u30A1-\u30FA\u30FC-\u30FF\u3105-\u312E\u3131-\u318E\u31A0-\u31BA\u31F0-\u31FF\u3400-\u4DB5\u4E00-\u9FEA\uA000-\uA48C\uA4D0-\uA4FD\uA500-\uA60C\uA610-\uA62B\uA640-\uA66F\uA674-\uA67D\uA67F-\uA6F1\uA717-\uA71F\uA722-\uA788\uA78B-\uA7AE\uA7B0-\uA7B7\uA7F7-\uA827\uA840-\uA873\uA880-\uA8C5\uA8D0-\uA8D9\uA8E0-\uA8F7\uA8FB\uA8FD\uA900-\uA92D\uA930-\uA953\uA960-\uA97C\uA980-\uA9C0\uA9CF-\uA9D9\uA9E0-\uA9FE\uAA00-\uAA36\uAA40-\uAA4D\uAA50-\uAA59\uAA60-\uAA76\uAA7A-\uAAC2\uAADB-\uAADD\uAAE0-\uAAEF\uAAF2-\uAAF6\uAB01-\uAB06\uAB09-\uAB0E\uAB11-\uAB16\uAB20-\uAB26\uAB28-\uAB2E\uAB30-\uAB5A\uAB5C-\uAB65\uAB70-\uABEA\uABEC\uABED\uABF0-\uABF9\uAC00-\uD7A3\uD7B0-\uD7C6\uD7CB-\uD7FB\uF900-\uFA6D\uFA70-\uFAD9\uFB00-\uFB06\uFB13-\uFB17\uFB1D-\uFB28\uFB2A-\uFB36\uFB38-\uFB3C\uFB3E\uFB40\uFB41\uFB43\uFB44\uFB46-\uFBB1\uFBD3-\uFD3D\uFD50-\uFD8F\uFD92-\uFDC7\uFDF0-\uFDFB\uFE00-\uFE0F\uFE20-\uFE2F\uFE33\uFE34\uFE4D-\uFE4F\uFE70-\uFE74\uFE76-\uFEFC\uFF10-\uFF19\uFF21-\uFF3A\uFF3F\uFF41-\uFF5A\uFF66-\uFFBE\uFFC2-\uFFC7\uFFCA-\uFFCF\uFFD2-\uFFD7\uFFDA-\uFFDC]|\uD800[\uDC00-\uDC0B\uDC0D-\uDC26\uDC28-\uDC3A\uDC3C\uDC3D\uDC3F-\uDC4D\uDC50-\uDC5D\uDC80-\uDCFA\uDD40-\uDD74\uDDFD\uDE80-\uDE9C\uDEA0-\uDED0\uDEE0\uDF00-\uDF1F\uDF2D-\uDF4A\uDF50-\uDF7A\uDF80-\uDF9D\uDFA0-\uDFC3\uDFC8-\uDFCF\uDFD1-\uDFD5]|\uD801[\uDC00-\uDC9D\uDCA0-\uDCA9\uDCB0-\uDCD3\uDCD8-\uDCFB\uDD00-\uDD27\uDD30-\uDD63\uDE00-\uDF36\uDF40-\uDF55\uDF60-\uDF67]|\uD802[\uDC00-\uDC05\uDC08\uDC0A-\uDC35\uDC37\uDC38\uDC3C\uDC3F-\uDC55\uDC60-\uDC76\uDC80-\uDC9E\uDCE0-\uDCF2\uDCF4\uDCF5\uDD00-\uDD15\uDD20-\uDD39\uDD80-\uDDB7\uDDBE\uDDBF\uDE00-\uDE03\uDE05\uDE06\uDE0C-\uDE13\uDE15-\uDE17\uDE19-\uDE33\uDE38-\uDE3A\uDE3F\uDE60-\uDE7C\uDE80-\uDE9C\uDEC0-\uDEC7\uDEC9-\uDEE6\uDF00-\uDF35\uDF40-\uDF55\uDF60-\uDF72\uDF80-\uDF91]|\uD803[\uDC00-\uDC48\uDC80-\uDCB2\uDCC0-\uDCF2]|\uD804[\uDC00-\uDC46\uDC66-\uDC6F\uDC7F-\uDCBA\uDCD0-\uDCE8\uDCF0-\uDCF9\uDD00-\uDD34\uDD36-\uDD3F\uDD50-\uDD73\uDD76\uDD80-\uDDC4\uDDCA-\uDDCC\uDDD0-\uDDDA\uDDDC\uDE00-\uDE11\uDE13-\uDE37\uDE3E\uDE80-\uDE86\uDE88\uDE8A-\uDE8D\uDE8F-\uDE9D\uDE9F-\uDEA8\uDEB0-\uDEEA\uDEF0-\uDEF9\uDF00-\uDF03\uDF05-\uDF0C\uDF0F\uDF10\uDF13-\uDF28\uDF2A-\uDF30\uDF32\uDF33\uDF35-\uDF39\uDF3C-\uDF44\uDF47\uDF48\uDF4B-\uDF4D\uDF50\uDF57\uDF5D-\uDF63\uDF66-\uDF6C\uDF70-\uDF74]|\uD805[\uDC00-\uDC4A\uDC50-\uDC59\uDC80-\uDCC5\uDCC7\uDCD0-\uDCD9\uDD80-\uDDB5\uDDB8-\uDDC0\uDDD8-\uDDDD\uDE00-\uDE40\uDE44\uDE50-\uDE59\uDE80-\uDEB7\uDEC0-\uDEC9\uDF00-\uDF19\uDF1D-\uDF2B\uDF30-\uDF39]|\uD806[\uDCA0-\uDCE9\uDCFF\uDE00-\uDE3E\uDE47\uDE50-\uDE83\uDE86-\uDE99\uDEC0-\uDEF8]|\uD807[\uDC00-\uDC08\uDC0A-\uDC36\uDC38-\uDC40\uDC50-\uDC59\uDC72-\uDC8F\uDC92-\uDCA7\uDCA9-\uDCB6\uDD00-\uDD06\uDD08\uDD09\uDD0B-\uDD36\uDD3A\uDD3C\uDD3D\uDD3F-\uDD47\uDD50-\uDD59]|\uD808[\uDC00-\uDF99]|\uD809[\uDC00-\uDC6E\uDC80-\uDD43]|[\uD80C\uD81C-\uD820\uD840-\uD868\uD86A-\uD86C\uD86F-\uD872\uD874-\uD879][\uDC00-\uDFFF]|\uD80D[\uDC00-\uDC2E]|\uD811[\uDC00-\uDE46]|\uD81A[\uDC00-\uDE38\uDE40-\uDE5E\uDE60-\uDE69\uDED0-\uDEED\uDEF0-\uDEF4\uDF00-\uDF36\uDF40-\uDF43\uDF50-\uDF59\uDF63-\uDF77\uDF7D-\uDF8F]|\uD81B[\uDF00-\uDF44\uDF50-\uDF7E\uDF8F-\uDF9F\uDFE0\uDFE1]|\uD821[\uDC00-\uDFEC]|\uD822[\uDC00-\uDEF2]|\uD82C[\uDC00-\uDD1E\uDD70-\uDEFB]|\uD82F[\uDC00-\uDC6A\uDC70-\uDC7C\uDC80-\uDC88\uDC90-\uDC99\uDC9D\uDC9E]|\uD834[\uDD65-\uDD69\uDD6D-\uDD72\uDD7B-\uDD82\uDD85-\uDD8B\uDDAA-\uDDAD\uDE42-\uDE44]|\uD835[\uDC00-\uDC54\uDC56-\uDC9C\uDC9E\uDC9F\uDCA2\uDCA5\uDCA6\uDCA9-\uDCAC\uDCAE-\uDCB9\uDCBB\uDCBD-\uDCC3\uDCC5-\uDD05\uDD07-\uDD0A\uDD0D-\uDD14\uDD16-\uDD1C\uDD1E-\uDD39\uDD3B-\uDD3E\uDD40-\uDD44\uDD46\uDD4A-\uDD50\uDD52-\uDEA5\uDEA8-\uDEC0\uDEC2-\uDEDA\uDEDC-\uDEFA\uDEFC-\uDF14\uDF16-\uDF34\uDF36-\uDF4E\uDF50-\uDF6E\uDF70-\uDF88\uDF8A-\uDFA8\uDFAA-\uDFC2\uDFC4-\uDFCB\uDFCE-\uDFFF]|\uD836[\uDE00-\uDE36\uDE3B-\uDE6C\uDE75\uDE84\uDE9B-\uDE9F\uDEA1-\uDEAF]|\uD838[\uDC00-\uDC06\uDC08-\uDC18\uDC1B-\uDC21\uDC23\uDC24\uDC26-\uDC2A]|\uD83A[\uDC00-\uDCC4\uDCD0-\uDCD6\uDD00-\uDD4A\uDD50-\uDD59]|\uD83B[\uDE00-\uDE03\uDE05-\uDE1F\uDE21\uDE22\uDE24\uDE27\uDE29-\uDE32\uDE34-\uDE37\uDE39\uDE3B\uDE42\uDE47\uDE49\uDE4B\uDE4D-\uDE4F\uDE51\uDE52\uDE54\uDE57\uDE59\uDE5B\uDE5D\uDE5F\uDE61\uDE62\uDE64\uDE67-\uDE6A\uDE6C-\uDE72\uDE74-\uDE77\uDE79-\uDE7C\uDE7E\uDE80-\uDE89\uDE8B-\uDE9B\uDEA1-\uDEA3\uDEA5-\uDEA9\uDEAB-\uDEBB]|\uD869[\uDC00-\uDED6\uDF00-\uDFFF]|\uD86D[\uDC00-\uDF34\uDF40-\uDFFF]|\uD86E[\uDC00-\uDC1D\uDC20-\uDFFF]|\uD873[\uDC00-\uDEA1\uDEB0-\uDFFF]|\uD87A[\uDC00-\uDFE0]|\uD87E[\uDC00-\uDE1D]|\uDB40[\uDD00-\uDDEF]/;
@@ -41,6 +58,7 @@ var require_unicode = __commonJS({
 // node_modules/json5/lib/util.js
 var require_util = __commonJS({
   "node_modules/json5/lib/util.js"(exports, module) {
+    init_define_VERIKIT_SYMBOLS();
     var unicode = require_unicode();
     module.exports = {
       isSpaceSeparator(c) {
@@ -65,6 +83,7 @@ var require_util = __commonJS({
 // node_modules/json5/lib/parse.js
 var require_parse = __commonJS({
   "node_modules/json5/lib/parse.js"(exports, module) {
+    init_define_VERIKIT_SYMBOLS();
     var util = require_util();
     var source;
     var parseState;
@@ -912,6 +931,7 @@ var require_parse = __commonJS({
 // node_modules/json5/lib/stringify.js
 var require_stringify = __commonJS({
   "node_modules/json5/lib/stringify.js"(exports, module) {
+    init_define_VERIKIT_SYMBOLS();
     var util = require_util();
     module.exports = function stringify(value2, replacer, space) {
       const stack = [];
@@ -1131,6 +1151,7 @@ var require_stringify = __commonJS({
 // node_modules/json5/lib/index.js
 var require_lib = __commonJS({
   "node_modules/json5/lib/index.js"(exports, module) {
+    init_define_VERIKIT_SYMBOLS();
     var parse = require_parse();
     var stringify = require_stringify();
     var JSON53 = {
@@ -1142,12 +1163,17 @@ var require_lib = __commonJS({
 });
 
 // src/verikit-cli.ts
+init_define_VERIKIT_SYMBOLS();
 import { resolve as resolve10, dirname as dirname4, join as join11 } from "node:path";
 import { fileURLToPath } from "node:url";
 import { readFile as readFile5 } from "node:fs/promises";
 import { existsSync } from "node:fs";
 
+// vendor/skillcontract-core/index.ts
+init_define_VERIKIT_SYMBOLS();
+
 // vendor/skillcontract-core/contracts/discovery.ts
+init_define_VERIKIT_SYMBOLS();
 import { readdir, stat } from "node:fs/promises";
 import * as path from "node:path";
 async function discoverSkillFiles(roots) {
@@ -1174,9 +1200,11 @@ async function discoverSkillFiles(roots) {
 }
 
 // vendor/skillcontract-core/contracts/parser.ts
+init_define_VERIKIT_SYMBOLS();
 import { readFile } from "node:fs/promises";
 
 // node_modules/js-yaml/dist/js-yaml.mjs
+init_define_VERIKIT_SYMBOLS();
 function getDefaultExportFromCjs(x) {
   return x && x.__esModule && Object.prototype.hasOwnProperty.call(x, "default") ? x["default"] : x;
 }
@@ -4243,6 +4271,7 @@ var {
 } = yaml;
 
 // vendor/skillcontract-core/contracts/types.ts
+init_define_VERIKIT_SYMBOLS();
 var VERIFIER_VALUES = [
   "rule",
   "test",
@@ -4514,6 +4543,7 @@ function isVerifier(v) {
 }
 
 // vendor/skillcontract-core/contracts/sidecar.ts
+init_define_VERIKIT_SYMBOLS();
 import { readdir as readdir2, readFile as readFile2 } from "node:fs/promises";
 import * as path2 from "node:path";
 async function loadSidecarContracts(skills, contractsDir) {
@@ -4578,7 +4608,14 @@ async function loadSidecarContracts(skills, contractsDir) {
   return stats;
 }
 
+// vendor/skillcontract-core/router/ranker.ts
+init_define_VERIKIT_SYMBOLS();
+
+// vendor/skillcontract-core/router/trigger_matcher.ts
+init_define_VERIKIT_SYMBOLS();
+
 // vendor/skillcontract-core/router/bm25.ts
+init_define_VERIKIT_SYMBOLS();
 var STOPWORDS = /* @__PURE__ */ new Set([
   "the",
   "and",
@@ -5053,6 +5090,7 @@ function matchTriggers(skillName, contract, ctx) {
 }
 
 // vendor/skillcontract-core/router/document.ts
+init_define_VERIKIT_SYMBOLS();
 var CJK_CHAR_RE = /[㐀-鿿豈-﫿]/g;
 var REF_SECTION_RE = /^##\s*(参考文档|参考资料|References?)\b/im;
 function cjkRatio(text) {
@@ -5140,6 +5178,7 @@ var SkillRanker = class {
 };
 
 // vendor/skillcontract-core/router/two_level_ranker.ts
+init_define_VERIKIT_SYMBOLS();
 function rankReferences(task, refs, opts = {}) {
   if (refs.length === 0) return [];
   const topK = opts.topK ?? 3;
@@ -5166,6 +5205,7 @@ ${r.snippet}`
 }
 
 // vendor/skillcontract-core/policy/composition.ts
+init_define_VERIKIT_SYMBOLS();
 var IO_STOPWORDS = /* @__PURE__ */ new Set([
   "the",
   "a",
@@ -5347,6 +5387,7 @@ ${c.when.join("\n")}`
 }
 
 // vendor/skillcontract-core/verifier/runner.ts
+init_define_VERIKIT_SYMBOLS();
 async function verifySkill(skillName, postconditions, ctx, opts = {}) {
   const mode = opts.mode ?? "gated";
   const enableJudge = opts.enableModelJudge ?? false;
@@ -5508,6 +5549,7 @@ function shouldFireModelJudge(mode, ctx, opts, peerRuleFailed) {
 }
 
 // src/conflict.ts
+init_define_VERIKIT_SYMBOLS();
 function band(score) {
   if (score >= 0.6) return "high";
   if (score >= 0.4) return "medium";
@@ -5532,7 +5574,172 @@ function topKits(ranked, topHigh, k) {
   return ranked.filter((r) => !r.disqualified && r.combinedScore >= topHigh).slice(0, k).map((r) => ({ name: r.name, combinedScore: r.combinedScore }));
 }
 
+// src/skill-description.ts
+init_define_VERIKIT_SYMBOLS();
+var summary = /^\r?\n<!-- verikit:summary -->\r?\n([^\r\n]+)\r?\n(?=\r?\n)/;
+function restoreRankingText(skill) {
+  const match = summary.exec(skill.body);
+  if (!match) return skill;
+  return { ...skill, description: match[1], body: skill.body.slice(match[0].length) };
+}
+
+// src/routing-policy.ts
+init_define_VERIKIT_SYMBOLS();
+
+// src/feature-intent.ts
+init_define_VERIKIT_SYMBOLS();
+
+// integrations/kit-module-aliases.js
+init_define_VERIKIT_SYMBOLS();
+var legacyModuleKits = new Map(Object.entries({
+  "@ohos.ability.featureAbility": "ability-kit",
+  "@ohos.abilityAccessCtrl": "ability-kit",
+  "@ohos.app.ability.AbilityConstant": "ability-kit",
+  "@ohos.app.ability.UIAbility": "ability-kit",
+  "@ohos.app.ability.Want": "ability-kit",
+  "@ohos.app.ability.abilityDelegatorRegistry": "ability-kit",
+  "@ohos.app.ability.common": "ability-kit",
+  "@ohos.app.ability.wantAgent": "ability-kit",
+  "@ohos.bundle.bundleManager": "ability-kit",
+  "@ohos.wantAgent": "ability-kit",
+  "@system.app": "ability-kit",
+  "@ohos.data.distributedDataObject": "arkdata",
+  "@ohos.data.distributedKVStore": "arkdata",
+  "@ohos.data.preferences": "arkdata",
+  "@ohos.data.relationalStore": "arkdata",
+  "@ohos.data.storage": "arkdata",
+  "@ohos.buffer": "arkts",
+  "@ohos.taskpool": "arkts",
+  "@ohos.util": "arkts",
+  "@ohos.util.HashMap": "arkts",
+  "@ohos.util.Queue": "arkts",
+  "@ohos.util.TreeMap": "arkts",
+  "@ohos.worker": "arkts",
+  "@ohos.curves": "arkui",
+  "@ohos.display": "arkui",
+  "@ohos.matrix4": "arkui",
+  "@ohos.mediaquery": "arkui",
+  "@ohos.promptAction": "arkui",
+  "@ohos.router": "arkui",
+  "@ohos.window": "arkui",
+  "@system.prompt": "arkui",
+  "@system.router": "arkui",
+  "@ohos.web.webview": "arkweb",
+  "@ohos.multimedia.audio": "audio-kit",
+  "@ohos.multimedia.avsession": "avsession-kit",
+  "@ohos.reminderAgentManager": "background-tasks-kit",
+  "@ohos.resourceschedule.backgroundTaskManager": "background-tasks-kit",
+  "@ohos.commonEventManager": "basic-services-kit",
+  "@ohos.deviceInfo": "basic-services-kit",
+  "@ohos.multimedia.camera": "camera-kit",
+  "@ohos.bluetooth.ble": "connectivity-kit",
+  "@ohos.contact": "contacts-kit",
+  "@ohos.distributedDeviceManager": "distributed-service-kit",
+  "@ohos.distributedHardware.deviceManager": "distributed-service-kit",
+  "@ohos.file.fs": "core-file-kit",
+  "@ohos.file.picker": "core-file-kit",
+  "@ohos.app.form.FormExtensionAbility": "form-kit",
+  "@ohos.app.form.formBindingData": "form-kit",
+  "@ohos.app.form.formInfo": "form-kit",
+  "@ohos.app.form.formProvider": "form-kit",
+  "@ohos.multimedia.image": "image-kit",
+  "@ohos.inputMethod": "ime-kit",
+  "@ohos.rpc": "ipc-kit",
+  "@ohos.i18n": "localization-kit",
+  "@ohos.intl": "localization-kit",
+  "@ohos.resourceManager": "localization-kit",
+  "@ohos.geoLocationManager": "location-kit",
+  "@ohos.multimedia.media": "media-kit",
+  "@ohos.file.photoAccessHelper": "media-library-kit",
+  "@ohos.multimedia.mediaLibrary": "media-library-kit",
+  "@ohos.net.connection": "network-kit",
+  "@ohos.net.http": "network-kit",
+  "@ohos.net.socket": "network-kit",
+  "@ohos.request": "basic-services-kit",
+  "@ohos.notificationManager": "notification-kit",
+  "@ohos.hilog": "performance-analysis-kit",
+  "@ohos.sensor": "sensor-service-kit"
+}));
+
+// src/feature-intent.ts
+var symbols = typeof define_VERIKIT_SYMBOLS_default === "undefined" ? {} : define_VERIKIT_SYMBOLS_default;
+var CAPABILITY = [
+  ["arkts", /@Concurrent\b|\b(?:taskpool\.\w+|ThreadWorker|Sendable|ArkTSUtils)\b|线程池/i],
+  ["account-kit", /\b(?:huawei id|huawei account|loginWithHuaweiID)\b|华为(?:账号|帐号)(?:登录|一键登录|授权)/i],
+  ["asset-store-kit", /\b(?:assetStore|asset store|secure token storage)\b|关键资产存储/i],
+  ["weather-service-kit", /\b(?:weather|(?:rain|hourly|precipitation) forecast|precipitation|rainfall)\b|\b(?:rain|snow)\b[^?]{0,200}\bforecast\b|天气预报|降水预报/i],
+  ["map-kit", /\b(?:MapComponent|map marker|map pin)\b|(?:在地图上|地图中).{0,22}(?:选择|长按|标记|选点)/i],
+  ["location-kit", /\b(?:geo[- ]?fenc(?:e|ing)|geoLocationManager)\b|地理围栏/i],
+  ["arkui", /\b(?:XComponent|TextInput|ForEach|LazyForEach|AppStorage|ListItem|TextPicker|DatePicker|RefreshComponent|NavPathStack|Navigation)\b/],
+  ["scan-kit", /\b(?:qr[- ]?codes?|barcode|scanBarcode|scanCore|scanKit)\b|扫码|扫描(?:二维|条形)码/i],
+  ["media-library-kit", /\b(?:photoViewPicker|photoAccessHelper|photo (?:picker|library)|image picker|(?:choose|pick|select)\b[^.?!]{0,50}\bgallery)\b|系统相册|图片选择器/i],
+  ["audio-kit", /\b(?:audioCapturer|audioRenderer|audioManager|microphone input|PCM (?:audio|recording))\b|音频采集|麦克风录音/i],
+  ["media-kit", /\b(?:avplayer|avrecorder|media\.createAVPlayer)\b/i],
+  ["user-authentication-kit", /\b(?:fingerprint|face|biometric) (?:login|authentication|verification|unlock)\b|\bauthenticate\b[^.!?]{0,50}\b(?:fingerprint|biometrics?)\b|指纹(?:登录|认证|解锁)|人脸认证/i],
+  ["connectivity-kit", /\b(?:ble (?:scan|device|advertis\w+|peripheral)|bluetooth (?:scan|pairing|low energy)|gatt)\b|蓝牙(?:扫描|配对)|低功耗蓝牙/i],
+  ["core-vision-kit", /\b(?:ocr|textRecognition|faceDetector)\b|文字识别|人脸检测/i],
+  ["arkdata", /\b(?:relationalStore|rdbStore|resultSet|RDB|relational database|getPreferences|deletePreferences|(?:clear|truncate|drop) (?:the )?\w+ table|preferences (?:key|value|writes?|store|file)|(?:use|using|with|in|saved|to) preferences)\b|首选项|关系型数据库/i],
+  ["basic-services-kit", /\b(?:clipboard|pasteboard|getSystemPasteboard)\b|剪贴板/i],
+  ["network-kit", /\b(?:default network|webSocket|createWebSocket|network (?:listener|connection|check|availability|changes?|callbacks?)|check (?:the )?connectivity|getDefaultNet|createNetConnection|netAvailable|netLost)\b|默认网络|监听网络|网络连接变化/i],
+  ["accessibility-kit", /\b(?:screen[- ]readers?|accessibility(?:Focus|Text|Group|Description|Level| (?:focus|labels?|hints?)))\b|屏幕朗读|读屏|无障碍焦点/i],
+  ["core-file-kit", /\b(?:filesDir|documentViewPicker|(?:missing|truncate) file|file (?:handles?|descriptors?|writes?|operations?)|(?:app(?:'s)?[- ]?)?private files? (?:directory|folder)|(?:truncate|unlink|delete|remove)\w* (?:the |an? |existing )*(?:files?|[\w.-]+\.txt))\b|应用沙箱|文件句柄|写入文件/i],
+  ["test-kit", /\b(?:hypium|uitest|(?:unit|ui automation|integration) tests?)\b|单元测试|界面自动化测试/i],
+  ["share-kit", /\b(?:share (?:panel|sheet|dialog)|systemShare|ShareController)\b|系统分享面板/i],
+  ["sensor-service-kit", /\b(?:vibrator|(?:start|stop)Vibration|vibration(?:s)?)\b|振动反馈|震动反馈/i],
+  ["performance-analysis-kit", /\b(?:hiLog|hiTraceMeter|hiAppEvent|hiDumper)\b/i],
+  ["notification-kit", /\b(?:notificationManager|NotificationRequest|publishNotification)\b|本地(?:文本)?通知|通知权限/i],
+  ["ability-kit", /\b(?:UIAbility|EntryAbility|AbilityStage|onForeground|onBackground)\b/i],
+  ["arkweb", /\b(?:ArkWeb|WebviewController|WebviewControllerHandler|javaScriptProxy)\b/i],
+  ["calendar-kit", /\b(?:editEvent|calendarManager|calendar (?:draft|event))\b|日历事件|日程编辑/i],
+  ["core-speech-kit", /\b(?:textToSpeech|speechRecognizer|speech synthesis|text-to-speech)\b|语音合成|语音识别|语音速记|语音转文字|语音听写/i],
+  ["image-kit", /\b(?:imageSource|pixelMap|createImageSource|getImageInfo|imagePacker|(?:compress|resize|crop) (?:an? )?(?:image|photo))\b|(?:图片|照片|图像).{0,14}(?:压缩|裁剪|缩放|解码)/i]
+];
+var CONTROLS = /\b(?:buttons?|dialogs?|arkui (?:text|row|list|column|switch|toggle)|page (?:appears|disappears)|(?:search|query) (?:results?|matches|should show)|search (?:bar|box|field)|text (?:input|field)|textinput|selector|(?:status|offline|online|count|warning) badge|subtitle|(?:add|insert|show|display) (?:an? )?[^.?!]{0,30}\bswitch|(?:show|display) [^.?!]{0,55}\b(?:message|error|warning|toast|badge)|(?:show|hide) (?:every|each|all|matching|filtered) rows?|(?:row|list item) (?:taps?|swipes?)|(?:enabled|disabled) state|aboutToDisappear|aboutToAppear)\b|按钮|搜索框|输入框|提示框|对话框|副标题|(?:做|实现|创建|添加|新增).{0,14}(?:页面|界面)/i;
+var RENDER = /\b(?:show|display|render)\b[^.?!]{0,85}\b(?:side by side|next to|below|above|under|on screen|in the page|unavailable|failed)\b|\b(?:font size|rounded corners|wrap to (?:\w+ )?lines|centered vertically)\b|在.{0,10}下方显示/i;
+var DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter)\b|保存.{0,10}设置/i;
+var COPY_ONLY = /^(?:please\s+)?(?:locali[sz]e|translate|provide translations|(?:update|change|edit) (?:only )?(?:the )?translated)\b|^(?:用.{0,16})?(?:本地化|翻译)/i;
+function featureKits(task, localized, bundled) {
+  const kits = /* @__PURE__ */ new Set();
+  const copyOnly = localized && COPY_ONLY.test(task) && !/\b(?:also|then) (?:add|implement|create)\b|同时(?:添加|实现)/i.test(task);
+  if (localized) kits.add("localization-kit");
+  const calls = /* @__PURE__ */ new Set();
+  if (copyOnly) return { kits: [...kits], calls };
+  if (/\b(?:on|in) (?:the |this )?(?:page|screen)\b/i.test(task) && /\b(?:show|display|render)\b/i.test(task)) kits.add("arkui");
+  const action = task.replace(/\b(?:keep|leave)\b[^.!?;\n]*(?:unchanged|alone|intact|as (?:it is|they were))\b/gi, " ");
+  if (bundled) {
+    for (const [, name, member] of action.matchAll(/\b([A-Za-z]\w+)\b(\.\w+)?/g)) {
+      if (!Object.hasOwn(symbols, name)) continue;
+      kits.add(symbols[name]);
+      if (member) calls.add(symbols[name]);
+    }
+    for (const [module] of action.matchAll(/@(?:ohos|system|hms)(?:\.\w+)+/g)) {
+      const owner = legacyModuleKits.get(module);
+      if (owner) kits.add(owner);
+    }
+  }
+  for (const [kit, evidence] of CAPABILITY) if (evidence.test(action)) kits.add(kit);
+  const storeSetting = kits.has("arkdata") && DATA_ONLY.test(action) && !/\b(?:add|create|show|display)\b/i.test(action);
+  if (!storeSetting && (CONTROLS.test(action) || RENDER.test(action))) kits.add("arkui");
+  return { kits: [...kits], calls };
+}
+var RECIPE_DOMAIN = [
+  ["image-kit", /\b(?:images?|photos?|pictures?|imagekit|imageSource|bitmaps?|pixelMaps?|exif|jpe?g|png|webp|thumbnails?)\b|图片|图像|照片|相片|相册|缩略图/i],
+  ["core-file-kit", /\b(?:files?|corefilekit|fileIo|filesDir|documentViewPicker|(?:up|down)load\w*|cache\w*|folders?|directory|sandbox)\b|文件|读写|目录|沙箱|上传|下载|缓存/i],
+  ["arkweb", /\b(?:arkweb|webview\w*|web (?:page|component|view)|html)\b|网页|Web组件/i],
+  ["arkdata", /\b(?:arkdata|preferences|databases?|relationalStore|rdb|persist\w*|local (?:storage|data)|save\w*|stor(?:e|ing) data|restarts?)\b|持久化|保存|存储|首选项|数据库|重启/i],
+  ["network-kit", /\b(?:network(?:ing)?|https?|websockets?|(?:up|down)load\w*|(?:remote|online) (?:files?|content|data|resources?|assets?))\b|网络|上传|下载|在线|远程/i],
+  ["media-library-kit", /\b(?:media ?library|gallery|albums?|photos?|pictures?|photoViewPicker|image picker)\b|媒体库|相册|照片|选择图片/i],
+  ["notification-kit", /\b(?:notifications?|notificationManager|reminders?|alerts?)\b|通知|提醒/i],
+  ["sensor-service-kit", /\b(?:sensors?|accelerometer|gyroscope|vibration|vibrator|pedometer|steps?)\b|传感器|加速度|陀螺仪|振动|计步/i],
+  ["form-kit", /\b(?:widgets?|form ?kit|FormExtensionAbility|service cards?)\b|服务卡片|桌面卡片|万能卡片/i],
+  ["background-tasks-kit", /\b(?:background (?:tasks?|work|services?|execution|playback|music)|continuous tasks?|workScheduler|backgroundTaskManager)\b|后台任务|后台播放|长时任务|短时任务/i]
+];
+function supportsDomains(task, kits) {
+  return RECIPE_DOMAIN.every(([kit, cue]) => !kits.includes(kit) || cue.test(task));
+}
+
 // src/feedback.ts
+init_define_VERIKIT_SYMBOLS();
 import { createHash, randomUUID } from "node:crypto";
 import { constants as constants2 } from "node:fs";
 import { mkdir, open as open2, readdir as readdir3, realpath, rename, rm, writeFile } from "node:fs/promises";
@@ -5540,6 +5747,7 @@ import { homedir } from "node:os";
 import { basename, dirname as dirname2, join as join4, resolve as resolve3 } from "node:path";
 
 // src/documentation/workspace-sdk.ts
+init_define_VERIKIT_SYMBOLS();
 var import_json5 = __toESM(require_lib(), 1);
 import { constants } from "node:fs";
 import { open } from "node:fs/promises";
@@ -5810,12 +6018,12 @@ var OTHER_PLATFORM = /\b(?:android|ios|flutter|react|swiftui|python|django)\b/i;
 var REACT_IMPERATIVE = /(^|[.!?。！？\n])\s*(?:please\s+)?react(?=\s+to\b)/gi;
 var SOURCE_FILE = /(?<![\w.@~+/\\-])(?:(?:[a-z]:)?[\w.@~+/\\-]*[/\\][\p{L}\p{N}_.@~+-]+|[\w.@~+-]+)(\.(?:ets|ts|js|json5?|cpp|cc|cxx|c|hpp|hh|hxx|h))\b/giu;
 var CORE_KIT_REQUEST = /(?:@kit[./]|\b(?:use|using|choose|select)\s+(?:the\s+)?|(?:使用|选用|采用)\s*)(arkts|arkui)\b(?:\s*(?:and|plus|&|和|与|、)\s*(arkts|arkui)\b)?/gi;
-var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu;
+var NEGATION = /(?:\b(?:do not|don't|must not|never|no|not|without|avoid|exclude)\b(?!\s+only\b)|(?:不需要|无需|无须|不要|不应|禁止|避免|别再|不使用|不支持|不得|不做|不接入|没有))(?<scope>(?:(?!\b(?:but|instead)\b|但是|但要|而是)(?:@kit\.|\.(?:ets|cpp|cc|cxx|c|hpp)\b|[^.!?;,:\n。！？；，：]))*)/giu;
 var PUSH_ONLY = /\b(?:push[-\s]+(?:notifications?|alerts?|messages?)|(?:cloud|remote)\s+push)\b|云推送|推送通知/giu;
-var LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages)\b|国际化|本地化|多语言|多语种|翻译/i;
+var LOCALIZATION_INTENT = /\b(?:locali[sz](?:e[ds]?|ation(?:kit)?|ing)|internationali[sz]\w*|i18n|l10n|multi[- ]?lingual|multiple languages|(?:system|device) language|translated (?:\w+ )?(?:strings?|arrays?|resources?)|intl\.DateTimeFormat|english and (?:simplified |traditional )?chinese)\b|国际化|本地化|多语言|多语种|翻译/i;
 var LOCALIZATION_CONTEXT = /\b(?:locale(?:s|config)?|languages?|rtl|right-to-left)\b|语言|多语|中英文|区域设置|用户区域|从右到左/i;
 var UI_TARGET = /\b(?:arkui|ui|app|pages?|screens?|labels?|strings?|resources?|interface)\b|应用|页面|界面|文案|资源|字符串/i;
-var USER_RUNS_CHECKS = /\b(?:(?:i|we)(?:['’]ll| will)\s+(?:run|handle|do)|leave)\s+(?:(?:the|build|and|automated|device|ui|unit|integration|on-device)\s+){0,8}(?:builds?|tests?|checks?|testing)\b(?:\s+to me\b)?/gi;
+var USER_RUNS_CHECKS = /\b(?:(?:i|we)(?:['’]ll| will)\s+(?:run|handle|do)|leave)\s+(?:(?:the|builds?|and|automated|device|ui|unit|integration|on-device)\s+){0,8}(?:builds?|tests?|checks?|testing)\b(?:\s+to me\b)?/gi;
 var GEOLOCATION_CUES = [
   /\b(?:location[- ]?kit|geo[- ]?locat(?:e|ion(?:manager)?)|geo[- ]?cod(?:e|ing)|gnss|gps|latitude|longitude|lat\s*[/,]\s*(?:long|lon|lng))\b|地理(?:位置|坐标|编码)|经纬度|经度|纬度/i,
   /\b(?:current|live|my|(?:user|device)(?:['’]s)?|geographic(?:al)?)\s+location\b(?!\s+of\b)|\blocation\s+(?:permissions?|updates?|tracking|APIs?|of (?:the )?(?:user|device))\b|(?:当前|实时|用户|设备)位置|定位(?:权限|服务|能力|数据|结果|信息|API)/i,
@@ -5829,7 +6037,9 @@ function localizationIntent(task) {
 }
 var RECIPE_CUES = /* @__PURE__ */ new Map([
   ["core-file-kit-network", (task) => /\b(?:(?:up|down)load\w*|file transfers?)\b|上传|下载|文件传输/i.test(task) || /\b(?:remote|servers?|https?|network|online)\b|远端|远程|服务端|服务器|网络/i.test(task) && /\b(?:fetch\w*|requests?|responses?|content|files?|resources?|assets?)\b|获取|请求|响应|内容|文件|资源/i.test(task) && /\b(?:cach(?:e[ds]?|ing)|sav(?:e[ds]?|ing)|offline)\b|缓存|保存|离线/i.test(task)],
-  ["image", (task) => /\b(?:images?|imagekit|photos?|pictures?|bitmaps?|pixelmaps?|exif|jpe?g|png|webp|thumbnails?)\b|图片|图像|照片|相片|相册|缩略图/i.test(task)],
+  ["local-persistence", (task) => !/\b(?:relational database|RdbStore|relationalStore)\b/i.test(task)],
+  ["media-playback", (task) => !/\bAVPlayer\b/i.test(task) || /\b(?:controls?|player (?:page|screen)|buttons?|progress bar|arkui|ui)\b|控件|进度条|界面|按钮/i.test(task)],
+  ["http-fetch-and-render", (task) => /\b(?:https?|REST(?:ful)?|fetch(?:ing)?|endpoint|remote (?:api|data)|network requests?)\b|网络请求|远程接口|请求数据/i.test(task)],
   ["test", (task) => /\b(?:(?:unit|ui|automated|automation|integration|end[- ]to[- ]end) test(?:s|ing)?|test (?:cases?|suite|ui|rendering)|uitest|hypium|verify rendering)\b/i.test(task) || /\b(?:write|add|create|implement)\s+(?:\w+\s+){0,3}tests?\b/i.test(task) || /单元测试|自动化测试|界面测试|组件测试|UI\s*测试|测试\s*(?:UIAbility|ArkUI)|验证.{0,12}(?:渲染|点击|状态变化)/i.test(task)],
   ["localization", (task) => localizationIntent(task) || LOCALIZATION_CONTEXT.test(task)],
   ["location", (task) => GEOLOCATION_CUES.some((cue) => cue.test(task))]
@@ -5934,9 +6144,9 @@ function phraseMatches(query, clause, strict) {
     return overlap >= (strict ? 3 : 2) && overlap / terms.size >= (strict ? 0.4 : 0.5);
   });
 }
-function analyzeTask(task, skillNames, project = false) {
+function analyzeTask(task, skillNames, project = false, bundled = true) {
   const exclusions = [];
-  const positiveTask = task.replace(SOURCE_FILE, (file, suffix) => {
+  const positiveTask = task.replace(USER_RUNS_CHECKS, " ").replace(/\buse (?:only )?(?:project )?file (?:read and edit )?tools\b(?: and (?:relevant )?local (?:guides|references))?(?: only)?/gi, " ").replace(/\b(?:has|have|with|when there is) no (default network|network connection|connectivity)\b/gi, "missing $1").replace(/\bno (matches|results)\b/gi, "empty $1").replace(/\bexclude ([^.!?;,]{1,48}) from accessibility focus\b/gi, "remove $1 from accessibility focus").replace(/\b(?:never|do not|don't) show ([^.!?;,]{1,48}) if\b/gi, "hide $1 if").replace(SOURCE_FILE, (file, suffix) => {
     if (/\.js$/i.test(file) && !/[/\\]/.test(file)) return file;
     return " " + suffix;
   }).replace(NEGATION, (...args) => {
@@ -5946,9 +6156,11 @@ function analyzeTask(task, skillNames, project = false) {
   }).trim();
   const platform = PLATFORM.test(positiveTask);
   const otherPlatform = OTHER_PLATFORM.test(positiveTask.replace(REACT_IMPERATIVE, "$1"));
-  const featureTask = positiveTask.replace(USER_RUNS_CHECKS, " ");
-  const localize = (platform || project && !otherPlatform) && localizedUI(featureTask);
-  const searchText = localize ? featureTask + " multilingual resources" : featureTask;
+  const docsOnly = /\b(?:only (?:edit|change|update|write) (?:that |the )?(?:markdown|readme)|(?:markdown|readme|documentation)[ -]only)\b|(?:仅|只)(?:修改|更新|改)\s*(?:文档|说明文件|README)/i.test(positiveTask) || /\bmanual checklist\b/i.test(positiveTask) && /\.md\b/i.test(positiveTask) || /\b(?:write|draft|edit)\b[^.?!]{0,40}\b(?:release notes|changelog|marketing copy)\b|(?:写|润色).{0,20}(?:更新说明|发布说明|宣传文案)/i.test(positiveTask);
+  const planningOnly = /(?:拆分|拆成|规划).{0,22}(?:步骤|计划)|\b(?:break down|organize) (?:my|these) (?:tasks|errands)\b/i.test(positiveTask) && !platform && !/\b(?:implement|code|app)\b|实现|开发|应用/i.test(positiveTask);
+  const localize = (platform || project && !otherPlatform) && localizationIntent(positiveTask);
+  const features = featureKits(positiveTask, localize, bundled);
+  const searchText = localize ? positiveTask + " multilingual resources" : positiveTask;
   const query = evidenceTokens(searchText);
   const rawTokens = new Set(tokenize(searchText));
   const variantTokens = [...query].filter((token) => /^[a-z][a-z]+$/.test(token) && !rawTokens.has(token));
@@ -5958,7 +6170,7 @@ function analyzeTask(task, skillNames, project = false) {
   const kitMentions = new RegExp(String.raw`@kit[./]([a-z][a-z0-9]*)\b|\b(${names})\b`, "gi");
   const namedKits = (text) => [...text.matchAll(kitMentions)].flatMap(([, module, label]) => {
     if (label && /\s/.test(label) && !platform && (otherPlatform || !project && !/^[A-Z].*\sKit$/.test(label))) return [];
-    const kit = module ? sdkKits.get(module.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-");
+    const kit = module ? sdkKits.get(module.toLowerCase()) : !otherPlatform && /[a-z][A-Z]/.test(label) && sdkKits.has(label.toLowerCase()) ? sdkKits.get(label.toLowerCase()) : label.toLowerCase().replace(/\s+/g, "-");
     return kit && skillNames.has(kit) ? [kit] : [];
   });
   const positiveKits = new Set(namedKits(positiveTask));
@@ -5973,10 +6185,12 @@ function analyzeTask(task, skillNames, project = false) {
   for (const { kits } of exclusiveCapabilities) {
     for (const kit of kits) excludedKits.add(kit);
   }
+  if (genericExclusions.some((scope) => GEOLOCATION_CUES.some((cue) => cue.test(scope)))) excludedKits.add("location-kit");
   const normalized2 = normalizeFeedbackTask(task);
   const feedbackTask = normalized2.replace(NEGATION, " ").trim();
   return {
     positiveTask,
+    nonDevelopment: docsOnly || planningOnly,
     searchTask: [searchText, ...variantTokens].join(" "),
     feedbackTerms: feedbackTokens(feedbackTask),
     hasNegation: feedbackTask !== normalized2,
@@ -5987,21 +6201,31 @@ function analyzeTask(task, skillNames, project = false) {
     hasEvidence: query.size > 0,
     excludedKits,
     directKits: [
+      ...GEOLOCATION_CUES.some((cue) => cue.test(positiveTask)) && /\b(?:get|read|fetch|lookup|locate|track|request|query)\b|获取|查询|读取|定位服务/i.test(positiveTask) ? ["location-kit"] : [],
       ...DIRECT_CAPABILITIES.flatMap(({ kits, cues }) => cues.every((cue) => cue.test(positiveTask)) ? kits : []),
-      ...localize ? ["localization-kit"] : []
+      ...features.kits
     ],
     matchesAny(clauses, strict) {
       return clauses.some((clause) => phraseMatches(query, clause, strict));
     },
-    allowsRecipe(composition) {
+    allowsRecipe(composition, required) {
+      if (required.some((kit) => features.calls.has(kit)) && composition.skills.some((kit) => !required.includes(kit))) return false;
+      if (composition.id === "localization" && (!localizedUI(positiveTask) || /^(?:please )?(?:translate|locali[sz]e)\b/i.test(positiveTask) && !/\b(?:pages?|screens?|app|interface)\b/i.test(positiveTask) || /\b(?:translated|format strings?|subtitles?|page title|(?:string|language) resources?|intl\.DateTimeFormat|(?:button|switch) labels?|resource folders?)\b|(?:本地化|翻译).{0,12}(?:按钮|标题)/i.test(positiveTask))) return false;
+      if (composition.id === "notification-with-action" && /\b(?:notification (?:id|permission)|notificationManager)\b|通知\s*(?:ID|权限)/i.test(positiveTask) && !/\b(?:open|navigate|tap|click|progress)\b|跳转|打开|进度条/i.test(positiveTask)) return false;
+      if (composition.id === "test" && /\b(?:unit tests?|hypium)\b|单元测试/i.test(positiveTask) && !/\b(?:arkui|ui|uitest|uiability)\b|界面|组件/i.test(positiveTask)) return false;
+      if (composition.skills.includes("core-file-kit") && composition.skills.includes("network-kit") && !RECIPE_CUES.get("core-file-kit-network")(positiveTask)) return false;
+      if (composition.skills.includes("localization-kit") && !localize && !LOCALIZATION_CONTEXT.test(positiveTask)) return false;
+      if (!supportsDomains(positiveTask, composition.skills)) return false;
+      if (composition.skills.includes("location-kit") && !GEOLOCATION_CUES.some((cue2) => cue2.test(positiveTask))) return false;
       const cue = RECIPE_CUES.get(composition.id);
-      if (cue && !cue(featureTask)) return false;
+      if (cue && !cue(positiveTask)) return false;
       return composition.skills.every((kit) => !excludedKits.has(kit)) && !exclusiveCapabilities.some(({ recipe }) => recipe.test(`${composition.id} ${composition.name}`));
     }
   };
 }
 
 // src/reference-ranking.ts
+init_define_VERIKIT_SYMBOLS();
 import { lstat, opendir } from "node:fs/promises";
 import { join as join5 } from "node:path";
 var TOPICS = [
@@ -6119,6 +6343,7 @@ function rankTaskReferences(task, refs, limit, kit) {
 }
 
 // src/arkui-list.ts
+init_define_VERIKIT_SYMBOLS();
 var FILTER = /\bfilter(?:s|ed|ing)?\b|筛选|过滤/i;
 var COMPLETION = /\b(?:completed|finished|done)\b|已完成|未完成/i;
 var TOGGLE = /\b(?:toggle|switch|visibility)\b|开关|切换/i;
@@ -6180,6 +6405,7 @@ function verifyUITrace(input) {
 }
 
 // src/documentation/cache.ts
+init_define_VERIKIT_SYMBOLS();
 import { createHash as createHash2, randomUUID as randomUUID2 } from "node:crypto";
 import { constants as constants3 } from "node:fs";
 import { lstat as lstat2, mkdir as mkdir2, mkdtemp, open as open3, readdir as readdir4, rename as rename2, rm as rm2, rmdir, writeFile as writeFile2 } from "node:fs/promises";
@@ -6439,10 +6665,12 @@ var DocumentationCache = class {
 };
 
 // src/documentation/runtime.ts
+init_define_VERIKIT_SYMBOLS();
 import { homedir as homedir2 } from "node:os";
 import { join as join7, resolve as resolve5 } from "node:path";
 
 // src/documentation/huawei.ts
+init_define_VERIKIT_SYMBOLS();
 var HUAWEI_ORIGIN = "https://developer.huawei.com";
 var HUAWEI_INDEX_URL = HUAWEI_ORIGIN + "/config/llms.txt";
 var INDEX_PATH = /^\/consumer\/(?:cn|en)\/llms\/docs-[a-z0-9-]+\.txt$/i;
@@ -6575,6 +6803,7 @@ async function fetchHuaweiResource(value2, options = {}) {
 }
 
 // src/documentation/sources.ts
+init_define_VERIKIT_SYMBOLS();
 var HUAWEI = "https://developer.huawei.com/consumer/cn/";
 var GUIDE_SECTION = HUAWEI + "llms/docs-capabilities.txt";
 var API_SECTION = HUAWEI + "llms/docs-references.txt";
@@ -6820,16 +7049,18 @@ async function officialDocumentation({
   cache,
   sdkScoped = false,
   refreshArticles,
+  background = false,
+  articleLimit = AUTO_ARTICLE_LIMIT,
   fetchResource = fetchHuaweiResource,
   now = Date.now
 }) {
   const kits = refreshArticles ? [refreshArticles.kit] : Object.keys(refsByKit);
-  const maximum = mode === "refresh" ? 6 : AUTO_ARTICLE_LIMIT;
+  const maximum = mode === "refresh" ? 6 : Math.min(AUTO_ARTICLE_LIMIT, Math.max(1, articleLimit));
   const official = /* @__PURE__ */ Object.create(null);
   const controller = new AbortController();
   const timer = mode === "offline" ? void 0 : setTimeout(
     () => controller.abort(),
-    mode === "refresh" || refreshArticles ? REFRESH_BUDGET : AUTO_BUDGET
+    mode === "refresh" || refreshArticles || background ? REFRESH_BUDGET : AUTO_BUDGET
   );
   const requests = /* @__PURE__ */ new Map();
   let coolingDown = false;
@@ -6973,7 +7204,11 @@ async function officialDocumentation({
   }
 }
 
+// src/documentation/adaptive.ts
+init_define_VERIKIT_SYMBOLS();
+
 // src/documentation/api-compatibility.ts
+init_define_VERIKIT_SYMBOLS();
 var VERSION = String.raw`\d{1,3}(?:\.\d{1,2}\.\d{1,2}(?:\s*\(\d{1,3}\))?)?`;
 var API_VERSION = /^(\d{1,3})(?:\.(\d{1,2})\.(\d{1,2})(?:\s*\((\d{1,3})\))?)?$/;
 var INTRODUCED = new RegExp(
@@ -7196,6 +7431,7 @@ function projectHuaweiArticle(markdown, api) {
 }
 
 // src/documentation/kit-build.ts
+init_define_VERIKIT_SYMBOLS();
 import { createHash as createHash3, randomUUID as randomUUID3 } from "node:crypto";
 import { lstat as lstat3, mkdir as mkdir3, mkdtemp as mkdtemp2, open as open4, readFile as readFile3, readdir as readdir5, rename as rename3, rm as rm3, rmdir as rmdir2, utimes, writeFile as writeFile3 } from "node:fs/promises";
 import { join as join8, resolve as resolve6 } from "node:path";
@@ -7207,7 +7443,7 @@ var SCOPE = /^[a-z0-9-]+-api-[0-9.]+-[a-f0-9]{16}$/;
 var HASH = /^[a-f0-9]{64}$/;
 var REFERENCE_PATH = /^references\/[a-f0-9]{24}\.md$/;
 var PROJECTION_REVISION = 3;
-var CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
+var CONTROLS2 = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g;
 var DAY = 864e5;
 var LOCK_LIFETIME = 6e4;
 var MiB = 1048576;
@@ -7239,7 +7475,7 @@ function cleanKitMarkdown(markdown) {
   const parts = [];
   let prose = [];
   let fence;
-  for (const line of markdown.replace(CONTROLS, "").replace(/\r\n?/g, "\n").split("\n")) {
+  for (const line of markdown.replace(CONTROLS2, "").replace(/\r\n?/g, "\n").split("\n")) {
     const marker = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (fence) {
       parts.push(line);
@@ -7364,7 +7600,7 @@ function cleanDocument(document) {
   const { url, title, markdown, compatibility, checkedAt, minimumApi } = document;
   if (!officialUrl(url) || !checkedAtValid(checkedAt) || compatibility !== "versioned" && compatibility !== "projected" || Buffer.byteLength(markdown) > kitBuildLimits.documentBytes) return;
   const content = cleanKitMarkdown(markdown);
-  const label = title.replace(CONTROLS, "").replace(/\s+/g, " ").trim().slice(0, 240);
+  const label = title.replace(CONTROLS2, "").replace(/\s+/g, " ").trim().slice(0, 240);
   if (content && label) return {
     url,
     title: label,
@@ -7681,18 +7917,20 @@ async function updateKit({ directory: directory2, kit, target, cache }, referenc
   const built = documents.length || removeUrls.length ? await rebuildKit({ directory: directory2, kit, target, documents, removeUrls }) : await readRebuiltKit({ directory: directory2, kit, target });
   return { built, unverified };
 }
-async function refreshCachedKit({ directory: directory2, kit, target, urls }) {
+async function refreshCachedKit({ directory: directory2, kit, target, urls }, seed = []) {
   const cache = new DocumentationCache(directory2);
   const published = await readRebuiltKit({ directory: directory2, kit, target });
   const titles = new Map(published?.references.map((ref) => [ref.url, ref.title]));
-  const task = urls.map((url) => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ");
+  const task = urls.length ? urls.map((url) => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ") : seed.map((ref) => ref.title).join(" ");
+  if (!task) return;
   const fetched = await officialDocumentation({
     mode: "auto",
+    background: true,
     task,
-    refsByKit: { [kit]: [] },
+    refsByKit: { [kit]: seed },
     cache,
     sdkScoped: true,
-    refreshArticles: { kit, urls }
+    ...urls.length ? { refreshArticles: { kit, urls } } : { articleLimit: seed.length }
   });
   const references = fetched.official_references[kit];
   if (references?.length) {
@@ -7746,6 +7984,7 @@ async function adaptDocumentation({ directory: directory2, cache, sdk, task, kit
 }
 
 // src/documentation/background.ts
+init_define_VERIKIT_SYMBOLS();
 import { spawn } from "node:child_process";
 import { createHash as createHash4, randomUUID as randomUUID4 } from "node:crypto";
 import { lstat as lstat4, mkdir as mkdir4, mkdtemp as mkdtemp3, readdir as readdir6, readFile as readFile4, rename as rename4, rm as rm4, rmdir as rmdir3, utimes as utimes2, writeFile as writeFile4 } from "node:fs/promises";
@@ -7765,8 +8004,11 @@ function object2(value2) {
 }
 function normalizeJob(value2) {
   if (!object2(value2)) return;
-  const { directory: directory2, kit, target, urls } = value2;
-  if (typeof directory2 !== "string" || !directory2 || directory2.includes("\0") || typeof kit !== "string" || !KIT2.test(kit) || !object2(target) || !Array.isArray(urls) || urls.length < 1 || urls.length > MAX_URLS || !urls.every((url) => typeof url === "string" && huaweiResourceKind(url) === "document")) return;
+  const { directory: directory2, kit, target, urls, referenceIndices } = value2;
+  if (typeof directory2 !== "string" || !directory2 || directory2.includes("\0") || typeof kit !== "string" || !KIT2.test(kit) || !object2(target) || !Array.isArray(urls) || urls.length > MAX_URLS || !urls.every((url) => typeof url === "string" && huaweiResourceKind(url) === "document")) return;
+  if (!urls.length) {
+    if (!Array.isArray(referenceIndices) || !referenceIndices.length || referenceIndices.length > MAX_URLS || !referenceIndices.every((index) => Number.isSafeInteger(index) && index >= 0 && index < 1e5)) return;
+  } else if (referenceIndices !== void 0) return;
   const { runtime, product } = target;
   if (runtime !== void 0 && (typeof runtime !== "string" || !LABEL2.test(runtime))) return;
   if (product !== void 0 && (typeof product !== "string" || !LABEL2.test(product))) return;
@@ -7779,7 +8021,8 @@ function normalizeJob(value2) {
     directory: resolve7(directory2),
     kit,
     target: { api, minApi, runtime, product, compileApi, targetApi },
-    urls: [...new Set(urls.map((url) => new URL(url).href))]
+    urls: [...new Set(urls.map((url) => new URL(url).href))],
+    ...Array.isArray(referenceIndices) ? { referenceIndices: [...new Set(referenceIndices)] } : {}
   };
 }
 function leasePaths(job) {
@@ -7900,9 +8143,11 @@ async function runDocumentationRefresh(payload, refresh) {
 }
 
 // src/recipes/pipeline.ts
+init_define_VERIKIT_SYMBOLS();
 import { createHash as createHash5 } from "node:crypto";
 
 // src/recipes/corpus.ts
+init_define_VERIKIT_SYMBOLS();
 var import_json52 = __toESM(require_lib(), 1);
 import { constants as constants4 } from "node:fs";
 import { lstat as lstat5, open as open5, readdir as readdir7, realpath as realpath2 } from "node:fs/promises";
@@ -8070,78 +8315,8 @@ function readRecipeSource(source) {
   return regularText(source.absolutePath, MAX_SOURCE_BYTES);
 }
 
-// integrations/kit-module-aliases.js
-var legacyModuleKits = new Map(Object.entries({
-  "@ohos.ability.featureAbility": "ability-kit",
-  "@ohos.abilityAccessCtrl": "ability-kit",
-  "@ohos.app.ability.AbilityConstant": "ability-kit",
-  "@ohos.app.ability.UIAbility": "ability-kit",
-  "@ohos.app.ability.Want": "ability-kit",
-  "@ohos.app.ability.abilityDelegatorRegistry": "ability-kit",
-  "@ohos.app.ability.common": "ability-kit",
-  "@ohos.app.ability.wantAgent": "ability-kit",
-  "@ohos.bundle.bundleManager": "ability-kit",
-  "@ohos.wantAgent": "ability-kit",
-  "@system.app": "ability-kit",
-  "@ohos.data.distributedDataObject": "arkdata",
-  "@ohos.data.distributedKVStore": "arkdata",
-  "@ohos.data.preferences": "arkdata",
-  "@ohos.data.relationalStore": "arkdata",
-  "@ohos.data.storage": "arkdata",
-  "@ohos.buffer": "arkts",
-  "@ohos.taskpool": "arkts",
-  "@ohos.util": "arkts",
-  "@ohos.util.HashMap": "arkts",
-  "@ohos.util.Queue": "arkts",
-  "@ohos.util.TreeMap": "arkts",
-  "@ohos.worker": "arkts",
-  "@ohos.curves": "arkui",
-  "@ohos.display": "arkui",
-  "@ohos.matrix4": "arkui",
-  "@ohos.mediaquery": "arkui",
-  "@ohos.promptAction": "arkui",
-  "@ohos.router": "arkui",
-  "@ohos.window": "arkui",
-  "@system.prompt": "arkui",
-  "@system.router": "arkui",
-  "@ohos.web.webview": "arkweb",
-  "@ohos.multimedia.audio": "audio-kit",
-  "@ohos.multimedia.avsession": "avsession-kit",
-  "@ohos.reminderAgentManager": "background-tasks-kit",
-  "@ohos.resourceschedule.backgroundTaskManager": "background-tasks-kit",
-  "@ohos.commonEventManager": "basic-services-kit",
-  "@ohos.deviceInfo": "basic-services-kit",
-  "@ohos.multimedia.camera": "camera-kit",
-  "@ohos.bluetooth.ble": "connectivity-kit",
-  "@ohos.contact": "contacts-kit",
-  "@ohos.distributedDeviceManager": "distributed-service-kit",
-  "@ohos.distributedHardware.deviceManager": "distributed-service-kit",
-  "@ohos.file.fs": "core-file-kit",
-  "@ohos.file.picker": "core-file-kit",
-  "@ohos.app.form.FormExtensionAbility": "form-kit",
-  "@ohos.app.form.formBindingData": "form-kit",
-  "@ohos.app.form.formInfo": "form-kit",
-  "@ohos.app.form.formProvider": "form-kit",
-  "@ohos.multimedia.image": "image-kit",
-  "@ohos.inputMethod": "ime-kit",
-  "@ohos.rpc": "ipc-kit",
-  "@ohos.i18n": "localization-kit",
-  "@ohos.intl": "localization-kit",
-  "@ohos.resourceManager": "localization-kit",
-  "@ohos.geoLocationManager": "location-kit",
-  "@ohos.multimedia.media": "media-kit",
-  "@ohos.file.photoAccessHelper": "media-library-kit",
-  "@ohos.multimedia.mediaLibrary": "media-library-kit",
-  "@ohos.net.connection": "network-kit",
-  "@ohos.net.http": "network-kit",
-  "@ohos.net.socket": "network-kit",
-  "@ohos.request": "basic-services-kit",
-  "@ohos.notificationManager": "notification-kit",
-  "@ohos.hilog": "performance-analysis-kit",
-  "@ohos.sensor": "sensor-service-kit"
-}));
-
 // src/recipes/evidence.ts
+init_define_VERIKIT_SYMBOLS();
 function templateEnd(source, start) {
   const delimiters = ["`"];
   for (let index = start + 1; index < source.length; index++) {
@@ -8667,6 +8842,7 @@ function analyzeRecipeSource(source, knownKits) {
 }
 
 // src/recipes/arkui.ts
+init_define_VERIKIT_SYMBOLS();
 var components = /* @__PURE__ */ new Set([
   "Button",
   "Checkbox",
@@ -8970,6 +9146,7 @@ function findArkUiHandlers(source, callables) {
 }
 
 // src/recipes/links.ts
+init_define_VERIKIT_SYMBOLS();
 import { posix } from "node:path";
 var extensions = [".ets", ".ts", ".js"];
 var maxHops = 2;
@@ -9045,7 +9222,7 @@ function featureEvidence(evidence) {
   }
   return !scaffoldKits.has(evidence.kit);
 }
-function featureKits(evidence) {
+function featureKits2(evidence) {
   return [...new Set(evidence.filter(featureEvidence).map((item) => item.kit))].sort();
 }
 function insideHandler(handler, offset) {
@@ -9086,7 +9263,7 @@ async function extractRecipes(corpus, knownKits, existing, minProjects = 1) {
     arkui_handler_observations: 0
   };
   function recordObservation(project, file, data) {
-    const skills = featureKits(data.evidence);
+    const skills = featureKits2(data.evidence);
     if (skills.length < 2 || skills.length > 5) return false;
     const id = skills.join("+");
     let candidate = groups.get(id);
@@ -9132,21 +9309,21 @@ async function extractRecipes(corpus, knownKits, existing, minProjects = 1) {
     for (const [path3, file] of files) {
       const { analysis } = file;
       const evidence = analysis.evidence;
-      const fileSkills = featureKits(evidence);
+      const fileSkills = featureKits2(evidence);
       if (evidence.length) stats.files_with_kit_evidence++;
       if (fileSkills.length > 5) stats.files_over_kit_limit++;
       if (recordObservation(project.id, file, { evidence })) stats.files_with_candidate_evidence++;
       const outsideHandlers = (offset) => !file.handlers.some((handler) => insideHandler(handler, offset));
       for (const callable of [analysis.topLevel, ...analysis.callables]) {
         const ownEvidence = locateEvidence(path3, callable.evidence.filter((item) => outsideHandlers(item.useOffset)));
-        const ownSkills = featureKits(ownEvidence);
+        const ownSkills = featureKits2(ownEvidence);
         if (ownSkills.join("+") !== fileSkills.join("+") && recordObservation(project.id, file, {
           kind: "same-callable",
           anchor_line: callable.line,
           evidence: ownEvidence
         })) stats.same_callable_observations++;
         const linked = traceLocalCalls(file, callable.localCalls.filter((call) => outsideHandlers(call.offset)), files, featureEvidence);
-        if (linked && featureKits(linked.evidence).some((kit) => !ownSkills.includes(kit)) && recordObservation(project.id, file, {
+        if (linked && featureKits2(linked.evidence).some((kit) => !ownSkills.includes(kit)) && recordObservation(project.id, file, {
           ...linked,
           kind: "linked-calls",
           anchor_line: callable.line,
@@ -9246,6 +9423,7 @@ function compileReviewedRecipes(base, review, candidates) {
 }
 
 // src/verification-judge.ts
+init_define_VERIKIT_SYMBOLS();
 import { execFileSync } from "node:child_process";
 import { resolve as resolve9 } from "node:path";
 var BUDGET_MS = 3e4;
@@ -9386,7 +9564,7 @@ async function loadSkills(catalog) {
   const seenNames = /* @__PURE__ */ new Set();
   for (const file of files) {
     try {
-      const skill = await parseSkillFile(file);
+      const skill = restoreRankingText(await parseSkillFile(file));
       if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(skill.name) || seenNames.has(skill.name)) {
         process.stderr.write(`verikit: invalid or duplicate skill name in ${file}
 `);
@@ -9465,13 +9643,14 @@ async function cmdForgetFeedback(args) {
   const location = await feedbackLocation(workspace, sdk, catalogForFeedback(catalog), task, intent.feedbackTerms, intent.hasNegation);
   process.stdout.write(JSON.stringify({ status: await forgetFeedback(location) }) + "\n");
 }
-async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selectedKits, sdk) {
+async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selectedKits, sdk, interactive = false) {
   const task = await referenceTaskForWorkspace(rawTask, sdk?.workspaceRoot);
   if (selectedKits.includes("arkui")) {
     const checks = arkUIListChecks(task);
     if (checks) out.ui_checks = checks;
   }
   const references = /* @__PURE__ */ Object.create(null);
+  const indices = /* @__PURE__ */ new Map();
   const missing = [];
   const unmatched = [];
   for (const kit of new Set(kits)) {
@@ -9482,6 +9661,9 @@ async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selec
     }
     const ranked = rankTaskReferences(task, manifest.references, limit, kit);
     references[kit] = ranked;
+    if (interactive && docsMode === "auto") {
+      indices.set(kit, ranked.slice(0, AUTO_ARTICLE_LIMIT).map((ref) => manifest.references.findIndex((row) => row.path === ref.path)).filter((i) => i >= 0));
+    }
     if (!ranked.length) unmatched.push(kit);
   }
   out.deep_references = references;
@@ -9507,10 +9689,12 @@ async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selec
       return;
     }
   }
+  const target = interactive && docsMode === "auto" && sdk ? targetForSdk(sdk) : void 0;
   let fetched = fallback;
   if (mayFetch) {
     try {
-      fetched = await officialDocumentation({ mode: docsMode, task, refsByKit, cache, sdkScoped: !!scoped });
+      fetched = await officialDocumentation({ mode: target ? "offline" : docsMode, task, refsByKit, cache, sdkScoped: !!scoped });
+      fetched.documentation.mode = docsMode;
     } catch {
     }
   }
@@ -9518,6 +9702,22 @@ async function addReferences(out, catalog, rawTask, kits, limit, docsMode, selec
     Object.assign(out, scoped ? await adaptDocumentation({ directory: directory2, cache, sdk, task, kits: selectedKits, refs: limit, fetched }) : fetched);
   } catch {
     Object.assign(out, fallback);
+  }
+  if (target) {
+    const documentation = out.documentation;
+    const pending = documentation.bundled_fallback_kits.filter((kit) => indices.get(kit)?.length);
+    let remaining = AUTO_ARTICLE_LIMIT;
+    const queued = [];
+    for (const [i, kit] of pending.entries()) {
+      if (!remaining) break;
+      const count = Math.max(1, remaining - (pending.length - i - 1));
+      const referenceIndices = indices.get(kit).slice(0, count);
+      if (await queueDocumentationRefresh(__filename, { directory: directory2, kit, target, urls: [], referenceIndices })) {
+        remaining -= referenceIndices.length;
+        queued.push(kit);
+      }
+    }
+    if (queued.length) Object.assign(documentation, { background_refresh: queued });
   }
 }
 async function cmdRoute(args) {
@@ -9552,7 +9752,7 @@ async function cmdRoute(args) {
     out.workspace_sdk = workspaceSdkSummary(sdk);
   }
   const project = args.flags.get("project") === "true" || !!sdk?.profilePath;
-  const literalIntent = analyzeTask(task, skillNames, project);
+  const literalIntent = analyzeTask(task, skillNames, project, catalog.root === PLUGIN_ROOT);
   const locationForIntent = (key, candidate) => sdk && !candidate.otherPlatform && (project || candidate.explicitPlatform) ? feedbackLocation(workspace, sdk, catalogForFeedback(catalog), key, candidate.feedbackTerms, candidate.hasNegation) : void 0;
   const location = remember || compose ? await locationForIntent(task, literalIntent) : void 0;
   if (selection !== void 0) {
@@ -9566,12 +9766,12 @@ async function cmdRoute(args) {
       const compatible2 = kits.every((kit) => !literalIntent.excludedKits.has(kit)) && literalIntent.namedKits.every((kit) => kits.includes(kit)) && !new SkillRanker(skills).rank(ctx).some((kit) => kit.disqualified && kits.includes(kit.name));
       out.feedback = { status: sameScope && compatible2 && await recordFeedback(location, kits) ? "recorded" : "unavailable" };
     }
-    await addReferences(out, catalog, literalIntent.positiveTask, kits, refsK, docsMode, kits, sdk);
+    await addReferences(out, catalog, literalIntent.positiveTask, kits, refsK, docsMode, kits, sdk, args.flags.has("interactive"));
     process.stdout.write(JSON.stringify(out) + "\n");
     return;
   }
   const decodedTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : void 0;
-  const intent = decodedTask ? analyzeTask(decodedTask, skillNames, project) : literalIntent;
+  const intent = decodedTask ? analyzeTask(decodedTask, skillNames, project, catalog.root === PLUGIN_ROOT) : literalIntent;
   const ranker = new SkillRanker(skills);
   const files = compose ? await loadCompositions(catalog) : { compositions: [] };
   const assessIntent = (candidate) => {
@@ -9581,7 +9781,7 @@ async function cmdRoute(args) {
     const ranked = ranker.rank({ instruction: candidate.searchTask, files: [] }).map((kit) => {
       const supported = supportedKits.has(kit.name) && !kit.disqualified && !candidate.excludedKits.has(kit.name);
       return supported ? { ...kit, combinedScore: Math.min(1, kit.combinedScore + 0.4) } : kit;
-    }).sort((a, b) => Number(requestedKits.has(b.name)) - Number(requestedKits.has(a.name)) || b.combinedScore - a.combinedScore);
+    }).sort((a, b) => Number(requestedKits.has(b.name)) - Number(requestedKits.has(a.name)) || Number(supportedKits.has(b.name)) - Number(supportedKits.has(a.name)) || b.combinedScore - a.combinedScore);
     const disallowedKits2 = new Set(candidate.excludedKits);
     for (const kit of ranked) if (kit.disqualified) disallowedKits2.add(kit.name);
     const eligible2 = ranked.filter((kit) => !disallowedKits2.has(kit.name));
@@ -9590,11 +9790,11 @@ async function cmdRoute(args) {
     const leadingKit2 = eligible2[0];
     const kitEvidence2 = !!leadingKit2 && (requiredKits2.includes(leadingKit2.name) || candidate.matchesAny(leadingKit2.skill.contract?.use_when ?? [], !trusted));
     const recipes2 = files.compositions.filter(
-      (recipe) => recipe && recipeStatus(recipe) !== "deprecated" && Array.isArray(recipe?.skills) && recipe.skills.length > 0 && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string") && typeof recipe.name === "string" && typeof recipe.id === "string" && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && requiredKits2.every((kit) => recipe.skills.includes(kit)) && candidate.allowsRecipe(recipe) && candidate.matchesAny([recipe.name, ...recipe.when], !trusted)
+      (recipe) => recipe && recipeStatus(recipe) !== "deprecated" && Array.isArray(recipe?.skills) && recipe.skills.length > 0 && Array.isArray(recipe.when) && recipe.when.every((clause) => typeof clause === "string") && typeof recipe.name === "string" && typeof recipe.id === "string" && recipe.skills.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && requiredKits2.every((kit) => recipe.skills.includes(kit)) && candidate.allowsRecipe(recipe, requiredKits2) && candidate.matchesAny([recipe.name, ...recipe.when], !trusted)
     );
     const requestedEligible = requestedKits.size === 0 || requiredKits2.some((kit) => requestedKits.has(kit));
-    const relevant2 = requestedEligible && (candidate.explicitPlatform && candidate.hasEvidence || !candidate.otherPlatform && (kitEvidence2 || recipes2.length > 0));
-    const acceptsFeedback2 = (kits, match) => kits.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && candidate.namedKits.every((kit) => kits.includes(kit)) && (match === "exact" || relevant2 && requiredKits2.every((kit) => kits.includes(kit)));
+    const relevant2 = !candidate.nonDevelopment && requestedEligible && (candidate.explicitPlatform && candidate.hasEvidence || !candidate.otherPlatform && (kitEvidence2 || recipes2.length > 0));
+    const acceptsFeedback2 = (kits, match) => !candidate.nonDevelopment && kits.every((kit) => skillNames.has(kit) && !disallowedKits2.has(kit)) && candidate.namedKits.every((kit) => kits.includes(kit)) && (match === "exact" || relevant2 && requiredKits2.every((kit) => kits.includes(kit)));
     return { eligible: eligible2, excluded: excluded2, disallowedKits: disallowedKits2, requiredKits: requiredKits2, leadingKit: leadingKit2, kitEvidence: kitEvidence2, recipes: recipes2, relevant: relevant2, acceptsFeedback: acceptsFeedback2 };
   };
   const { eligible, excluded, disallowedKits, requiredKits, leadingKit, kitEvidence, recipes, relevant, acceptsFeedback } = assessIntent(intent);
@@ -9631,7 +9831,7 @@ async function cmdRoute(args) {
     out.bundle_source = "feedback";
     out.feedback = { status: "reused", match: saved.match };
     out.recommendation = directive;
-    await addReferences(out, catalog, referenceTask, saved.kits, refsK, docsMode, saved.kits, sdk);
+    await addReferences(out, catalog, referenceTask, saved.kits, refsK, docsMode, saved.kits, sdk, args.flags.has("interactive"));
     process.stdout.write(JSON.stringify(out) + "\n");
     return;
   }
@@ -9715,7 +9915,7 @@ async function cmdRoute(args) {
     const targets = relevant && leadingKit ? [leadingKit.name] : [];
     if (Array.isArray(out.bundle)) targets.push(...out.bundle);
     const selected = Array.isArray(out.bundle) ? out.bundle : targets;
-    await addReferences(out, catalog, intent.positiveTask, targets, refsK, docsMode, selected, sdk);
+    await addReferences(out, catalog, intent.positiveTask, targets, refsK, docsMode, selected, sdk, args.flags.has("interactive"));
   }
   process.stdout.write(JSON.stringify(out) + "\n");
 }
@@ -9829,7 +10029,14 @@ async function main() {
   const args = parseArgs(process.argv);
   switch (args.command) {
     case "__refresh-docs":
-      return runDocumentationRefresh(args.positional[0] ?? "", refreshCachedKit);
+      return runDocumentationRefresh(args.positional[0] ?? "", async (job) => {
+        if (!job.referenceIndices) return refreshCachedKit(job);
+        if (process.env.VERIKIT_MANIFESTS_DIR) return;
+        const manifest = await loadReferenceManifest(job.kit, resolveCatalog(PLUGIN_ROOT));
+        if (!manifest) return;
+        const seed = job.referenceIndices.map((i) => manifest.references[i]).filter(Boolean).map((ref, i) => ({ path: ref.path, title: ref.title, score: 1 / (1 + i) }));
+        await refreshCachedKit(job, seed);
+      });
     case "list-skills":
       return cmdListSkills(args);
     case "route":

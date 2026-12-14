@@ -1,7 +1,10 @@
 ---
 name: device-certificate-kit
-description: Device Certificate Kit提供证书算法库用于创建、解析和校验X509证书、CRL和证书链，以及系统级证书管理能力用于应用凭据和CA证书的生命周期管理，同时支持CMS签名封装和PKCS12密钥库的创建与解析。
+description: X.509 证书与证书链校验
 ---
+
+<!-- verikit:summary -->
+Device Certificate Kit提供证书算法库用于创建、解析和校验X509证书、CRL和证书链，以及系统级证书管理能力用于应用凭据和CA证书的生命周期管理，同时支持CMS签名封装和PKCS12密钥库的创建与解析。
 
 ## 功能说明
 

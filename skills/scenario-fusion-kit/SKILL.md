@@ -1,7 +1,10 @@
 ---
 name: scenario-fusion-kit
-description: 为HarmonyOS应用提供场景化UI组件，支持智能表单填充、Button交互、系统API访问及智能自动填充服务。
+description: 智能填表与场景化组件
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供场景化UI组件，支持智能表单填充、Button交互、系统API访问及智能自动填充服务。
 
 ## 功能说明
 

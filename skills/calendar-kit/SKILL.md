@@ -1,7 +1,10 @@
 ---
 name: calendar-kit
-description: Calendar Kit提供日历与日程管理能力，支持日历账户和日程的创建、查询、更新与删除，并支持通过DeepLink实现日程一键服务集成。
+description: 日历与日程管理
 ---
+
+<!-- verikit:summary -->
+Calendar Kit提供日历与日程管理能力，支持日历账户和日程的创建、查询、更新与删除，并支持通过DeepLink实现日程一键服务集成。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: arkgraphics-3d
-description: ArkGraphics 3D提供轻量级3D引擎及渲染管线，支持在HarmonyOS应用中构建、管理和渲染3D场景，包括glTF模型加载、自定义相机/灯光/节点管理、材质与着色器定制以及场景动画控制。
+description: 三维场景与渲染管线
 ---
+
+<!-- verikit:summary -->
+ArkGraphics 3D提供轻量级3D引擎及渲染管线，支持在HarmonyOS应用中构建、管理和渲染3D场景，包括glTF模型加载、自定义相机/灯光/节点管理、材质与着色器定制以及场景动画控制。
 
 ## 功能说明
 

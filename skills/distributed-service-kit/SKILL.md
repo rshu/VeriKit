@@ -1,7 +1,10 @@
 ---
 name: distributed-service-kit
-description: Distributed Service Kit提供分布式设备管理（发现、认证、查询和监听周边设备）、跨设备UIAbility连接（实现同账号设备间的应用协同与数据交互），以及基于多通道合并的增强蓝牙连接能力，保障通信稳定性。
+description: 分布式设备发现、认证与协同
 ---
+
+<!-- verikit:summary -->
+Distributed Service Kit提供分布式设备管理（发现、认证、查询和监听周边设备）、跨设备UIAbility连接（实现同账号设备间的应用协同与数据交互），以及基于多通道合并的增强蓝牙连接能力，保障通信稳定性。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: speech-kit
-description: 为HarmonyOS应用提供语音AI能力，包括文本转语音朗读控件和AI驱动的实时字幕组件。
+description: 朗读控件与实时字幕
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供语音AI能力，包括文本转语音朗读控件和AI驱动的实时字幕组件。
 
 ## 功能说明
 

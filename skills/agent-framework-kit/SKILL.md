@@ -1,7 +1,10 @@
 ---
 name: agent-framework-kit
-description: Agent Framework Kit支持HarmonyOS应用拉起小艺开放平台上线的AI智能体，通过Function组件提供应用+智能体组合服务，让用户在适当场景下与智能体进行交互。
+description: 拉起小艺智能体
 ---
+
+<!-- verikit:summary -->
+Agent Framework Kit支持HarmonyOS应用拉起小艺开放平台上线的AI智能体，通过Function组件提供应用+智能体组合服务，让用户在适当场景下与智能体进行交互。
 
 ## 功能说明
 

@@ -1,7 +1,10 @@
 ---
 name: call-service-kit
-description: Call Service Kit为HarmonyOS提供应用内通话管理服务，支持来电/去电界面、横幅通知、静音控制及企业来电显示功能。
+description: 应用内通话与来电界面
 ---
+
+<!-- verikit:summary -->
+Call Service Kit为HarmonyOS提供应用内通话管理服务，支持来电/去电界面、横幅通知、静音控制及企业来电显示功能。
 
 ## 功能说明
 

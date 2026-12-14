@@ -1,7 +1,10 @@
 ---
 name: app-linking-kit
-description: App Linking Kit提供HarmonyOS应用的增强链接能力，支持App Linking通用链接、跨安装延迟链接、直达应用市场跳转及聚合链接，实现跨平台深度链接用于分享和营销场景。
+description: 通过链接唤起应用
 ---
+
+<!-- verikit:summary -->
+App Linking Kit提供HarmonyOS应用的增强链接能力，支持App Linking通用链接、跨安装延迟链接、直达应用市场跳转及聚合链接，实现跨平台深度链接用于分享和营销场景。
 
 ## 功能说明
 

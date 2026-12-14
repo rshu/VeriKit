@@ -1,7 +1,10 @@
 ---
 name: sensor-service-kit
-description: 为HarmonyOS应用提供传感器数据订阅和振动控制能力，支持本地及动态传感器和振动器，提供ArkTS和C/C++接口。
+description: 传感器订阅与振动控制
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供传感器数据订阅和振动控制能力，支持本地及动态传感器和振动器，提供ArkTS和C/C++接口。
 
 ## 功能说明
 

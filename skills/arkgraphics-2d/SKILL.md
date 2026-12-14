@@ -1,7 +1,10 @@
 ---
 name: arkgraphics-2d
-description: ArkGraphics 2D提供HarmonyOS 2D图形绘制与显示能力，支持自定义绘制（几何形状、文本、图片）、文本渲染、图像效果处理、可变帧率等，提供ArkTS和C/C++原生图形接口。
+description: 二维绘图与显示
 ---
+
+<!-- verikit:summary -->
+ArkGraphics 2D提供HarmonyOS 2D图形绘制与显示能力，支持自定义绘制（几何形状、文本、图片）、文本渲染、图像效果处理、可变帧率等，提供ArkTS和C/C++原生图形接口。
 
 ## 功能说明
 

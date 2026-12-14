@@ -1,7 +1,10 @@
 ---
 name: iap-kit
-description: IAP Kit（应用内支付服务）为HarmonyOS应用提供应用内支付能力，支持消耗型、非消耗型及订阅型数字商品购买，并提供完整的生命周期管理。
+description: 应用内购买与订阅
 ---
+
+<!-- verikit:summary -->
+IAP Kit（应用内支付服务）为HarmonyOS应用提供应用内支付能力，支持消耗型、非消耗型及订阅型数字商品购买，并提供完整的生命周期管理。
 
 ## 功能说明
 

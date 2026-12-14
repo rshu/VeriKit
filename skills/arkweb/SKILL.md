@@ -1,7 +1,10 @@
 ---
 name: arkweb
-description: ArkWeb提供Web组件用于在HarmonyOS应用中展示网页内容，支持页面加载、JavaScript交互、安全隐私管理、媒体播放、文件管理、DevTools调试以及同层渲染等高级渲染能力。
+description: 嵌入网页与 JS 交互
 ---
+
+<!-- verikit:summary -->
+ArkWeb提供Web组件用于在HarmonyOS应用中展示网页内容，支持页面加载、JavaScript交互、安全隐私管理、媒体播放、文件管理、DevTools调试以及同层渲染等高级渲染能力。
 
 ## 功能说明
 

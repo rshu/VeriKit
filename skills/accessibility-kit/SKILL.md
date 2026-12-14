@@ -1,7 +1,10 @@
 ---
 name: accessibility-kit
-description: Accessibility Kit提供HarmonyOS应用的无障碍服务能力，支持TalkBack屏幕朗读、焦点管理、无障碍事件分发、内容标注等功能，帮助视障、听障或运动障碍用户获得包容性的使用体验。
+description: 无障碍服务与屏幕朗读
 ---
+
+<!-- verikit:summary -->
+Accessibility Kit提供HarmonyOS应用的无障碍服务能力，支持TalkBack屏幕朗读、焦点管理、无障碍事件分发、内容标注等功能，帮助视障、听障或运动障碍用户获得包容性的使用体验。
 
 ## 功能说明
 

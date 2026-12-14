@@ -1,7 +1,10 @@
 ---
 name: ringtone-kit
-description: 为HarmonyOS应用提供铃声设置能力，支持来电、通知、短信及闹钟铃声设置，并支持双卡分别配置。
+description: 来电、短信与闹钟铃声设置
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供铃声设置能力，支持来电、通知、短信及闹钟铃声设置，并支持双卡分别配置。
 
 ## 功能说明
 

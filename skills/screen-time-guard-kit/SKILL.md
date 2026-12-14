@@ -1,7 +1,10 @@
 ---
 name: screen-time-guard-kit
-description: 为HarmonyOS应用提供屏幕使用时间管理、应用使用限制及守护策略能力，支持起止时间、总时长和共享时长三种策略类型。
+description: 屏幕时间与应用使用限制
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供屏幕使用时间管理、应用使用限制及守护策略能力，支持起止时间、总时长和共享时长三种策略类型。
 
 ## 功能说明
 

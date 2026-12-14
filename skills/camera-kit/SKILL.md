@@ -1,7 +1,10 @@
 ---
 name: camera-kit
-description: Camera Kit提供相机硬件访问能力，支持预览、拍照、录像，以及对焦、闪光灯、变焦、HDR和多摄同开等高级相机控制功能。
+description: 相机预览、拍照与录像
 ---
+
+<!-- verikit:summary -->
+Camera Kit提供相机硬件访问能力，支持预览、拍照、录像，以及对焦、闪光灯、变焦、HDR和多摄同开等高级相机控制功能。
 
 ## 功能说明
 

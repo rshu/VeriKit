@@ -1,7 +1,10 @@
 ---
 name: image-kit
-description: Image Kit（图片处理服务）为HarmonyOS应用提供全面的图片处理能力，包括图片解码、编码、编辑、EXIF元数据处理、HDR转换和AI超分辨率等。
+description: 图片编解码与编辑
 ---
+
+<!-- verikit:summary -->
+Image Kit（图片处理服务）为HarmonyOS应用提供全面的图片处理能力，包括图片解码、编码、编辑、EXIF元数据处理、HDR转换和AI超分辨率等。
 
 ## 功能说明
 

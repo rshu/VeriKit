@@ -1,7 +1,10 @@
 ---
 name: ads-kit
-description: Ads Kit提供HarmonyOS应用的广告服务，支持横幅、插屏、激励、开屏、原生和贴片六种广告形式实现流量变现，并提供基于OAID的开放匿名设备标识服务，支持广告追踪和归因分析。
+description: 广告加载、展示与激励
 ---
+
+<!-- verikit:summary -->
+Ads Kit提供HarmonyOS应用的广告服务，支持横幅、插屏、激励、开屏、原生和贴片六种广告形式实现流量变现，并提供基于OAID的开放匿名设备标识服务，支持广告追踪和归因分析。
 
 ## 功能说明
 

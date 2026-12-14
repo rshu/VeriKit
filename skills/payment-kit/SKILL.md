@@ -1,7 +1,10 @@
 ---
 name: payment-kit
-description: Payment Kit 为HarmonyOS应用和元服务提供支付、数字人民币、身份验证及营销服务能力。当集成支付功能、处理订单交易、实现优惠券促销或在商务应用中验证用户身份时使用本技能。
+description: 华为支付与数字人民币
 ---
+
+<!-- verikit:summary -->
+Payment Kit 为HarmonyOS应用和元服务提供支付、数字人民币、身份验证及营销服务能力。当集成支付功能、处理订单交易、实现优惠券促销或在商务应用中验证用户身份时使用本技能。
 
 ## 功能说明
 

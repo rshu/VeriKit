@@ -1,7 +1,10 @@
 ---
 name: intents-kit
-description: Intents Kit（意图框架服务）提供HarmonyOS意图标准框架，利用AI意图识别能力将应用功能智能分发到小艺对话、小艺搜索、小艺建议等系统入口。
+description: 意图识别与应用功能接入
 ---
+
+<!-- verikit:summary -->
+Intents Kit（意图框架服务）提供HarmonyOS意图标准框架，利用AI意图识别能力将应用功能智能分发到小艺对话、小艺搜索、小艺建议等系统入口。
 
 ## 功能说明
 

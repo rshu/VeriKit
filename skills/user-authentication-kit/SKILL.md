@@ -1,7 +1,10 @@
 ---
 name: user-authentication-kit
-description: 提供系统级用户身份认证能力，基于锁屏口令、人脸和指纹凭据进行身份验证，提供统一API和系统认证控件。
+description: 系统口令、人脸与指纹认证
 ---
+
+<!-- verikit:summary -->
+提供系统级用户身份认证能力，基于锁屏口令、人脸和指纹凭据进行身份验证，提供统一API和系统认证控件。
 
 ## 功能说明
 

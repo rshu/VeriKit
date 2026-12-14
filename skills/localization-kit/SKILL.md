@@ -1,7 +1,10 @@
 ---
 name: localization-kit
-description: Localization Kit（国际化与本地化服务）为HarmonyOS应用提供国际化（I18n）和本地化（L10n）能力，支持多语言资源、区域设置、文化适配和伪本地化测试。
+description: 国际化、语言区域与格式化
 ---
+
+<!-- verikit:summary -->
+Localization Kit（国际化与本地化服务）为HarmonyOS应用提供国际化（I18n）和本地化（L10n）能力，支持多语言资源、区域设置、文化适配和伪本地化测试。
 
 ## 功能说明
 

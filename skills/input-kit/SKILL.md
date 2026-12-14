@@ -1,7 +1,10 @@
 ---
 name: input-kit
-description: Input Kit（多模输入服务）为HarmonyOS应用提供触控、鼠标、键盘等多模输入事件服务，支持统一交互、光标管理和事件拦截能力。
+description: 触控、鼠标与键盘事件
 ---
+
+<!-- verikit:summary -->
+Input Kit（多模输入服务）为HarmonyOS应用提供触控、鼠标、键盘等多模输入事件服务，支持统一交互、光标管理和事件拦截能力。
 
 ## 功能说明
 

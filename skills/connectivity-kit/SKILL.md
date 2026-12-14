@@ -1,7 +1,10 @@
 ---
 name: connectivity-kit
-description: Connectivity Kit提供蓝牙、WLAN和NFC短距无线通信能力，支持传统/BLE蓝牙、Wi-Fi STA/P2P/AP模式以及NFC标签读写和卡模拟。
+description: 蓝牙、Wi-Fi 与 NFC
 ---
+
+<!-- verikit:summary -->
+Connectivity Kit提供蓝牙、WLAN和NFC短距无线通信能力，支持传统/BLE蓝牙、Wi-Fi STA/P2P/AP模式以及NFC标签读写和卡模拟。
 
 ## 功能说明
 

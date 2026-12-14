@@ -316,3 +316,48 @@ test("an API override keeps mixed-runtime workspaces ambiguous until a product i
   assert.equal(harmony.workspace_sdk.runtime, "HarmonyOS")
   assert.equal(harmony.adaptive_kits.arkdata.api_version, "22")
 })
+
+test("a cold automatic prompt serves the fallback before an isolated worker warms the SDK cache", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("private project", [api12])
+  const log = join(f.temp, "requests")
+  const release = join(f.temp, "release")
+  const preload = join(f.temp, "fetch.mjs")
+  writeFileSync(preload, `
+    import { appendFileSync, existsSync } from "node:fs"
+    import { setTimeout as delay } from "node:timers/promises"
+    globalThis.fetch = async (url, { signal }) => {
+      appendFileSync(${JSON.stringify(log)}, JSON.stringify({ args: process.argv.slice(2), url }) + "\\n")
+      if (process.argv[2] !== "__refresh-docs" || url !== ${JSON.stringify(apiUrl)}) throw new TypeError()
+      while (!existsSync(${JSON.stringify(release)})) await delay(10, undefined, { signal })
+      return new Response(${JSON.stringify(markdown)}, { headers: { "content-type": "text/markdown" } })
+    }
+  `)
+  f.environment.NODE_OPTIONS = `--import=${pathToFileURL(preload).href}`
+  const offline = f.route(workspace, "--interactive")
+  assert.equal(offline.documentation.background_refresh, undefined)
+  assert.equal(existsSync(log), false)
+  const first = f.route(workspace, "--interactive", "--docs", "auto")
+  assert.equal(first.documentation.mode, "auto")
+  assert.deepEqual(first.documentation.bundled_fallback_kits, ["arkdata"])
+  assert.deepEqual(first.documentation.background_refresh, ["arkdata"])
+  writeFileSync(release, "")
+  const until = Date.now() + 6_000
+  let cached
+  while (Date.now() < until && !cached) {
+    await delay(40)
+    cached = await readCachedAdaptiveDocumentation({
+      directory: join(f.temp, "cache"), sdk: await discoverWorkspaceSdk(workspace),
+      task: "Use ArkData Preferences", kits: ["arkdata"], refs: 3,
+    })
+  }
+  assert.equal(cached?.result.documentation.cache_status, "fresh-cache")
+  const requests = readFileSync(log, "utf8").trim().split("\n").map(JSON.parse)
+  assert.ok(requests.length > 0)
+  for (const { args } of requests) {
+    assert.equal(args[0], "__refresh-docs")
+    assert.doesNotMatch(args[1], /private project|local settings|Preferences/)
+    assert.ok(JSON.parse(args[1]).referenceIndices.length)
+  }
+  assert.doesNotMatch(readApi(f.route(workspace).adaptive_kits.arkdata), /storageType/)
+})

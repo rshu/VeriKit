@@ -4,7 +4,7 @@ import { type BackgroundRefreshJob } from "./background.js"
 import { DocumentationCache } from "./cache.js"
 import { readRebuiltKit, rebuildKit, type KitBuildTarget } from "./kit-build.js"
 import { AUTO_ARTICLE_LIMIT, isDocumentationArticleFresh, officialDocumentation } from "./runtime.js"
-import { matchesCachedArticle } from "./sources.js"
+import { matchesCachedArticle, type RoutedReference } from "./sources.js"
 import { normalizeApiVersion, type WorkspaceSdk } from "./workspace-sdk.js"
 
 type OfficialDocumentation = Awaited<ReturnType<typeof officialDocumentation>>
@@ -67,7 +67,7 @@ function forTask(built: BuiltKit, kit: string, task: string, refs: number) {
 
 type AdaptiveKit = NonNullable<ReturnType<typeof forTask>>
 
-function targetForSdk(sdk: WorkspaceSdk): KitBuildTarget | undefined {
+export function targetForSdk(sdk: WorkspaceSdk): KitBuildTarget | undefined {
   if (!sdk.sdkVersion || sdk.status !== "resolved" || sdk.runtimeOS === "OpenHarmony") return
   return {
     api: sdk.sdkVersion,
@@ -156,15 +156,19 @@ async function updateKit({ directory, kit, target, cache }: {
   return { built, unverified }
 }
 
-export async function refreshCachedKit({ directory, kit, target, urls }: BackgroundRefreshJob): Promise<void> {
+export async function refreshCachedKit({ directory, kit, target, urls }: BackgroundRefreshJob,
+  seed: RoutedReference[] = []): Promise<void> {
   const cache = new DocumentationCache(directory)
   const published = await readRebuiltKit({ directory, kit, target })
   const titles = new Map(published?.references.map(ref => [ref.url, ref.title]))
   // Recover moved pages using public source titles, including when only the
   // generated Kit still has a copy of the old reference.
-  const task = urls.map(url => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ")
+  const task = urls.length ? urls.map(url => titles.get(url) ?? new URL(url).pathname.split("/").at(-1)).join(" ")
+    : seed.map(ref => ref.title).join(" ")
+  if (!task) return
   const fetched = await officialDocumentation({
-    mode: "auto", task, refsByKit: { [kit]: [] }, cache, sdkScoped: true, refreshArticles: { kit, urls },
+    mode: "auto", background: true, task, refsByKit: { [kit]: seed }, cache, sdkScoped: true,
+    ...(urls.length ? { refreshArticles: { kit, urls } } : { articleLimit: seed.length }),
   })
   const references = fetched.official_references[kit]
   if (references?.length) {

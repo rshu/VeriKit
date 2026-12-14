@@ -1,7 +1,10 @@
 ---
 name: car-kit
-description: Car Kit提供智慧出行能力，支持手机与车机之间的导航无缝流转和应用共享，兼容鸿蒙智行与HiCar认证车机。
+description: HiCar 车机导航与应用流转
 ---
+
+<!-- verikit:summary -->
+Car Kit提供智慧出行能力，支持手机与车机之间的导航无缝流转和应用共享，兼容鸿蒙智行与HiCar认证车机。
 
 ## 功能说明
 

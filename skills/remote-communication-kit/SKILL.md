@@ -1,7 +1,10 @@
 ---
 name: remote-communication-kit
-description: 为HarmonyOS应用提供HTTP网络请求和URPC高性能远程过程调用能力，支持缓存、拦截器、流式传输及断点续传。
+description: HTTP 拦截器、缓存与 URPC
 ---
+
+<!-- verikit:summary -->
+为HarmonyOS应用提供HTTP网络请求和URPC高性能远程过程调用能力，支持缓存、拦截器、流式传输及断点续传。
 
 ## 功能说明
 

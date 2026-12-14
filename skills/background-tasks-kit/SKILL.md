@@ -1,7 +1,10 @@
 ---
 name: background-tasks-kit
-description: Background Tasks Kit提供受约束的后台任务管理能力，包括短时任务、长时任务、延迟任务和代理提醒，支持HarmonyOS应用在后台继续运行。
+description: 短时、长时与延迟后台任务
 ---
+
+<!-- verikit:summary -->
+Background Tasks Kit提供受约束的后台任务管理能力，包括短时任务、长时任务、延迟任务和代理提醒，支持HarmonyOS应用在后台继续运行。
 
 ## 功能说明
 

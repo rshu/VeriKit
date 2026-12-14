@@ -35,6 +35,7 @@ function hookFixture(t, { feedbackAvailable = true, feedbackScope = initialFeedb
   }
   cpSync(join(pluginRoot, hookDirectory), join(root, hookDirectory), { recursive: true })
   cpSync(join(pluginRoot, 'integrations', 'routing.js'), join(root, 'integrations', 'routing.js'))
+  cpSync(join(pluginRoot, 'integrations', 'implementation-guidance.js'), join(root, 'integrations', 'implementation-guidance.js'))
   cpSync(join(pluginRoot, 'integrations', 'kit-module-aliases.js'), join(root, 'integrations', 'kit-module-aliases.js'))
   writeFileSync(join(root, 'package.json'), JSON.stringify({ type: 'module' }))
   writeFileSync(join(root, 'dist', 'verikit-cli.js'), [
@@ -110,6 +111,7 @@ test('confirmed menu answer ranks the exact Kits against the original task', t =
   const first = context(invoke('UserPromptSubmit', { prompt: initialTask }))
   assert.equal(first.route.routing.status, 'conflict')
   assert.match(first.guidance, /Use the numbered conflict menu/)
+  assert.doesNotMatch(first.guidance, /isNotificationEnabled/)
   assert.match(first.guidance, /End the turn/)
   assert.deepEqual(invoke('Stop', { last_assistant_message: recipeMenu }), { continue: true })
 
@@ -120,6 +122,7 @@ test('confirmed menu answer ranks the exact Kits against the original task', t =
   assert.deepEqual(next.route.bundle, recipeKits)
   assert.deepEqual(Object.keys(next.route.deep_references), recipeKits)
   assert.match(next.guidance, /Proceed with the confirmed Kits/)
+  assert.match(next.guidance, /isNotificationEnabled/)
   assert.deepEqual(invoke('UserPromptSubmit', { prompt: 'Option 1' }), { continue: true })
 })
 

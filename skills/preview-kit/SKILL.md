@@ -1,7 +1,10 @@
 ---
 name: preview-kit
-description: Preview Kit 为HarmonyOS应用提供文件预览、文件打开加速及文件缓存加速能力。当实现文件查看、文档预览或优化图片、视频、音频、文本及Office文档的加载性能时使用本技能。
+description: 文件预览与缓存加速
 ---
+
+<!-- verikit:summary -->
+Preview Kit 为HarmonyOS应用提供文件预览、文件打开加速及文件缓存加速能力。当实现文件查看、文档预览或优化图片、视频、音频、文本及Office文档的加载性能时使用本技能。
 
 ## 功能说明
 

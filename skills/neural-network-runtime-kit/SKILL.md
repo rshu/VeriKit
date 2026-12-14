@@ -1,7 +1,10 @@
 ---
 name: neural-network-runtime-kit
-description: Neural Network Runtime Kit 是HarmonyOS面向AI领域的跨芯片推理计算运行时，连通上层AI推理框架与底层AI加速芯片（NPU），实现模型跨芯片推理。当开发AI模型推理、硬件加速神经网络计算或集成AI框架与NPU设备时使用本技能。
+description: 跨芯片神经网络推理
 ---
+
+<!-- verikit:summary -->
+Neural Network Runtime Kit 是HarmonyOS面向AI领域的跨芯片推理计算运行时，连通上层AI推理框架与底层AI加速芯片（NPU），实现模型跨芯片推理。当开发AI模型推理、硬件加速神经网络计算或集成AI框架与NPU设备时使用本技能。
 
 ## 功能说明
 

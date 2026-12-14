@@ -1,7 +1,10 @@
 ---
 name: mdm-kit
-description: 企业设备管理服务，为MDM应用提供API，支持在COPE和BYOD场景下集中管理、配置、监控和保护企业设备、策略、应用及网络通信。
+description: 企业设备管理与策略配置
 ---
+
+<!-- verikit:summary -->
+企业设备管理服务，为MDM应用提供API，支持在COPE和BYOD场景下集中管理、配置、监控和保护企业设备、策略、应用及网络通信。
 
 ## 功能说明
 
