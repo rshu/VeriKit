@@ -27,6 +27,9 @@ const QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5_000
 const REFRESH_QUIET_MS = 60_000
 const CLOCK_SKEW_MS = 5_000
 const MAX_DISCOVERIES = 3
+const RETRYABLE_RENAME = new Set(["EPERM", "EACCES", "EBUSY"])
+const RENAME_RETRIES = 6
+const REMOVE_RETRY = { maxRetries: 5, retryDelay: 20 } as const
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
@@ -75,8 +78,21 @@ function liveSince(modified: number, lifetime: number) {
   return age >= -CLOCK_SKEW_MS && age < lifetime
 }
 
+async function renameFile(source: string, target: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(source, target)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? ""
+      if (attempt >= RENAME_RETRIES || !RETRYABLE_RENAME.has(code)) throw error
+      await new Promise(done => setTimeout(done, 15 * (attempt + 1)))
+    }
+  }
+}
+
 async function removeMarker(scope: string, marker: string): Promise<void> {
-  await rm(join(scope, marker), { force: true }).catch(() => {})
+  await rm(join(scope, marker), { force: true, ...REMOVE_RETRY }).catch(() => {})
   await rmdir(scope).catch(() => {})
 }
 
@@ -126,9 +142,9 @@ async function installLease(store: string, scope: string, marker: string, payloa
       // The unique previous token is consumed by exactly one contender.
       // Keep a marker in the directory throughout the exchange.
       const claim = join(scope, marker.replace("queued-", "running-"))
-      await rename(join(scope, previous), claim)
-      await rename(join(stage, marker), join(scope, marker))
-      await rm(claim)
+      await renameFile(join(scope, previous), claim)
+      await renameFile(join(stage, marker), join(scope, marker))
+      await rm(claim, REMOVE_RETRY)
       return
     }
     // A nonempty fixed directory cannot be replaced. Reclaiming an old lease
@@ -193,7 +209,7 @@ export async function runDocumentationRefresh(
     if (!info.isFile() || info.size !== Buffer.byteLength(payload) || !liveSince(info.mtimeMs, QUEUE_LIFETIME_MS) ||
       await readFile(queued, "utf8") !== payload) return
     // Only a detached child holding the pending lease may start the refresh.
-    await rename(queued, running)
+    await renameFile(queued, running)
     started = true
     let published = false
     try {
@@ -206,8 +222,8 @@ export async function runDocumentationRefresh(
         const prior = Array.isArray(parsed.previousTopics) ? parsed.previousTopics : []
         await writeFile(cooldown, JSON.stringify({ ...parsed, topics: [...prior, job.referenceIndices[0]] }),
           { flag: "wx", mode: 0o600 })
-        await rm(running)
-      } else await rename(running, cooldown)
+        await rm(running, REMOVE_RETRY)
+      } else await renameFile(running, cooldown)
       // Prune expired leases on the detached path to keep the state bounded.
       const entries = await readdir(store, { withFileTypes: true })
       await Promise.allSettled(entries.filter(entry => entry.isDirectory()).map(async ({ name }) => {

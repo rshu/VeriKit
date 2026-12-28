@@ -143,7 +143,16 @@ test("successful discovery allows two distinct topic follow-ups, never parallel 
   assert.equal(attempts.filter(Boolean).length, 1)
   await finished(2)
   assert.equal(await queue(1), false)
-  assert.equal(await queue(3), true)
+  const queued3 = await queue(3)
+  if (!queued3) {
+    const scopes = await readdir(f.store).catch(() => [])
+    const state = await Promise.all(scopes.map(async s => {
+      const files = await readdir(join(f.store, s)).catch(() => [])
+      const contents = await Promise.all(files.map(async name => [name, await readFile(join(f.store, s, name), "utf8").catch(() => null)]))
+      return [s, contents]
+    }))
+    assert.fail(`queue(3) returned false; requests=${(await f.requests()).length}; store=${JSON.stringify(state)}`)
+  }
   await finished(3)
   assert.equal(await queue(4), false)
   const marker = await f.mark("cooldown-")

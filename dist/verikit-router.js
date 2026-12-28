@@ -10362,6 +10362,9 @@ var QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5e3;
 var REFRESH_QUIET_MS = 6e4;
 var CLOCK_SKEW_MS = 5e3;
 var MAX_DISCOVERIES = 3;
+var RETRYABLE_RENAME = /* @__PURE__ */ new Set(["EPERM", "EACCES", "EBUSY"]);
+var RENAME_RETRIES = 6;
+var REMOVE_RETRY = { maxRetries: 5, retryDelay: 20 };
 function object2(value) {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
@@ -10397,8 +10400,20 @@ function liveSince(modified, lifetime) {
   const age = Date.now() - modified;
   return age >= -CLOCK_SKEW_MS && age < lifetime;
 }
+async function renameFile(source, target) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename4(source, target);
+      return;
+    } catch (error) {
+      const code = error.code ?? "";
+      if (attempt >= RENAME_RETRIES || !RETRYABLE_RENAME.has(code)) throw error;
+      await new Promise((done) => setTimeout(done, 15 * (attempt + 1)));
+    }
+  }
+}
 async function removeMarker(scope, marker) {
-  await rm4(join10(scope, marker), { force: true }).catch(() => {
+  await rm4(join10(scope, marker), { force: true, ...REMOVE_RETRY }).catch(() => {
   });
   await rmdir3(scope).catch(() => {
   });
@@ -10442,9 +10457,9 @@ async function installLease(store, scope, marker, payload, previous) {
     await writeFile4(join10(stage, marker), payload, { flag: "wx", mode: 384 });
     if (previous) {
       const claim = join10(scope, marker.replace("queued-", "running-"));
-      await rename4(join10(scope, previous), claim);
-      await rename4(join10(stage, marker), join10(scope, marker));
-      await rm4(claim);
+      await renameFile(join10(scope, previous), claim);
+      await renameFile(join10(stage, marker), join10(scope, marker));
+      await rm4(claim, REMOVE_RETRY);
       return;
     }
     await rename4(stage, scope);
