@@ -136,6 +136,8 @@ test("successful discovery allows two distinct topic follow-ups, never parallel 
     !(await f.mark("running-")))
   assert.equal(await queue(1), true)
   await finished(1)
+  const skewed = new Date(Date.now() + 500)
+  await utimes(await f.mark("cooldown-"), skewed, skewed)
   assert.equal(await queue(1), false)
   const attempts = await Promise.all([queue(2), queue(2), queue(2)])
   assert.equal(attempts.filter(Boolean).length, 1)

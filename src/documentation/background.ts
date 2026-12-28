@@ -25,6 +25,7 @@ const MAX_PAYLOAD_BYTES = 8192
 const WORKER_TIMEOUT_MS = 15_000
 const QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5_000
 const REFRESH_QUIET_MS = 60_000
+const CLOCK_SKEW_MS = 5_000
 const MAX_DISCOVERIES = 3
 
 function object(value: unknown): value is Record<string, unknown> {
@@ -69,7 +70,9 @@ function leasePaths(job: BackgroundRefreshJob) {
 
 function liveSince(modified: number, lifetime: number) {
   const age = Date.now() - modified
-  return age >= 0 && age < lifetime
+  // Filesystem timestamps (e.g. NTFS/APFS sub-millisecond mtimeMs or Windows
+  // timer ticks) can sit slightly ahead of integer Date.now() on fresh writes.
+  return age >= -CLOCK_SKEW_MS && age < lifetime
 }
 
 async function removeMarker(scope: string, marker: string): Promise<void> {

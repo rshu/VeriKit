@@ -10718,6 +10718,7 @@ var MAX_PAYLOAD_BYTES = 8192;
 var WORKER_TIMEOUT_MS = 15e3;
 var QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5e3;
 var REFRESH_QUIET_MS = 6e4;
+var CLOCK_SKEW_MS = 5e3;
 var MAX_DISCOVERIES = 3;
 function object3(value2) {
   return !!value2 && typeof value2 === "object" && !Array.isArray(value2);
@@ -10752,7 +10753,7 @@ function leasePaths(job) {
 }
 function liveSince(modified, lifetime) {
   const age = Date.now() - modified;
-  return age >= 0 && age < lifetime;
+  return age >= -CLOCK_SKEW_MS && age < lifetime;
 }
 async function removeMarker(scope, marker) {
   await rm4(join11(scope, marker), { force: true }).catch(() => {
