@@ -139,19 +139,24 @@ async function installLease(store: string, scope: string, marker: string, payloa
   try {
     await writeFile(join(stage, marker), payload, { flag: "wx", mode: 0o600 })
     if (previous) {
-      // The unique previous token is consumed by exactly one contender.
+      // Claim the previous cooldown exclusively with O_EXCL/CREATE_NEW; on
+      // Windows concurrent renames of the same file can otherwise both succeed.
       // Keep a marker in the directory throughout the exchange.
-      const claim = join(scope, marker.replace("queued-", "running-"))
-      await renameFile(join(scope, previous), claim)
-      await renameFile(join(stage, marker), join(scope, marker))
-      await rm(claim, REMOVE_RETRY)
+      const claim = join(scope, previous.replace("cooldown-", "running-"))
+      await writeFile(claim, "", { flag: "wx", mode: 0o600 })
+      try {
+        await renameFile(join(scope, previous), join(stage, previous))
+        await renameFile(join(stage, marker), join(scope, marker))
+      } finally {
+        await rm(claim, { force: true, ...REMOVE_RETRY }).catch(() => {})
+      }
       return
     }
     // A nonempty fixed directory cannot be replaced. Reclaiming an old lease
     // removes only its unique marker, so it cannot erase a new reservation.
     await rename(stage, scope)
   } finally {
-    await rm(stage, { recursive: true, force: true }).catch(() => {})
+    await rm(stage, { recursive: true, force: true, ...REMOVE_RETRY }).catch(() => {})
   }
 }
 

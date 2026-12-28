@@ -10456,15 +10456,20 @@ async function installLease(store, scope, marker, payload, previous) {
   try {
     await writeFile4(join10(stage, marker), payload, { flag: "wx", mode: 384 });
     if (previous) {
-      const claim = join10(scope, marker.replace("queued-", "running-"));
-      await renameFile(join10(scope, previous), claim);
-      await renameFile(join10(stage, marker), join10(scope, marker));
-      await rm4(claim, REMOVE_RETRY);
+      const claim = join10(scope, previous.replace("cooldown-", "running-"));
+      await writeFile4(claim, "", { flag: "wx", mode: 384 });
+      try {
+        await renameFile(join10(scope, previous), join10(stage, previous));
+        await renameFile(join10(stage, marker), join10(scope, marker));
+      } finally {
+        await rm4(claim, { force: true, ...REMOVE_RETRY }).catch(() => {
+        });
+      }
       return;
     }
     await rename4(stage, scope);
   } finally {
-    await rm4(stage, { recursive: true, force: true }).catch(() => {
+    await rm4(stage, { recursive: true, force: true, ...REMOVE_RETRY }).catch(() => {
     });
   }
 }
