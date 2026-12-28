@@ -25,6 +25,11 @@ const MAX_PAYLOAD_BYTES = 8192
 const WORKER_TIMEOUT_MS = 15_000
 const QUEUE_LIFETIME_MS = WORKER_TIMEOUT_MS + 5_000
 const REFRESH_QUIET_MS = 60_000
+const CLOCK_SKEW_MS = 5_000
+const MAX_DISCOVERIES = 3
+const RETRYABLE_RENAME = new Set(["EPERM", "EACCES", "EBUSY"])
+const RENAME_RETRIES = 6
+const REMOVE_RETRY = { maxRetries: 5, retryDelay: 20 } as const
 
 function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
@@ -68,11 +73,26 @@ function leasePaths(job: BackgroundRefreshJob) {
 
 function liveSince(modified: number, lifetime: number) {
   const age = Date.now() - modified
-  return age >= 0 && age < lifetime
+  // Filesystem timestamps (e.g. NTFS/APFS sub-millisecond mtimeMs or Windows
+  // timer ticks) can sit slightly ahead of integer Date.now() on fresh writes.
+  return age >= -CLOCK_SKEW_MS && age < lifetime
+}
+
+async function renameFile(source: string, target: string): Promise<void> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      await rename(source, target)
+      return
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code ?? ""
+      if (attempt >= RENAME_RETRIES || !RETRYABLE_RENAME.has(code)) throw error
+      await new Promise(done => setTimeout(done, 15 * (attempt + 1)))
+    }
+  }
 }
 
 async function removeMarker(scope: string, marker: string): Promise<void> {
-  await rm(join(scope, marker), { force: true }).catch(() => {})
+  await rm(join(scope, marker), { force: true, ...REMOVE_RETRY }).catch(() => {})
   await rmdir(scope).catch(() => {})
 }
 
@@ -97,15 +117,46 @@ async function leaseAvailable(scope: string): Promise<boolean> {
   return true
 }
 
-async function installLease(store: string, scope: string, marker: string, payload: string): Promise<void> {
+// Only a successfully published projection can release a Kit's cooldown for
+// a different primary topic. Keep the active lease exclusive across topics.
+// The small list contains public manifest row numbers, never user text.
+async function nextTopic(scope: string, index: number | undefined) {
+  if (index === undefined || !(await lstat(scope)).isDirectory()) return
+  const entries = await readdir(scope)
+  const marker = entries[0]
+  if (entries.length !== 1 || MARKER.exec(marker)?.[1] !== "cooldown") return
+  const path = join(scope, marker)
+  const info = await lstat(path)
+  if (!info.isFile() || info.size > MAX_PAYLOAD_BYTES || !liveSince(info.mtimeMs, REFRESH_QUIET_MS)) return
+  const { topics } = JSON.parse(await readFile(path, "utf8"))
+  if (!Array.isArray(topics) || !topics.length || topics.length >= MAX_DISCOVERIES || topics.includes(index) ||
+      !topics.every(id => Number.isSafeInteger(id) && id >= 0 && id < 100_000)) return
+  return { marker, topics }
+}
+
+async function installLease(store: string, scope: string, marker: string, payload: string, previous?: string): Promise<void> {
   const stage = await mkdtemp(join(store, ".stage-"))
   try {
     await writeFile(join(stage, marker), payload, { flag: "wx", mode: 0o600 })
+    if (previous) {
+      // Claim the previous cooldown exclusively with O_EXCL/CREATE_NEW; on
+      // Windows concurrent renames of the same file can otherwise both succeed.
+      // Keep a marker in the directory throughout the exchange.
+      const claim = join(scope, previous.replace("cooldown-", "running-"))
+      await writeFile(claim, "", { flag: "wx", mode: 0o600 })
+      try {
+        await renameFile(join(scope, previous), join(stage, previous))
+        await renameFile(join(stage, marker), join(scope, marker))
+      } finally {
+        await rm(claim, { force: true, ...REMOVE_RETRY }).catch(() => {})
+      }
+      return
+    }
     // A nonempty fixed directory cannot be replaced. Reclaiming an old lease
     // removes only its unique marker, so it cannot erase a new reservation.
     await rename(stage, scope)
   } finally {
-    await rm(stage, { recursive: true, force: true }).catch(() => {})
+    await rm(stage, { recursive: true, force: true, ...REMOVE_RETRY }).catch(() => {})
   }
 }
 
@@ -114,14 +165,16 @@ export async function queueDocumentationRefresh(entrypoint: string, job: Backgro
     const normalized = normalizeJob(job)
     if (!normalized) return false
     const token = randomUUID()
-    const payload = JSON.stringify({ ...normalized, token })
-    if (Buffer.byteLength(payload) > MAX_PAYLOAD_BYTES) return false
     const { store, scope } = leasePaths(normalized)
-    if (!await leaseAvailable(scope)) return false
+    const available = await leaseAvailable(scope)
+    const previous = available ? undefined : await nextTopic(scope, normalized.referenceIndices?.[0])
+    if (!available && !previous) return false
+    const payload = JSON.stringify({ ...normalized, token, previousTopics: previous?.topics })
+    if (Buffer.byteLength(payload) > MAX_PAYLOAD_BYTES) return false
     await mkdir(store, { recursive: true, mode: 0o700 })
     if (!(await lstat(store)).isDirectory()) return false
     const marker = `queued-${token}.json`
-    await installLease(store, scope, marker, payload)
+    await installLease(store, scope, marker, payload, previous?.marker)
     try {
       const child = spawn(process.execPath, [entrypoint, "__refresh-docs", payload], {
         detached: true, stdio: "ignore", windowsHide: true,
@@ -143,7 +196,7 @@ export async function queueDocumentationRefresh(entrypoint: string, job: Backgro
 }
 
 export async function runDocumentationRefresh(
-  payload: string, refresh: (job: BackgroundRefreshJob) => Promise<void>,
+  payload: string, refresh: (job: BackgroundRefreshJob) => Promise<void | boolean>,
 ): Promise<void> {
   let timeout: ReturnType<typeof setTimeout> | undefined
   let started = false
@@ -161,14 +214,21 @@ export async function runDocumentationRefresh(
     if (!info.isFile() || info.size !== Buffer.byteLength(payload) || !liveSince(info.mtimeMs, QUEUE_LIFETIME_MS) ||
       await readFile(queued, "utf8") !== payload) return
     // Only a detached child holding the pending lease may start the refresh.
-    await rename(queued, running)
+    await renameFile(queued, running)
     started = true
+    let published = false
     try {
-      await refresh(job)
+      published = await refresh(job) === true
     } finally {
       const now = new Date()
       await utimes(running, now, now)
-      await rename(running, join(scope, `cooldown-${parsed.token}.json`))
+      const cooldown = join(scope, `cooldown-${parsed.token}.json`)
+      if (published && job.referenceIndices) {
+        const prior = Array.isArray(parsed.previousTopics) ? parsed.previousTopics : []
+        await writeFile(cooldown, JSON.stringify({ ...parsed, topics: [...prior, job.referenceIndices[0]] }),
+          { flag: "wx", mode: 0o600 })
+        await rm(running, REMOVE_RETRY)
+      } else await renameFile(running, cooldown)
       // Prune expired leases on the detached path to keep the state bounded.
       const entries = await readdir(store, { withFileTypes: true })
       await Promise.allSettled(entries.filter(entry => entry.isDirectory()).map(async ({ name }) => {

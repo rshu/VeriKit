@@ -98,6 +98,12 @@
         "postconditions_satisfied",
         "final_user_success_label"
       ]
+    },
+    "routing": {
+      "permissions": [
+        "ohos.permission.APPROXIMATELY_LOCATION",
+        "ohos.permission.LOCATION"
+      ]
     }
   }
 }

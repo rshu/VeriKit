@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {"kind": "choice", "prompt": "Add a Share button. Ask me whether to open the system share sheet directly or to verify the fingerprint before opening the system share sheet.", "required": ["arkui", "share-kit"], "choices": [["arkui", "share-kit"], ["arkui", "share-kit", "user-authentication-kit"]], "rationale": "Every path includes the button and sharing. Only the second requires authentication."},
+    {"kind": "choice", "prompt": "添加一个按钮，先让我决定直接调起系统分享面板，还是先做指纹认证再调起系统分享面板。", "required": ["arkui", "share-kit"], "choices": [["arkui", "share-kit"], ["arkui", "share-kit", "user-authentication-kit"]], "rationale": "Two sharing flows, with or without a biometric check."},
+    {"kind": "choice", "prompt": "Add one Share button. Ask me whether to use ArkUI + Share Kit or ArkUI + Share Kit + User Authentication Kit.", "required": ["arkui", "share-kit"], "choices": [["arkui", "share-kit"], ["arkui", "share-kit", "user-authentication-kit"]], "rationale": "A strict subset and superset are distinct implementations."},
+    {"kind": "choice", "prompt": "先让我决定使用 ArkUI + Share Kit + User Authentication Kit 还是 ArkUI + Share Kit。", "required": ["arkui", "share-kit"], "choices": [["arkui", "share-kit", "user-authentication-kit"], ["arkui", "share-kit"]], "rationale": "Also recognize the more complex implementation first."},
+    {"kind": "choice", "prompt": "Ask me which one to use for saving drafts: ArkData or Core File Kit or Network Kit.", "required": [], "choices": [["arkdata"], ["core-file-kit"], ["network-kit"]], "rationale": "Three distinct implementation alternatives."},
+    {"kind": "choice", "prompt": "保存草稿先让我决定，使用 ArkData、Core File Kit 或 Network Kit，三选一。", "required": [], "choices": [["arkdata"], ["core-file-kit"], ["network-kit"]], "rationale": "Each Kit is an independent choice."},
+    {"kind": "choice", "prompt": "Let me choose between importing a text file, scanning a QR code, and reading the clipboard. Add a button for the selected method.", "required": ["arkui"], "choices": [["arkui", "core-file-kit"], ["arkui", "scan-kit"], ["arkui", "basic-services-kit"]], "rationale": "One shared button and three acquisition paths."},
+    {"kind": "choice", "prompt": "新增一个导入按钮。先让我决定是读取文本文件、扫描二维码还是读取系统剪贴板，三选一。", "required": ["arkui"], "choices": [["arkui", "core-file-kit"], ["arkui", "scan-kit"], ["arkui", "basic-services-kit"]], "rationale": "Preserve the new control separately in every option."},
+    {"kind": "clarify", "prompt": "Add a button to open the system share sheet after implementing fingerprint authentication. Do not use User Authentication Kit.", "required": [], "blocked": ["user-authentication-kit"], "rationale": "The required authentication directly contradicts an exclusion."},
+    {"kind": "clarify", "prompt": "新增一个按钮，先实现指纹认证再打开系统分享面板。禁止使用 User Authentication Kit。", "required": [], "blocked": ["user-authentication-kit"], "rationale": "The authentication requirement cannot silently disappear."},
+    {"prompt": "Add a button to copy selected text.", "required": ["basic-services-kit", "arkui"], "rationale": "The button is shared UI. Copying selected text implies the clipboard."},
+    {"prompt": "Add a button to copy selected text to the clipboard.", "required": ["basic-services-kit", "arkui"], "rationale": "An explicit clipboard destination keeps the same two owners."},
+    {"prompt": "添加按钮，复制选中的文字。", "required": ["basic-services-kit", "arkui"], "rationale": "省略剪贴板时，仍需要复制操作和按钮。"},
+    {"prompt": "添加按钮，将选中文字复制到剪贴板。", "required": ["basic-services-kit", "arkui"], "rationale": "显式指定剪贴板不改变所需组合。"},
+    {"prompt": "分享前必须验证指纹，同时禁用 User Authentication Kit。", "required": [], "kind": "clarify", "blocked": ["user-authentication-kit"], "rationale": "禁用所需身份认证 Kit 与强制指纹校验相矛盾。"},
+    {"prompt": "分享前必须验证指纹，同时禁止使用 User Authentication Kit。", "required": [], "kind": "clarify", "blocked": ["user-authentication-kit"], "rationale": "更换禁止用语后仍需先澄清。"},
+    {"prompt": "Ask me whether the button should copy or share the task title.", "required": ["arkui"], "kind": "choice", "choices": [["arkui", "basic-services-kit"], ["arkui", "share-kit"]], "rationale": "Both alternatives need the button. The title is the object of both actions."},
+    {"prompt": "请先问我按钮该复制还是分享文字。", "required": ["arkui"], "kind": "choice", "choices": [["arkui", "basic-services-kit"], ["arkui", "share-kit"]], "rationale": "两个方案共用按钮，复制和分享共用文字对象。"},
+    {"prompt": "Let users pick an existing image or snap one.", "required": ["media-library-kit", "camera-kit"], "rationale": "An app user needs both paths at runtime."},
+    {"prompt": "让用户从相册选择照片或现场拍一张，两种都实现。", "required": ["media-library-kit", "camera-kit"], "rationale": "两个入口都在应用运行时提供。"},
+    {"prompt": "Ask me whether to pick an existing image or snap one.", "required": [], "kind": "choice", "choices": [["media-library-kit"], ["camera-kit"]], "rationale": "The developer must choose one implementation before editing."},
+    {"prompt": "先问我实现哪一种：让用户从相册选择照片或现场拍一张。", "required": [], "kind": "choice", "choices": [["media-library-kit"], ["camera-kit"]], "rationale": "先确认开发者要实现的方案。"},
+    {"prompt": "Ask me whether to share directly or after a fingerprint check.", "required": ["share-kit"], "kind": "choice", "choices": [["share-kit"], ["share-kit", "user-authentication-kit"]], "rationale": "Both paths share the action. Authentication belongs to just one of them."},
+    {"prompt": "先问我是直接分享，还是先验证指纹再分享。", "required": ["share-kit"], "kind": "choice", "choices": [["share-kit"], ["share-kit", "user-authentication-kit"]], "rationale": "分享是共同操作，只有一种方案需要指纹认证。"},
+    {"prompt": "Copy the task title into a new text field.", "required": ["arkui"], "rationale": "An explicit input field as the destination requires no system clipboard."},
+    {"prompt": "把文字复制到另一个输入框。", "required": ["arkui"], "rationale": "目标是另一输入框，无需系统剪贴板。"}
+  ]
+}

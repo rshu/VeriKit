@@ -15,6 +15,8 @@ const scratch = await mkdtemp(join(tmpdir(), "verikit-claude-"))
 const workspace = join(scratch, "workspace")
 const env = {
   ...inherited,
+  HOME: scratch, USERPROFILE: scratch, VERIKIT_FEEDBACK_DIR: join(scratch, "feedback"),
+  VERIKIT_DOCS_CACHE_DIR: join(scratch, "docs"),
   CLAUDE_CONFIG_DIR: join(scratch, "profile"),
   CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1",
   DISABLE_AUTOUPDATER: "1",
@@ -81,7 +83,7 @@ async function checkHooks(binary) {
     const reply = await submit(binary, prefix + task)
     const context = reply.hookSpecificOutput.additionalContext
     const route = JSON.parse(context.split("\n")[1])
-    assert.equal(route.task, task)
+    assert.equal(route.task, prefix ? task : undefined)
     assert.equal(route.routing.status, "agree")
     assert.deepEqual(route.bundle, ["arkdata", "arkts"])
     if (prefix) assert.match(context, /manual route/)

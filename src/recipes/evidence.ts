@@ -88,7 +88,7 @@ export function lex(source: string): Token[] {
   return tokens
 }
 
-function parseStaticImport(tokens: Token[], start: number): StaticImport | undefined {
+export function parseStaticImport(tokens: Token[], start: number): StaticImport | undefined {
   const bindings: Binding[] = []
   let index = start + 1
   const value = () => tokens[index]?.value

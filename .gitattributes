@@ -1,1 +1,5 @@
 /dist/verikit-cli.js text eol=lf
+/dist/verikit-router.js text eol=lf
+/dist/routing-index.json text eol=lf
+/skills/*/SKILL.md text eol=lf
+/dist/compositions/recipes.json text eol=lf

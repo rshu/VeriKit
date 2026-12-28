@@ -1,5 +1,5 @@
 import { tokenize } from "@skillcontract/core"
-import { ARKTS_TASK, LEGACY_TASK, NATIVE_TASK, rankTaskReferences, sharesReferenceTopic } from "../reference-ranking.js"
+import { ARKTS_TASK, LEGACY_TASK, NATIVE_TASK, prioritizeReferenceTopics, rankTaskReferences, sharesReferenceTopic } from "../reference-ranking.js"
 import { huaweiResourceKind, type HuaweiIndexEntry } from "./huawei.js"
 
 export interface RoutedReference {
@@ -16,32 +16,53 @@ export interface OfficialArticle {
   score: number
 }
 
-const HUAWEI = "https://developer.huawei.com/consumer/cn/"
-const GUIDE_SECTION = HUAWEI + "llms/docs-capabilities.txt"
-const API_SECTION = HUAWEI + "llms/docs-references.txt"
-const TESTING_SECTION = HUAWEI + "llms/docs-testing.txt"
+const HUAWEI_ORIGIN = "https://developer.huawei.com/consumer/"
+const HUAWEI = HUAWEI_ORIGIN + "cn/"
 
-const FALLBACK_SECTIONS: HuaweiIndexEntry[] = [
-  { title: "Guides", url: GUIDE_SECTION, description: "", kind: "index" },
-  { title: "API Reference", url: API_SECTION, description: "", kind: "index" },
-]
+export type DocumentationLanguage = "cn" | "en"
+
+export function documentationLanguage(task?: string, env: NodeJS.ProcessEnv = process.env): DocumentationLanguage {
+  const raw = env.VERIKIT_DOCS_LANG?.trim().toLowerCase()
+  if (raw === "en") return "en"
+  if (raw === "auto") return task && !/\p{Script=Han}/u.test(task) ? "en" : "cn"
+  return "cn"
+}
+
+function sectionUrl(lang: DocumentationLanguage, slug: string) {
+  return `${HUAWEI_ORIGIN}${lang}/llms/docs-${slug}.txt`
+}
 
 const SECTION_TITLES = [
   /^(?:Guides?|指南)$/i,
   /^(?:API\s+References?|API\s*参考)$/i,
 ]
 
-export function chooseSectionIndexes(kits: readonly string[], rootEntries: readonly HuaweiIndexEntry[]): HuaweiIndexEntry[] {
+export function chooseSectionIndexes(
+  kits: readonly string[],
+  rootEntries: readonly HuaweiIndexEntry[],
+  lang: DocumentationLanguage = "cn",
+): HuaweiIndexEntry[] {
   if (!kits.length) return []
   const allowed = rootEntries.filter(entry => entry.kind === "index" && huaweiResourceKind(entry.url) === "index")
-  const sections = FALLBACK_SECTIONS.map((fallback, index) =>
-    allowed.find(entry => entry.url === fallback.url)
+  const preferred = allowed.filter(entry => entry.url.includes(`/consumer/${lang}/`))
+  const pool = preferred.length ? preferred : allowed
+  const fallbacks: HuaweiIndexEntry[] = [
+    { title: "Guides", url: sectionUrl(lang, "capabilities"), description: "", kind: "index" },
+    { title: "API Reference", url: sectionUrl(lang, "references"), description: "", kind: "index" },
+  ]
+  const sections = fallbacks.map((fallback, index) =>
+    pool.find(entry => entry.url === fallback.url)
+    ?? pool.find(entry => SECTION_TITLES[index].test(entry.title.trim()))
     ?? allowed.find(entry => SECTION_TITLES[index].test(entry.title.trim()))
     ?? fallback,
   )
   if (kits.includes("test-kit")) {
-    const testing = allowed.find(entry => entry.url === TESTING_SECTION || /^(?:Testing|测试)$/i.test(entry.title.trim()))
-    if (testing) sections[0] = testing
+    const testingUrl = sectionUrl(lang, "testing")
+    const testing = pool.find(entry => entry.url === testingUrl || /^(?:Testing|测试)$/i.test(entry.title.trim()))
+      ?? allowed.find(entry => /^(?:Testing|测试)$/i.test(entry.title.trim()))
+    // Cold automatic lookups start in parallel with the root download.
+    // Testing has a separate index, outside the default capability guides.
+    sections[0] = testing ?? { title: "Testing", url: testingUrl, description: "", kind: "index" }
   }
   return [...new Map(sections.map(section => [section.url, section])).values()]
 }
@@ -72,11 +93,14 @@ const TERM_ALIASES: Readonly<Record<string, string>> = {
   notifications: "notification",
 }
 const GENERIC_ARTICLE_TERMS = new Set(["data", "apis", "file", "local", "settings"])
+const DIAGNOSTIC_REQUEST = /\b(?:error ?codes?|troubleshoot\w*|diagnostics?)\b|错误码|排障/i
+const ERROR_LIST = /\/errorcode-|错误码/i
 const KIT_ALIASES: Readonly<Record<string, readonly string[]>> = {
   arkui: ["方舟UI框架"],
   arkdata: ["方舟数据管理"],
   arkts: ["方舟编程语言"],
   arkweb: ["方舟Web"],
+  "test-kit": ["单元测试和UI测试"],
   "wear-engine": ["Wear Engine Kit"],
 }
 
@@ -97,6 +121,9 @@ export function matchesCachedArticle(
   kit: string,
   article: { title: string; url: string },
 ): boolean {
+  // An error-code appendix can have the exact topic in its heading. It is
+  // not a replacement for the API itself when implementing that feature.
+  if (!DIAGNOSTIC_REQUEST.test(task) && ERROR_LIST.test(article.url + " " + article.title)) return false
   const variant = articleVariant(article.title, article.url)
   if ((variant === "legacy-js" && !LEGACY_TASK.test(task))
     || (variant === "native" && ARKTS_TASK.test(task) && !NATIVE_TASK.test(task))
@@ -114,6 +141,7 @@ interface Page {
   title: string
   url: string
   variant?: "arkts" | "native" | "legacy-js"
+  superseded?: boolean
 }
 
 function articleVariant(title: string, url: string): Page["variant"] {
@@ -138,7 +166,8 @@ function pageFromEntry(entry: HuaweiIndexEntry, headings: ReadonlyMap<string, st
   if (!kit) return
   const title = entry.title.slice(last + 1).trim()
   if (!title) return
-  return { kit, title, url: entry.url, variant: articleVariant(entry.title, entry.url) }
+  return { kit, title, url: entry.url, variant: articleVariant(entry.title, entry.url),
+    superseded: /已停止维护|不推荐|已废弃|\bdeprecated\b/i.test(entry.title) }
 }
 
 export function selectOfficialArticles(
@@ -221,26 +250,40 @@ export function selectOfficialArticles(
         score: bundled.score * 0.35 * compatibility(page),
       })
     }
-    const apiReference = (url: string) => url.includes("/doccenter-references/api/")
+    const diagnostics = DIAGNOSTIC_REQUEST.test(task)
+    const priority = (article: OfficialArticle) => {
+      if (!preferApi) return 0
+      const page = group.entries.get(article.url)!
+      if (!nativeTask && !legacyTask && (page.superseded || /^@system\./i.test(page.title))) return -2
+      if (!diagnostics && ERROR_LIST.test(page.url + " " + page.title)) return -1
+      // A dedicated API reference beats an incidental match on a shared
+      // word. Prefer versioned articles to guides when both cover the topic.
+      return 2 * Number(article.url.includes("/doccenter-references/api/")) +
+        Number(sharesReferenceTopic(task, page.title, kit))
+    }
+    const priorities = new Map([...ranked.values()].map(article => [article.url, priority(article)]))
     const rankedArticles = [...ranked.values()].sort((a, b) => {
       // API references carry the per-symbol version annotations used to
       // project a workspace Kit. Guides are still eligible.
-      const apiPriority = preferApi ? Number(apiReference(b.url)) - Number(apiReference(a.url)) : 0
-      return apiPriority || b.score - a.score
+      return priorities.get(b.url)! - priorities.get(a.url)! || b.score - a.score
     })
-    const compatible = arktsTask && !nativeTask ? rankedArticles.filter(article => {
+    // Workers get public catalog titles, which often omit the language.
+    // Do not spend a narrow SDK budget on HML or C bindings when an ArkTS
+    // article is available and the caller did not ask for another variant.
+    const compatible = (arktsTask || preferApi) && !nativeTask && !legacyTask ? rankedArticles.filter(article => {
       const variant = group.entries.get(article.url)?.variant
       return variant !== "native" && variant !== "legacy-js"
     }) : []
     const unique = new Set<string>()
-    rankedGroups.push((compatible.length ? compatible : rankedArticles).filter(article => {
+    const articles = (compatible.length ? compatible : rankedArticles).filter(article => {
       // Several navigation branches can have the same named bundled article.
       // A single matching copy is enough; newly found API groups stay distinct.
       if (!article.bundledPath) return true
       if (unique.has(article.bundledPath)) return false
       unique.add(article.bundledPath)
       return true
-    }))
+    })
+    rankedGroups.push(prioritizeReferenceTopics(task, kit, articles))
   }
 
   // Share the request budget across Kits before fetching another page in the

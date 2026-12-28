@@ -5,7 +5,7 @@ const nativeTask = /\bc\+\+|\b(?:ndk|c api|n-api|native[ -]?(?:c|api|module|code
 // Keep these hints specific to the chosen Kits. A compile target alone cannot
 // establish whether a newer API is available on every supported device.
 export function implementationGuidance({ task, bundle, selected_kits, workspace_sdk, routing }) {
-  if (routing?.relevant === false || ["conflict", "uncertain"].includes(routing?.status)) return ""
+  if (routing?.relevant === false || ["conflict", "clarify", "uncertain"].includes(routing?.status)) return ""
   if (typeof task !== "string" || nativeTask.test(task)) return ""
   const kits = new Set(selected_kits ?? bundle)
   const minimum = Number.parseInt(workspace_sdk?.minimum_api, 10)

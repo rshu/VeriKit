@@ -26,15 +26,15 @@ async function handle(input) {
     return context("To save a Kit choice, show the user `verikit remember <kit-slug[,kit-slug]> | <original task>`.")
   }
   if (choice) {
-    const route = await runRoute(choice.task, input.cwd, { kits: choice.kits, remember: true, manual: true, refs: 3, env })
+    const route = await runRoute(choice.task, input.cwd, { kits: choice.kits, remember: true, manual: true, refs: 3, session: input.session_id, env })
     return context(route ? routeContext(route, input.cwd, { manual: true }) :
       "VeriKit could not save the Kit choice. Tell the user to check the Kit slugs and workspace.")
   }
   if (task.startsWith("/") || manualSkill.test(task)) return
 
-  const route = await runRoute(task, input.cwd, { refs: 3, env })
+  const route = await runRoute(task, input.cwd, { refs: 3, session: input.session_id, env })
   if (hasRecommendation(route)) {
-    return context(routeContext(route, input.cwd, { followUp }))
+    return context(routeContext(route, input.cwd, { followUp, agent: "codex", session: input.session_id }))
   }
 }
 

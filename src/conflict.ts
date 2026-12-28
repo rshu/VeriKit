@@ -43,6 +43,7 @@ export function classifyConflict(
   ranked: RankedLike[],
   recipeMatches: RecipeMatchLike[],
   topHigh: number,
+  required: readonly string[] = [],
 ): ConflictResult {
   const topKit = pickTop(ranked)
   const top = topKit ? { name: topKit.name, combinedScore: topKit.combinedScore } : null
@@ -51,7 +52,7 @@ export function classifyConflict(
   const topInRecipe = !!(topRecipe && topKit && topRecipe.composition.skills.includes(topKit.name))
 
   let status: ConflictStatus
-  if (topRecipe) status = topInRecipe ? "agree" : "conflict"
+  if (topRecipe) status = topInRecipe && required.every(kit => topRecipe.composition.skills.includes(kit)) ? "agree" : "conflict"
   else if (topKit && topKit.combinedScore >= topHigh) status = "single_kit"
   else status = "uncertain"
 

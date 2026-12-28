@@ -19,6 +19,7 @@ export interface KitBuildDocument {
   compatibility: "versioned" | "projected"
   checkedAt: number
   minimumApi?: string
+  highestAnnotatedApi?: string
 }
 
 interface KitIdentity {
@@ -64,7 +65,7 @@ const HASH = /^[a-f0-9]{64}$/
 const REFERENCE_PATH = /^references\/[a-f0-9]{24}\.md$/
 // Invalidate derived Kits when compatibility projection changes. Keep the raw
 // cache and old immutable paths available for rebuilds and normal eviction.
-const PROJECTION_REVISION = 3
+const PROJECTION_REVISION = 4
 const CONTROLS = /[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g
 const DAY = 86_400_000
 const LOCK_LIFETIME = 60_000
@@ -140,7 +141,7 @@ async function plainDirectory(path: string, create = false): Promise<boolean> {
   return (await lstat(path).catch(() => undefined))?.isDirectory() === true
 }
 
-async function readLimited(path: string, limit: number): Promise<string | undefined> {
+export async function readLimited(path: string, limit: number): Promise<string | undefined> {
   try {
     const info = await lstat(path)
     if (!info.isFile() || info.size > limit) return
@@ -223,6 +224,8 @@ async function readCurrent(scope: string, kit: string, target: KitBuildTarget, r
     if (!ref || typeof ref.path !== "string" || !REFERENCE_PATH.test(ref.path) || !officialUrl(ref.url)
       || ref.path !== referencePath(ref.url)
       || typeof ref.title !== "string" || typeof ref.snippet !== "string" || !checkedAtValid(ref.checkedAt)
+      || [ref.minimumApi, ref.highestAnnotatedApi].some(value => value !== undefined &&
+        (typeof value !== "string" || !VERSION.test(value)))
       || (ref.compatibility !== "versioned" && ref.compatibility !== "projected")) return
     const localPath = join(snapshot, ref.path)
     const info = await lstat(localPath).catch(() => undefined)
@@ -230,8 +233,10 @@ async function readCurrent(scope: string, kit: string, target: KitBuildTarget, r
     const check = pointer.checks?.[ref.path]
     references.push({ ...ref, checkedAt: checkedAtValid(check) ? Math.max(ref.checkedAt, check) : ref.checkedAt, localPath })
   }
-  const now = new Date()
-  await utimes(snapshot, now, now).catch(() => {})
+  if (snapshotInfo.mtimeMs < Date.now() - DAY) {
+    const now = new Date()
+    await utimes(snapshot, now, now).catch(() => {})
+  }
   return { kit, api: target.api, target, skillPath, manifestPath, references }
 }
 
@@ -241,6 +246,9 @@ export async function readRebuiltKit(identity: KitIdentity): Promise<RebuiltKit 
     if (!paths) return
     const published = await readCurrent(paths.scope, identity.kit, paths.target, true)
     if (published) return published
+    // A cold cache has no snapshot to protect. Never wait for an unrelated
+    // Kit's writer to finish just to confirm that the pointer is absent.
+    if (!(await lstat(join(paths.scope, "current.json")).catch(() => undefined))?.isFile()) return
     const unlock = await lock(paths.store)
     if (!unlock) return
     try {
@@ -254,7 +262,7 @@ export async function readRebuiltKit(identity: KitIdentity): Promise<RebuiltKit 
 }
 
 function cleanDocument(document: KitBuildDocument): KitBuildDocument | undefined {
-  const { url, title, markdown, compatibility, checkedAt, minimumApi } = document
+  const { url, title, markdown, compatibility, checkedAt, minimumApi, highestAnnotatedApi } = document
   if (!officialUrl(url) || !checkedAtValid(checkedAt)
     || (compatibility !== "versioned" && compatibility !== "projected")
     || Buffer.byteLength(markdown) > kitBuildLimits.documentBytes) return
@@ -263,6 +271,7 @@ function cleanDocument(document: KitBuildDocument): KitBuildDocument | undefined
   if (content && label) return {
     url, title: label, markdown: content, compatibility, checkedAt,
     minimumApi: minimumApi && VERSION.test(minimumApi) ? minimumApi : undefined,
+    highestAnnotatedApi: highestAnnotatedApi && VERSION.test(highestAnnotatedApi) ? highestAnnotatedApi : undefined,
   }
 }
 
@@ -402,8 +411,8 @@ export async function rebuildKit(identity: KitIdentity & {
           if (removed.has(old.url) || (latest.get(old.url)?.checkedAt ?? -1) >= old.checkedAt) continue
           const markdown = await readLimited(old.localPath, kitBuildLimits.documentBytes)
           if (markdown) {
-            const { url, title, compatibility, checkedAt, minimumApi } = old
-            latest.set(url, { url, title, markdown, compatibility, checkedAt, minimumApi })
+            const { url, title, compatibility, checkedAt, minimumApi, highestAnnotatedApi } = old
+            latest.set(url, { url, title, markdown, compatibility, checkedAt, minimumApi, highestAnnotatedApi })
           }
         }
         const documents: KitBuildDocument[] = []
@@ -421,8 +430,8 @@ export async function rebuildKit(identity: KitIdentity & {
         }
         documents.sort((a, b) => a.url.localeCompare(b.url))
         const references = documents.map(inputReference)
-        const hash = digest(JSON.stringify(documents.map(({ url, title, markdown, compatibility, minimumApi }) =>
-          [url, title, markdown, compatibility, minimumApi],
+        const hash = digest(JSON.stringify(documents.map(({ url, title, markdown, compatibility, minimumApi, highestAnnotatedApi }) =>
+          [url, title, markdown, compatibility, minimumApi, highestAnnotatedApi],
         )))
         const skill = skillFile(identity.kit, target, references)
         const manifest: Manifest = {

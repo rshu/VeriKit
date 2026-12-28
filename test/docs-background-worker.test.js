@@ -41,6 +41,7 @@ async function fixture(t) {
             if (job.kit === "crashed-kit") process.exit(1)
             if (job.kit === "failing-kit") throw new Error("simulated upstream failure")
             if (job.kit === "hanging-kit") setInterval(() => {}, 1_000)
+            if (job.referenceIndices) return job.kit !== "empty-kit"
           })
         }
       `,
@@ -124,6 +125,45 @@ test("failed refreshes enter cooldown and an expired crashed worker lease can be
   await utimes(marker, expired, expired)
   assert.equal(await queueDocumentationRefresh(f.entrypoint, crashed), true)
   await until(async () => (await f.requests()).length === 3)
+})
+
+test("successful discovery allows two distinct topic follow-ups, never parallel or repeated refreshes", async t => {
+  const f = await fixture(t)
+  const queue = (index, kit = "arkui") => queueDocumentationRefresh(f.entrypoint, {
+    ...f.job, kit, urls: [], referenceIndices: [index, 999],
+  })
+  const finished = n => until(async () => (await f.requests()).length === n && await f.mark("cooldown-") &&
+    !(await f.mark("running-")))
+  assert.equal(await queue(1), true)
+  await finished(1)
+  const skewed = new Date(Date.now() + 500)
+  await utimes(await f.mark("cooldown-"), skewed, skewed)
+  assert.equal(await queue(1), false)
+  const attempts = await Promise.all([queue(2), queue(2), queue(2)])
+  assert.equal(attempts.filter(Boolean).length, 1)
+  await finished(2)
+  assert.equal(await queue(1), false)
+  const queued3 = await queue(3)
+  if (!queued3) {
+    const scopes = await readdir(f.store).catch(() => [])
+    const state = await Promise.all(scopes.map(async s => {
+      const files = await readdir(join(f.store, s)).catch(() => [])
+      const contents = await Promise.all(files.map(async name => [name, await readFile(join(f.store, s, name), "utf8").catch(() => null)]))
+      return [s, contents]
+    }))
+    assert.fail(`queue(3) returned false; requests=${(await f.requests()).length}; store=${JSON.stringify(state)}`)
+  }
+  await finished(3)
+  assert.equal(await queue(4), false)
+  const marker = await f.mark("cooldown-")
+  const old = new Date(Date.now() - 61_000)
+  await utimes(marker, old, old)
+  assert.equal(await queue(4), true)
+  await finished(4)
+  assert.equal(await queue(1, "empty-kit"), true)
+  await finished(5)
+  assert.equal(await queue(2, "empty-kit"), false)
+  assert.equal((await f.requests()).length, 5)
 })
 
 test("private worker requests require a live lease and public Huawei article URLs", async t => {

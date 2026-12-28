@@ -4,6 +4,7 @@ export interface HuaweiProjection {
   status: "projected" | "unverified" | "incompatible"
   content?: string
   minimumApi?: string
+  highestAnnotatedApi?: string
   removedSections: number
   removedRows: number
 }
@@ -63,6 +64,12 @@ const FIELD_LIST = new RegExp(
   String.raw`(?:^|(?<=[。！？]))([ \t]*)(${FIELD}(?:${FIELD_SEPARATOR}${FIELD})*)([ \t]*均?为(?:可选|必填)字段。)`,
   "g",
 )
+const EN_FIELD_SEP = String.raw`(?:[ \t]*,[ \t]*(?:and[ \t]+)?|[ \t]+and[ \t]+)`
+const EN_FIELD_DELIMITER = new RegExp(EN_FIELD_SEP, "i")
+const EN_FIELD_LIST = new RegExp(
+  String.raw`(?:^|(?<=[.!?]\s))([ \t]*)(${FIELD}(?:${EN_FIELD_SEP}${FIELD})*)([ \t]+(?:is|are)[ \t]+(?:an?[ \t]+)?(?:optional|mandatory|required)[ \t]+fields?\.)`,
+  "gi",
+)
 
 function parseApi(value: string | number): ApiVersion | undefined {
   const match = API_VERSION.exec(String(value).trim())
@@ -80,6 +87,16 @@ function parseApi(value: string | number): ApiVersion | undefined {
 
 function newer(a: ApiVersion, b: ApiVersion): boolean {
   return (a[0] - b[0] || a[1] - b[1] || a[2] - b[2]) > 0
+}
+
+export function exceedsApi(version?: string, baseline?: string): boolean {
+  const api = version && parseApi(version)
+  const minimum = baseline && parseApi(baseline)
+  return !!api && !!minimum && newer(api, minimum)
+}
+
+function displayApi(api?: ApiVersion) {
+  return api && (api[0] < 26 ? String(api[0]) : api.join("."))
 }
 
 function highest(a: ApiVersion | undefined, b: ApiVersion | undefined) {
@@ -140,7 +157,7 @@ function sections(markdown: string): Section[] {
       const closing = /^ {0,3}(`{3,}|~{3,})[ \t]*$/.exec(text)?.[1]
       const { delimiter, language, lines } = fence
       if (closing?.startsWith(delimiter)) {
-        const minimumApi = EXAMPLE_LANGUAGE.test(language) ? exampleMinimum(lines.slice(1).join("\n")) : undefined
+        const minimumApi = !language || EXAMPLE_LANGUAGE.test(language) ? exampleMinimum(lines.slice(1).join("\n")) : undefined
         current.lines.push({ text: [...lines, text].join("\n"), literal: true, minimumApi })
         fence = undefined
       } else {
@@ -191,7 +208,7 @@ function cleanFieldList(text: string, types: ReadonlyMap<string, Fields>): strin
   if (!cell || cell.index < row[0].length) return text
   // Keep the row structure and supported clauses. Rewrite only explicit field
   // lists in the description of a parameter whose local type owns the fields.
-  const description = cell[1].replace(FIELD_LIST, (sentence, spacing: string, list: string, suffix: string) => {
+  let description = cell[1].replace(FIELD_LIST, (sentence, spacing: string, list: string, suffix: string) => {
     const names = list.split(FIELD_DELIMITER)
     const supported = names.filter(entry => {
       const name = entry.replaceAll("`", "")
@@ -200,6 +217,22 @@ function cleanFieldList(text: string, types: ReadonlyMap<string, Fields>): strin
     if (supported.length === names.length) return sentence
     if (!supported.length) return ""
     return spacing + supported.join("、") + (supported.length === 1 ? suffix.replace(/^[ \t]*均/, "") : suffix)
+  })
+  description = description.replace(EN_FIELD_LIST, (sentence, spacing: string, list: string, suffix: string) => {
+    const names = list.split(EN_FIELD_DELIMITER).map(item => item.trim()).filter(Boolean)
+    const supported = names.filter(entry => {
+      const name = entry.replaceAll("`", "")
+      return !fields.unavailable.has(name) || fields.available.has(name)
+    })
+    if (supported.length === names.length) return sentence
+    if (!supported.length) return ""
+    if (supported.length === 1) {
+      const kind = /\b(?:mandatory|required)\b/i.test(suffix) ? "a required field." : "an optional field."
+      return spacing + supported[0] + " is " + kind
+    }
+    const joined = supported.length === 2 ? `${supported[0]} and ${supported[1]}` : `${supported.slice(0, -1).join(", ")}, and ${supported.at(-1)}`
+    const kind = /\b(?:mandatory|required)\b/i.test(suffix) ? "required fields." : "optional fields."
+    return spacing + joined + " are " + kind
   })
   const start = cell.index + 1
   return text.slice(0, start) + description + text.slice(start + cell[1].length)
@@ -211,7 +244,26 @@ function cleanFieldList(text: string, types: ReadonlyMap<string, Fields>): strin
  * Guides without a whole-page baseline stay unverified, even if they discuss
  * the release date of a particular feature.
  */
-export function projectHuaweiArticle(markdown: string, api: string | number): HuaweiProjection {
+export function projectHuaweiArticle(
+  markdown: string,
+  api: string | number,
+  corroboratedMinimumApi?: string | number,
+): HuaweiProjection {
+  return projectArticle(markdown, api, undefined, corroboratedMinimumApi)
+}
+
+/** A guide may contain reliable exclusions without establishing a baseline
+ * for the entire page. Never promote such a guide into an adaptive Kit. */
+export function filterBundledGuide(markdown: string, api: string, kit: string, title: string): string | undefined {
+  return projectArticle(markdown, api, { kit, title }).content
+}
+
+function projectArticle(
+  markdown: string,
+  api: string | number,
+  guide?: { kit: string; title: string },
+  corroboratedMinimumApi?: string | number,
+): HuaweiProjection {
   const unverified = { status: "unverified", content: markdown, removedSections: 0, removedRows: 0 } as const
   const target = parseApi(api)
   if (!target) return unverified
@@ -228,25 +280,38 @@ export function projectHuaweiArticle(markdown: string, api: string | number): Hu
   if (!minimum && overview?.level === 2 && /^\s*##\s+(?:概述|Overview)\s*#*\s*$/i.test(overview.heading ?? "")) {
     minimum = highest(moduleMinimum(overview), sectionMinimum(overview))
   }
-  if (!minimum) return unverified
+  if (!minimum && corroboratedMinimumApi !== undefined) {
+    minimum = parseApi(corroboratedMinimumApi)
+  }
+  if (!minimum && !guide) return unverified
 
-  const minimumApi = minimum[0] < 26 ? String(minimum[0]) : minimum.join(".")
-  if (newer(minimum, target)) return { status: "incompatible", minimumApi, removedSections: 0, removedRows: 0 }
+  const minimumApi = displayApi(minimum)
+  if (minimum && newer(minimum, target)) return { status: "incompatible", minimumApi, removedSections: 0, removedRows: 0 }
+
+  // The bundled ArkTS Preferences guide dates GSKV to API 18 in prose.
+  // Later steps use it without markers. The native guide has different
+  // version rules, so never apply this evidence across languages or Kits.
+  const omitGskv = guide?.kit === "arkdata" && /(?:用户首选项|Preferences).*ArkTS/i.test(guide.title)
+    && target[0] < 18
+  const preferencesModule = target[0] < 18 && /@ohos\.data\.preferences\b/i.test(title.heading ?? "")
+  const futureStorage = /GSKV|storageType/i
 
   const projected: Line[] = []
   const types = new Map<string, Fields>()
   let excludedLevel: number | undefined
   let removedSections = 0
   let removedRows = 0
+  let highestKept = minimum
   for (const block of blocks) {
     if (excludedLevel !== undefined && block.level <= excludedLevel) excludedLevel = undefined
     const added = sectionMinimum(block)
-    const future = added && newer(added, target)
+    const future = (added && newer(added, target)) || (omitGskv && futureStorage.test(block.heading ?? ""))
     if (future && excludedLevel === undefined) excludedLevel = block.level
     if (excludedLevel !== undefined) {
       removedSections++
       continue
     }
+    highestKept = highest(highestKept, added)
 
     const anchor = block.heading && headingAnchor(block.heading)
     let fields = anchor ? types.get(anchor) : undefined
@@ -255,7 +320,23 @@ export function projectHuaweiArticle(markdown: string, api: string | number): Hu
       types.set(anchor, fields)
     }
     if (block.heading) projected.push({ text: block.heading, literal: true })
+    let skipExample = false
     for (const line of block.lines) {
+      if (preferencesModule && line.literal && /\bpreferences\.(?:StorageType|isStorageTypeSupported)\b/.test(line.text)) continue
+      if (omitGskv) {
+        // The observer example inherits the storage mode from the preceding
+        // paragraph. It is syntactically valid but incorrect in XML mode.
+        if (futureStorage.test(line.text)) {
+          skipExample = !line.literal
+          continue
+        }
+        if (skipExample && /^(?:示例代码如下所示：|\s*)$/.test(line.text)) continue
+        if (skipExample && line.literal) {
+          skipExample = false
+          continue
+        }
+        skipExample = false
+      }
       // Keep examples intact. Removing just the annotated line can change the example's behavior.
       if (line.minimumApi && newer(line.minimumApi, target)) continue
       const cell = !line.literal ? ROW.exec(line.text)?.[1] : undefined
@@ -269,10 +350,14 @@ export function projectHuaweiArticle(markdown: string, api: string | number): Hu
         removedRows++
         continue
       }
+      highestKept = highest(highestKept, introduced ?? line.minimumApi)
       projected.push(line)
     }
   }
 
   const content = projected.map(({ text, literal }) => literal ? text : cleanFieldList(text, types)).join("\n")
-  return { status: "projected", content, minimumApi, removedSections, removedRows }
+  return {
+    status: minimum ? "projected" : "unverified", content, minimumApi, removedSections, removedRows,
+    highestAnnotatedApi: displayApi(highestKept),
+  }
 }

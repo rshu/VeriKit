@@ -32,7 +32,12 @@ const STOPWORDS = new Set([
   "name", "names", "format", "formats",
 ])
 
-const TOKEN_RE = /[A-Za-z][A-Za-z0-9_-]{2,}|\.[a-zA-Z]{2,5}\b|[A-Z]{2,}/g
+const SHORT_ACRONYM_STOPWORDS = new Set([
+  "am", "an", "as", "at", "be", "by", "do", "go", "he", "if", "in", "is", "it",
+  "me", "my", "no", "of", "ok", "on", "or", "so", "to", "up", "us", "we",
+])
+
+const TOKEN_RE = /[A-Za-z][A-Za-z0-9_-]{2,}|\.[a-zA-Z]{2,5}\b|\b[23]D\b|[A-Z]{2,}/g
 
 /**
  * Maximal runs of CJK ideographs. Covers Chinese: CJK Unified Ideographs
@@ -90,11 +95,14 @@ export interface TokenizeOptions {
 
 export function tokenize(text: string, opts: TokenizeOptions = {}): string[] {
   const out: string[] = []
-  // Latin / ASCII-symbol tokens - unchanged behavior.
+  // Latin / ASCII-symbol tokens. Keep 2-char uppercase acronyms (AR, AI, UI, KV,
+  // QR, 2D, 3D) while still dropping ordinary 2-char words and function acronyms.
   for (const m of text.match(TOKEN_RE) ?? []) {
     const lower = m.toLowerCase()
     if (STOPWORDS.has(lower)) continue
-    if (lower.length < 3) continue
+    if (lower.length < 3) {
+      if (!/^(?:[A-Z]{2}|[23]D)$/.test(m) || SHORT_ACRONYM_STOPWORDS.has(lower)) continue
+    }
     out.push(lower)
   }
   // CJK tokens - bigram each ideograph run; not subject to the Latin

@@ -5,6 +5,9 @@ import { discoverRecipeProjects, listRecipeSources, readRecipeSource } from "./c
 import { analyzeRecipeSource, type KitEvidence } from "./evidence.js"
 import { findArkUiHandlers, type ArkUiHandler } from "./arkui.js"
 import { locateEvidence, traceLocalCalls, type AnalyzedSource, type CallLink, type SourceEvidence } from "./links.js"
+import { independentProjects } from "./support.mjs"
+import { reviewChecks, type RecipeProbe } from "./review.js"
+export { matchesRecipeRequirements, projectRecipe, recipeCapabilities, type ReviewedRecipe } from "./review.js"
 
 const scaffoldKits = new Set(["ability-kit", "arkts", "arkui", "performance-analysis-kit"])
 const slug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/
@@ -52,26 +55,6 @@ function featureKits(evidence: Observation["evidence"]): string[] {
 
 function insideHandler(handler: ArkUiHandler, offset: number | undefined): boolean {
   return offset !== undefined && offset >= handler.startOffset && offset < handler.endOffset
-}
-
-function independentProjects(observations: Observation[]): number {
-  const parents = new Map<string, string>()
-  const families = new Set<string>()
-  function representative(key: string): string {
-    while (parents.has(key)) key = parents.get(key)!
-    return key
-  }
-  for (const observation of observations) {
-    // The corpus often repeats a project under a versioned parent directory.
-    const family = "project:" + observation.project.split("/").at(-1)!.normalize("NFKC").toLowerCase()
-    families.add(family)
-    const project = representative(family)
-    const fingerprints = observation.sources?.map(item => item.sha256).sort()
-    const source = representative("source:" + (fingerprints && fingerprints.length > 1
-      ? digest(JSON.stringify(fingerprints)) : observation.source_sha256))
-    if (source !== project) parents.set(source, project)
-  }
-  return new Set([...families].map(representative)).size
 }
 
 function compareText(a: string, b: string) {
@@ -189,14 +172,17 @@ function reviewedDate(value: unknown): value is string {
   return !Number.isNaN(date.valueOf()) && date.toISOString().slice(0, 10) === value
 }
 
-export function compileReviewedRecipes(base: unknown, review: unknown, candidates: Candidate[]) {
+export function compileReviewedRecipes(base: unknown, review: unknown, candidates: Candidate[],
+  knownKits: ReadonlySet<string>, probe: RecipeProbe) {
   if (!record(base) || !Array.isArray(base.compositions)) throw new Error("base catalog must contain a compositions array")
-  if (!record(review) || review.format !== "verikit-recipe-reviews/v1" || !Array.isArray(review.recipes) || !review.recipes.length) {
-    throw new Error("review file must use verikit-recipe-reviews/v1 and contain at least one recipe")
+  if (!record(review) || (review.format !== "verikit-recipe-reviews/v1" && review.format !== "verikit-recipe-reviews/v2") ||
+    !Array.isArray(review.recipes) || !review.recipes.length) {
+    throw new Error("review file must use verikit-recipe-reviews/v1 or verikit-recipe-reviews/v2 and contain at least one recipe")
   }
   const observations = new Map(candidates.flatMap(candidate => candidate.observations.map(observation =>
-    [observation.id, { observation, primary: new Set(candidate.skills) }] as const)))
+    [observation.id, { observation, candidate }] as const)))
   const ids = new Set(base.compositions.map(recipe => recipe?.id))
+  const checks: Array<(catalog: Composition[]) => void> = []
   const approved = review.recipes.map((item, index) => {
     const label = `review recipe ${index + 1}`
     if (!record(item)) throw new Error(`${label} must be an object`)
@@ -209,17 +195,38 @@ export function compileReviewedRecipes(base: unknown, review: unknown, candidate
     }
     const match = typeof evidence_id === "string" ? observations.get(evidence_id) : undefined
     if (!match) throw new Error(`${label} points to missing or changed source evidence. Extract candidates again and review the current source.`)
-    const { observation, primary } = match
+    const { observation, candidate } = match
     const supported = new Set(observation.evidence.map(item => item.kit))
     if (!Array.isArray(skills) || skills.length > 5 || new Set(skills).size !== skills.length ||
-      !skills.every(kit => typeof kit === "string" && supported.has(kit)) || skills.filter(kit => primary.has(kit)).length < 2) {
+      !skills.every(kit => typeof kit === "string" && supported.has(kit) && knownKits.has(kit)) ||
+      skills.filter(kit => candidate.skills.includes(kit)).length < 2) {
       throw new Error(`${label} requires two or more feature Kits supported by the selected evidence and may include other observed Kits`)
     }
+    const strict = review.format === "verikit-recipe-reviews/v2"
+    if (!strict && ["roles", "tests", "requirements", "feedback_choice", "optional_kits", "required_kits", "permissions", "prerequisites"].some(field => Object.hasOwn(item, field))) {
+      throw new Error(`${label} requires verikit-recipe-reviews/v2 for routing tests, roles or feedback`)
+    }
+    const tests = strict ? reviewChecks(item, skills, when, label) : undefined
+    if (tests && (tests.fields.required_kits.filter(kit => candidate.skills.includes(kit)).length < 2 ||
+      (item.required_kits !== undefined && JSON.stringify(item.required_kits) !== JSON.stringify(tests.fields.required_kits)))) {
+      throw new Error(`${label} requires an ordered core with at least two supported feature Kits`)
+    }
+    if (tests) checks.push(catalog => tests.check(id, catalog, probe))
+    const supporting = candidate.observations.filter(other => skills.every(kit => other.evidence.some(item => item.kit === kit)))
+    const apiVersions = new Set(supporting.flatMap(other => other.sdk.api_version ? [other.sdk.api_version] : []))
     return {
       id, name: name.trim(), when: [...new Set(when.map(phrase => phrase.trim()))], skills, notes: notes.trim(),
+      ...tests?.fields,
+      support: { observations: supporting.length, independent_projects: independentProjects(supporting),
+        api_versions: [...apiVersions].sort((a, b) => a.localeCompare(b, "en", { numeric: true })),
+        feedback_choice: item.feedback_choice !== undefined },
       lifecycle: { status: "reviewed" as const, reviewed: { by: reviewed_by.trim(), at: reviewed_at } },
       source_evidence: { ...observation, evidence: observation.evidence.filter(item => skills.includes(item.kit)) },
     }
   })
-  return { ...base, format: "skill-compositions/v1", compositions: [...base.compositions, ...approved] }
+  const compositions = [...base.compositions, ...approved]
+  // Include every proposed recipe so two successful isolated reviews cannot
+  // silently collide. Store only counts, never the reviewer's test prompts.
+  for (const check of checks) check(compositions)
+  return { ...base, format: "skill-compositions/v1", compositions }
 }

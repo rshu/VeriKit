@@ -106,6 +106,13 @@
         "postconditions_satisfied",
         "final_user_success_label"
       ]
+    },
+    "routing": {
+      "permissions": [
+        "ohos.permission.VIBRATE",
+        "ohos.permission.ACCELEROMETER",
+        "ohos.permission.GYROSCOPE"
+      ]
     }
   }
 }

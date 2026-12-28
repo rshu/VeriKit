@@ -1,0 +1,290 @@
+{
+  "arkdata-form": {
+    "interaction": "Look up stored widget identifiers with relational queries and refresh the corresponding service widgets.",
+    "operations": {
+      "arkdata": [
+        "relationalStore.RdbPredicates"
+      ],
+      "form-kit": [
+        "formProvider.updateForm"
+      ]
+    },
+    "probe": "Use the local database to find which service widgets need refreshing.",
+    "observations": 3,
+    "independent_projects": 2,
+    "api_versions": [
+      "9"
+    ],
+    "source_lock": "c04e3dc89e77b5a0087ce71552a8109d150d73fba12f0c677112f03ff158b6ac",
+    "catalog_lock": "8edba456dcb02957d2a7d123a5c998b7b08898e56e7a2fab30bd900548c4614d"
+  },
+  "arkdata-form-kit-localization-2": {
+    "interaction": "Read stored step data, update a widget and select the notification language before publication.",
+    "operations": {
+      "arkdata": [
+        "relationalStore.RdbPredicates"
+      ],
+      "form-kit": [
+        "formProvider.updateForm"
+      ],
+      "localization-kit": [
+        "i18n.System"
+      ],
+      "notification-kit": [
+        "notificationManager.publish"
+      ]
+    },
+    "probe": "Read step counts from the database, refresh the widget and publish a localized notification.",
+    "observations": 1,
+    "independent_projects": 1,
+    "api_versions": [
+      "9"
+    ],
+    "source_lock": "7d360120ef9348ec7854b5ca9b8bf28dc2c74996ec3c257423c758e88c31f34d",
+    "catalog_lock": "1d0aa60af6f8d0cdd2a6f5cafd6b273a5c7d7768050df82a0d963cabe3d632fe"
+  },
+  "arkweb": {
+    "interaction": "Use ArkUI taps to run a WebView script or manage browser cookies.",
+    "operations": {
+      "arkui": [
+        "Button.onClick",
+        "Text.onClick"
+      ],
+      "arkweb": [
+        "webview.runJavaScript",
+        "webview.WebCookieManager"
+      ]
+    },
+    "probe": "Add an ArkUI button that runs a JavaScript function inside a WebView.",
+    "observations": 4,
+    "independent_projects": 2,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "a5e0c2edbf5082fc9d0d3650fe67b9a02e7844e583f363816edf5e5368ac8d02",
+    "catalog_lock": "68f43145d8e3ebecd991fda6db1cc824e48ebbdafabbfbe32f86083bc8c76f38"
+  },
+  "arkweb-network": {
+    "interaction": "Check the HTTP response status before navigating a WebView.",
+    "operations": {
+      "arkweb": [
+        "webview.loadUrl"
+      ],
+      "network-kit": [
+        "http.createHttp"
+      ]
+    },
+    "probe": "Make an HTTP request to check the URL before loading it in the WebView.",
+    "observations": 4,
+    "independent_projects": 1,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "26b62213c6d92887cccfe9dc73a9bd014bf7fbc68151383ca00ed2788105fc56",
+    "catalog_lock": "03acf13a467d69283f6200117dd5c0ff4cef7ddc8c2f6e40eaef8c9e34671bbc"
+  },
+  "avsession-kit-media": {
+    "interaction": "Release the player and destroy its media session together during shutdown.",
+    "operations": {
+      "avsession-kit": [
+        "avsession.destroy"
+      ],
+      "media-kit": [
+        "media.release"
+      ]
+    },
+    "probe": "Release the audio player and destroy the AVSession together when playback ends.",
+    "observations": 1,
+    "independent_projects": 1,
+    "api_versions": [
+      "10"
+    ],
+    "source_lock": "865b8dafcdf772c9679803c82b6d702d694ad24e32a6c757f5923b6359a832de",
+    "catalog_lock": "3d79ea3cdd64dda2f28174930f65027d7621f549eb8c1f79219d436e7c55007e"
+  },
+  "background-music-player": {
+    "interaction": "Tear down the media session, release the player and stop the continuous background task.",
+    "operations": {
+      "avsession-kit": [
+        "avsession.destroy"
+      ],
+      "media-kit": [
+        "media.release"
+      ],
+      "background-tasks-kit": [
+        "backgroundTaskManager.stopBackgroundRunning"
+      ]
+    },
+    "probe": "When music playback stops, release the AVSession and stop the continuous background task.",
+    "observations": 1,
+    "independent_projects": 1,
+    "api_versions": [
+      "10"
+    ],
+    "source_lock": "024e09604e24a2f2350e114a916aab9ac3d3bfc36c22638c2592c74659b0d033",
+    "catalog_lock": "736e8d0336bbed7495d2dffb615a9766d87a64d75a241f10c7a7ef455925068c"
+  },
+  "background-tasks-kit-media": {
+    "interaction": "Start the continuous audio playback task when the media player begins playing.",
+    "operations": {
+      "background-tasks-kit": [
+        "backgroundTaskManager.startBackgroundRunning"
+      ],
+      "media-kit": [
+        "media.play"
+      ]
+    },
+    "probe": "Start a continuous background task as soon as audio playback begins.",
+    "observations": 3,
+    "independent_projects": 3,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "f4f722eee8454d0586ef36f017329b5bd3181a396930f1e6716f4cc18b4ac9e5",
+    "catalog_lock": "dbd6eebe1def4146acb2a4b9bf68c2e546487280ea6ce244e4dc653464814706"
+  },
+  "basic-services-kit-core-file": {
+    "interaction": "Copy a local file into the cache and submit the cached file to the system upload service.",
+    "operations": {
+      "basic-services-kit": [
+        "request.uploadFile"
+      ],
+      "core-file-kit": [
+        "fs.copyFileSync"
+      ]
+    },
+    "probe": "Copy a local file to the cache and send it through the system upload manager.",
+    "observations": 2,
+    "independent_projects": 1,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "9f64bca68fc2ba910cfbf34e5d1f0606c41ba94a4e34dab2cf3653d228653f0d",
+    "catalog_lock": "74a2f03803b54182b4b69bb8a1fd9019bfd54ff01d3af648ea4883d9b4021512"
+  },
+  "core-file-kit-image": {
+    "interaction": "Encode pixel data with an image packer and write the resulting bytes through a file handle.",
+    "operations": {
+      "core-file-kit": [
+        "fs.writeSync"
+      ],
+      "image-kit": [
+        "image.createImagePacker"
+      ]
+    },
+    "probe": "Encode an image and save the resulting bytes to a local file.",
+    "observations": 1,
+    "independent_projects": 1,
+    "api_versions": [
+      "10"
+    ],
+    "source_lock": "fe5d8f3076c7117dd9e9a72ce1a429c3d6628d5ecc8aaffe89cc8ee1a5929b0d",
+    "catalog_lock": "b198b5ea3e63b3c7c3a442081c0438e43262a3322fbddcf4870b69aa9aa32ec4"
+  },
+  "core-file-kit-image-kit-media-library": {
+    "interaction": "Encode an image, create an album asset and write the bytes to the asset file.",
+    "operations": {
+      "core-file-kit": [
+        "fs.write"
+      ],
+      "image-kit": [
+        "image.createImagePacker"
+      ],
+      "media-library-kit": [
+        "mediaLibrary.getMediaLibrary"
+      ]
+    },
+    "probe": "Encode an image and write the file to a new asset in the photo album.",
+    "observations": 2,
+    "independent_projects": 1,
+    "api_versions": [
+      "9"
+    ],
+    "source_lock": "891de59153bb3d6562c148b2a50898c340867afecb7531cb377f9dcdf373cb49",
+    "catalog_lock": "53fd9055962caf3a4f14ab7c90b3ca637490f9b778a985bd9c5844626e960884"
+  },
+  "http-fetch-and-render": {
+    "interaction": "Use an HTTP response to update the component state rendered by a list.",
+    "operations": {
+      "arkui": [
+        "ForEach.aboutToAppear"
+      ],
+      "network-kit": [
+        "http.createHttp"
+      ]
+    },
+    "requires_state_binding": true,
+    "probe": "Load items over HTTP and display the results in an ArkUI list.",
+    "observations": 4,
+    "independent_projects": 1,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "47f5879227697fc2cfd4304c6cecbd7d0746a2957109b40eae64584b325bf9f5",
+    "catalog_lock": "9b9eee84504514485ce6ad05819f7ac6719bcb673e40faf01abe8096c4af2144"
+  },
+  "image": {
+    "interaction": "Rotate the preview pixel map in response to an image tap.",
+    "operations": {
+      "arkui": [
+        "Image.onClick"
+      ],
+      "image-kit": [
+        "image.rotate"
+      ]
+    },
+    "probe": "Rotate the preview image when the user taps an ArkUI control.",
+    "observations": 4,
+    "independent_projects": 1,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "57c38895b0488f489960cf9e2602af988a099305892514cc0b749f5d17eb8776",
+    "catalog_lock": "a61023898b62cceefb89f109b3affe130f7815a6595bd1d4425de473d7f1a6b1"
+  },
+  "localization-kit-notification": {
+    "interaction": "Select the notification title from the system language before publishing it.",
+    "operations": {
+      "localization-kit": [
+        "i18n.System"
+      ],
+      "notification-kit": [
+        "notificationManager.publish"
+      ]
+    },
+    "probe": "Publish a notification with the title translated into the system language.",
+    "observations": 1,
+    "independent_projects": 1,
+    "api_versions": [
+      "9"
+    ],
+    "source_lock": "5b3eb62612184cdf283a86eee53d7f1bc811e2e6f4d5356a18f03cefca525716",
+    "catalog_lock": "0d60b1111c2675d4061f1e6571f46ee253b5a8369ce1f75dbe921a7d82f4b5fc"
+  },
+  "location-kit-sensor-service": {
+    "interaction": "Subscribe to pedometer events and resolve a walking location to an address.",
+    "operations": {
+      "location-kit": [
+        "geoLocationManager.getAddressesFromLocation"
+      ],
+      "sensor-service-kit": [
+        "sensor.on"
+      ]
+    },
+    "probe": "Track steps through the pedometer sensor and display the address of the current GPS location.",
+    "observations": 2,
+    "independent_projects": 1,
+    "api_versions": [
+      "9",
+      "10"
+    ],
+    "source_lock": "ed60eec6539555f589584d8bdaa6b5fce089a3b779dd4872ec83971ddde98be3",
+    "catalog_lock": "43a8c58cef7bd33477ddf69fe5520259759ecdb8484e0af3135caef4ac2d66d7"
+  }
+}

@@ -171,17 +171,57 @@ const ZERO_COUNTS: TierCounts = { extension: 0, acronym: 0, identifier: 0, cjk: 
  *      stemming. CJK bigrams (length 2) only ever exact-match — a bigram
  *      should not stem.
  */
-function matchClauseTokens(clause: string, ctx: TaskContext): TierCounts {
-  const clauseTokensRaw = extractDistinctiveTokens(clause).filter(
-    (t) => !t.includes("-"),
-  )
+const NEGATED_COMPOUND_RE = /^(?:non|no|anti|un)-/i
+const KIT_SLUG_RE = /-kit$/i
+const SHORT_ACRONYM_STOPWORDS = new Set([
+  "am", "an", "as", "at", "be", "by", "do", "go", "he", "if", "in", "is", "it",
+  "me", "my", "no", "of", "ok", "on", "or", "so", "to", "up", "us", "we",
+])
+
+function expandHyphenatedTokens(tokens: string[], splitCompounds: boolean): string[] {
+  const seen = new Set<string>()
+  const out: string[] = []
+  const push = (token: string) => {
+    const lower = token.toLowerCase()
+    if (STOPWORDS.has(lower) || seen.has(lower)) return
+    seen.add(lower)
+    out.push(token)
+  }
+  for (const token of tokens) {
+    if (!token.includes("-")) {
+      if (token.length === 2 && SHORT_ACRONYM_STOPWORDS.has(token.toLowerCase())) continue
+      push(token)
+      continue
+    }
+    if (!splitCompounds || NEGATED_COMPOUND_RE.test(token) || KIT_SLUG_RE.test(token)) continue
+    // Split ordinary positive compounds ("KV-Store", "text-to-speech", "pull-to-refresh")
+    // without splitting negated compounds ("non-USGS", "no-cache") or Kit slugs ("reader-kit").
+    for (const part of token.split("-")) {
+      if (!part) continue
+      if (/^[A-Z]{2,}$/.test(part) && !SHORT_ACRONYM_STOPWORDS.has(part.toLowerCase())) push(part)
+      else if (/^[A-Za-z][A-Za-z0-9_]{3,}$/.test(part)) push(part)
+    }
+  }
+  return out
+}
+
+function prepareQuery(ctx: TaskContext) {
+  const raw = extractDistinctiveTokens([...ctx.files, ctx.instruction ?? ""].join("\n"))
+  const positiveTokens = expandHyphenatedTokens(raw, true).map(t => t.toLowerCase())
+  const negativeTokens = expandHyphenatedTokens(raw, false).map(t => t.toLowerCase())
+  return {
+    positive: { haystackTokensLower: positiveTokens, haystackSet: new Set(positiveTokens) },
+    negative: { haystackTokensLower: negativeTokens, haystackSet: new Set(negativeTokens) },
+  }
+}
+
+type TriggerQuery = ReturnType<typeof prepareQuery>
+
+function matchClauseTokens(clause: string, ctx: TriggerQuery, splitCompounds: boolean): TierCounts {
+  const clauseTokensRaw = expandHyphenatedTokens(extractDistinctiveTokens(clause), splitCompounds)
   if (clauseTokensRaw.length === 0) return { ...ZERO_COUNTS }
 
-  const haystack = [...ctx.files, ctx.instruction ?? ""].join("\n")
-  const haystackTokensLower = extractDistinctiveTokens(haystack)
-    .filter((t) => !t.includes("-"))
-    .map((t) => t.toLowerCase())
-  const haystackSet = new Set(haystackTokensLower)
+  const { haystackTokensLower, haystackSet } = splitCompounds ? ctx.positive : ctx.negative
 
   const counts: TierCounts = { ...ZERO_COUNTS }
   for (const ctRaw of clauseTokensRaw) {
@@ -216,8 +256,8 @@ function matchClauseTokens(clause: string, ctx: TaskContext): TierCounts {
  * but requires ≥ 2 CJK bigram matches — a single bigram overlap is too
  * weak even after stopword filtering.
  */
-function positiveClauseFires(clause: string, ctx: TaskContext): boolean {
-  const c = matchClauseTokens(clause, ctx)
+function positiveClauseFires(clause: string, ctx: TriggerQuery): boolean {
+  const c = matchClauseTokens(clause, ctx, true)
   return c.extension + c.acronym + c.identifier > 0 || c.cjk >= 2
 }
 
@@ -226,8 +266,8 @@ function positiveClauseFires(clause: string, ctx: TaskContext): boolean {
  * extension or acronym match is precise enough on its own; a generic
  * identifier needs ≥ 2 hits; a CJK bigram likewise needs ≥ 2.
  */
-function negativeClauseFires(clause: string, ctx: TaskContext): boolean {
-  const c = matchClauseTokens(clause, ctx)
+function negativeClauseFires(clause: string, ctx: TriggerQuery): boolean {
+  const c = matchClauseTokens(clause, ctx, false)
   return c.extension > 0 || c.acronym > 0 || c.identifier >= 2 || c.cjk >= 2
 }
 
@@ -241,14 +281,15 @@ export function matchTriggers(
   contract: Contract,
   ctx: TaskContext,
 ): TriggerMatch {
+  const query = prepareQuery(ctx)
   const matchedClauses: string[] = []
   for (const clause of contract.use_when) {
-    if (positiveClauseFires(clause, ctx)) matchedClauses.push(clause)
+    if (positiveClauseFires(clause, query)) matchedClauses.push(clause)
   }
 
   const negativeHits: string[] = []
   for (const clause of contract.do_not_use_when ?? []) {
-    if (negativeClauseFires(clause, ctx)) negativeHits.push(clause)
+    if (negativeClauseFires(clause, query)) negativeHits.push(clause)
   }
 
   const totalPositive = contract.use_when.length

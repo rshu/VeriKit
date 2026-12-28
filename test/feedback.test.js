@@ -1,8 +1,9 @@
 import assert from "node:assert/strict"
 import { execFile, spawnSync } from "node:child_process"
-import { cp, mkdir, mkdtemp, readFile, readdir, rm, writeFile } from "node:fs/promises"
+import { createHash } from "node:crypto"
+import { cp, mkdir, mkdtemp, readFile, readdir, rename, rm, utimes, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
-import { join } from "node:path"
+import { basename, dirname, join } from "node:path"
 import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { promisify } from "node:util"
@@ -30,6 +31,7 @@ async function fixture(t) {
   const feedbackDir = join(scratch, "feedback")
   await project(workspace)
   const env = { ...process.env, VERIKIT_FEEDBACK: "", VERIKIT_FEEDBACK_DIR: feedbackDir,
+    VERIKIT_FEEDBACK_SESSION: "", VERIKIT_FEEDBACK_MAX_AGE_DAYS: "",
     VERIKIT_DOCS_MODE: "offline", VERIKIT_DOCS_CACHE_DIR: join(scratch, "docs"),
     VERIKIT_API_VERSION: "", VERIKIT_SDK_PRODUCT: "" }
   for (const key of ["VERIKIT_SKILL_ROOT", "VERIKIT_CONTRACTS_DIR", "VERIKIT_MANIFESTS_DIR", "VERIKIT_COMPOSITIONS_FILE"]) delete env[key]
@@ -56,6 +58,9 @@ async function fixture(t) {
     },
     forget(text = task, opts) {
       return invoke(command("forget-feedback", text, opts), opts?.env)
+    },
+    review(text = task, opts) {
+      return invoke(command("review-feedback", text, opts), opts?.env)
     },
   }
 }
@@ -219,6 +224,106 @@ test("similar feedback preserves entities, units, timing, and direction", async 
   }
 })
 
+test("feedback recognizes bounded request wrappers in English and Chinese without widening intent", async t => {
+  const f = await fixture(t)
+  const chinese = "保存待办页面上显示已完成任务的开关状态。"
+  const english = "Persist the Show Completed toggle on my TodoList page."
+  const kits = ["arkui", "arkdata"]
+  for (const [request, variants] of [
+    [english, ["Please ", "Could you please ", "Can you help me "].map(prefix => prefix + english)],
+    [chinese, ["请", "请帮我", "麻烦你", "能否帮忙"].map(prefix => prefix + chinese)],
+  ]) {
+    assert.equal(f.pick(kits, { text: request }).feedback.status, "recorded")
+    assertRemembered(f.route(request), kits)
+    for (const variant of variants) assertRemembered(f.route(variant), kits, "similar")
+  }
+  for (const changed of ["请不要" + chinese, "请" + chinese.replace("保存", "删除"), chinese.replace("已完成", "未完成"),
+    "Please do not " + english, english + " Without ArkData.", english.replace("Completed", "Deleted")]) {
+    assert.equal(f.route(changed).feedback, undefined, changed)
+  }
+  // 请求 denotes an API request. Its initial 请 is part of the verb.
+  const request = "请求远程接口并显示任务列表。"
+  assert.equal(f.pick(selection, { text: request }).feedback.status, "recorded")
+  assertRemembered(f.route("请" + request), selection, "similar")
+  assert.equal(f.route(request.slice(1)).feedback, undefined)
+})
+
+test("old single-token Chinese feedback is read exactly and migrates on the next explicit choice", async t => {
+  const f = await fixture(t)
+  const text = "从首选项读取已保存的任务排序方式并更新列表。"
+  const kits = ["arkdata", "arkui"]
+  assert.equal(f.pick(kits, { text }).feedback.status, "recorded")
+  const [file] = await filesBelow(f.feedbackDir)
+  // Older releases used the exact task key as the bucket for unspaced text.
+  const legacyGroup = join(dirname(dirname(file)), basename(file, ".json"))
+  await mkdir(legacyGroup)
+  const old = join(legacyGroup, basename(file))
+  await rename(file, old)
+  await writeFile(old, JSON.stringify({ version: 1, kits }))
+  assertRemembered(f.route(text), kits)
+  assert.equal(f.route("请" + text).feedback, undefined)
+  assert.equal(f.pick(kits, { text }).feedback.status, "recorded")
+  assertRemembered(f.route("请" + text), kits, "similar")
+  assert.deepEqual(await filesBelow(f.feedbackDir), [file])
+  assert.equal(f.forget(text).status, "forgotten")
+  assert.equal(f.route(text).feedback, undefined)
+})
+
+test("session choices are isolated, expire in a day and never fall back to workspace scope", async t => {
+  const f = await fixture(t)
+  const noId = { VERIKIT_FEEDBACK: "session" }
+  const session = { ...noId, VERIKIT_FEEDBACK_SESSION: "private-session-A" }
+  const other = { ...noId, VERIKIT_FEEDBACK_SESSION: "private-session-B" }
+  assert.equal(f.pick(selection).feedback.status, "recorded")
+  assert.equal(f.pick(selection, { env: noId }).feedback.status, "unavailable")
+  assert.equal(f.review(task, { env: noId }).status, "unavailable")
+  const alternate = ["network-kit", "arkui", "arkts"]
+  assert.equal(f.pick(alternate, { env: session }).feedback.status, "recorded")
+  assertRemembered(f.route(task, { env: session }), alternate)
+  assert.equal(f.route(task, { env: other }).feedback, undefined)
+  assertRemembered(f.route(), selection)
+  const choice = f.review(task, { env: session })
+  assert.equal(choice.scope, "session")
+  assert.equal(Date.parse(choice.expires_at) - Date.parse(choice.saved_at), 86_400_000)
+  for (const path of await filesBelow(f.feedbackDir)) {
+    assert.ok(!(path + await readFile(path, "utf8")).includes(session.VERIKIT_FEEDBACK_SESSION))
+  }
+  assert.equal(f.forget(task, { env: session }).status, "forgotten")
+  assert.equal(f.route(task, { env: session }).feedback, undefined)
+  assertRemembered(f.route(), selection)
+})
+
+test("review and forget keep bounded local history, refuse expired or invalid preferences", async t => {
+  const f = await fixture(t)
+  assert.equal(f.review().status, "not-found")
+  assert.equal(f.pick(selection).feedback.status, "recorded")
+  const alternate = ["network-kit", "arkui", "arkts"]
+  assert.equal(f.pick(alternate).feedback.status, "recorded")
+  const current = f.review()
+  assert.equal(current.status, "active")
+  assert.equal(current.scope, "workspace")
+  assert.deepEqual(current.feedback_choice, { kits: alternate })
+  assert.deepEqual(current.history.map(item => item.kits), [selection])
+  assert.equal(JSON.stringify(current).includes(f.workspace), false)
+  assert.equal(JSON.stringify(current).includes(task), false)
+  assert.equal(Date.parse(current.expires_at) - Date.parse(current.saved_at), 90 * 86_400_000)
+  const [file] = await filesBelow(f.feedbackDir)
+  const old = new Date(Date.now() - 3 * 86_400_000)
+  await utimes(file, old, old)
+  assertRemembered(f.route(), alternate)
+  const env = { VERIKIT_FEEDBACK_MAX_AGE_DAYS: "2" }
+  assert.equal(f.route(task, { env }).feedback, undefined)
+  assert.equal(f.route("Please " + task, { env }).feedback, undefined)
+  assert.equal(f.review(task, { env }).status, "expired")
+  assert.equal(f.review(task, { env }).kits, undefined)
+  assert.equal(f.review(task, { env: { VERIKIT_FEEDBACK_MAX_AGE_DAYS: "NaN" } }).status, "unavailable")
+  assert.equal(f.forget(task, { env }).status, "forgotten")
+  assert.equal(f.review().status, "forgotten")
+  const forgotten = JSON.parse(await readFile(file, "utf8"))
+  assert.deepEqual(forgotten.kits, [])
+  assert.deepEqual(forgotten.history, [])
+})
+
 async function filesBelow(path) {
   const parts = await readdir(path, { withFileTypes: true })
   return (await Promise.all(parts.map(item => {
@@ -253,4 +358,102 @@ test("concurrent choices persist without raw prompts and invalid data falls back
   assert.equal(f.route().routing.status, "conflict")
   assert.equal(f.pick(selection).feedback.status, "recorded")
   assertRemembered(f.route(), selection)
+})
+
+test("ordered bilingual synonyms reuse decisions while preserving domain, direction and literals", async t => {
+  const f = await fixture(t)
+  for (const [original, paraphrase, adjacent, kits] of [
+    ["Store the local sort setting in Preferences.", "Save the local sort setting in Preferences.",
+      "Save the local filter setting in Preferences.", ["arkdata"]],
+    ["Show a new search box above the list.", "Render a new search field above the list.",
+      "Render a new search field below the list.", ["arkui"]],
+    ["保存待办应用的首选项设置。", "记住待办应用的首选项设置。",
+      "删除待办应用的首选项设置。", ["arkdata"]],
+    ["在首页添加搜索框并显示列表。", "在首页新增搜索栏并展示列表。",
+      "在首页新增搜索栏并展示图片。", ["arkui"]],
+    ["Display the task list.", "Show the task list.", "Show the shopping list.", ["arkui"]],
+    ["保存任务列表到首选项。", "存储任务列表到首选项。", "从首选项读取任务列表。", ["arkdata"]],
+  ]) {
+    assert.equal(f.pick(kits, {text: original}).feedback.status, "recorded", original)
+    assertRemembered(f.route(paraphrase), kits, "similar")
+    assert.equal(f.route(adjacent).feedback, undefined, adjacent)
+  }
+  const label = 'Set a label to "Save the task list".'
+  f.pick(["arkui"], {text: label})
+  assert.equal(f.route(label.replace("Save", "Store")).feedback, undefined)
+})
+
+test("label words, units, literal case and path case cannot silently change a correction", async t => {
+  const f = await fixture(t)
+  for (const [text, changed, kit] of [
+    ["Export 10 MB of data to a text file.", "Export 10 Mb of data to a text file.", "core-file-kit"],
+    ["Show the Save button.", "Show the Store button.", "arkui"],
+    ["Set the button label to 'exact'.", "Set the button label to 'EXACT'.", "arkui"],
+    ["Add a search field in pages/Task.ets.", "Add a search field in pages/task.ets.", "arkui"],
+  ]) {
+    assert.equal(f.pick([kit], { text }).feedback.status, "recorded")
+    assertRemembered(f.route("Please " + text), [kit], "similar")
+    assert.equal(f.route(changed).feedback, undefined, changed)
+  }
+})
+
+test("feedback preserves scope when moving event clauses or changing a verb's grammatical form", async t => {
+  const f = await fixture(t)
+  const cases = [
+    ["Refresh the task list when the app resumes.", "When the app resumes, update the task list.",
+      ["When the app pauses, update the task list.", "Update the task list when the app resumes and reset all tasks."], ["arkui"]],
+    ["Add a button to copy the selected text to the clipboard.", "Insert a button that copies the selected text to the clipboard.",
+      ["Insert a button that copies all text to the clipboard.", "Insert a button that copies the selected text to a file."],
+      ["basic-services-kit", "arkui"]],
+    ["Issue an HTTP GET request and display a list.", "Make an HTTP GET request and show a list.",
+      ["Make an HTTP POST request and show a list.", "Make an HTTP GET request and show a list without network-kit."], selection],
+    ["新增一个用于取消订单通知的按钮。", "添加一个取消订单通知的按钮。",
+      ["添加一个发布订单通知的按钮。", "添加两个取消订单通知的按钮。"], ["notification-kit", "arkui"]],
+    ["从首选项读取排序条件并更新列表。", "从首选项中加载排序条件，然后刷新列表。",
+      ["从数据库中加载排序条件，然后刷新列表。", "先刷新列表，然后从首选项读取排序条件。"], ["arkdata", "arkui"]],
+    ["把订单导出为本地文本文件。", "将订单导出到本地纯文本文件。",
+      ["将订单导出到共享纯文本文件。", "将订单导入到本地纯文本文件。"], ["core-file-kit"]],
+  ]
+  for (const [original, variant, controls, kits] of cases) {
+    assert.equal(f.pick(kits, { text: original }).feedback.status, "recorded", original)
+    assertRemembered(f.route(variant), kits, "similar")
+    for (const other of controls) assert.equal(f.route(other).feedback, undefined, other)
+    assert.equal(f.forget(original).status, "forgotten")
+    assert.equal(f.route(variant).feedback, undefined, variant)
+  }
+})
+
+test("similar choices never hide disagreement on Kit order or manual opt-out", async t => {
+  const f = await fixture(t)
+  const text = "Send an HTTP GET request and render a JSON list."
+  const alternate = ["arkui", "network-kit"]
+  assert.equal(f.pick(selection).feedback.status, "recorded")
+  assertRemembered(f.route(text), selection, "similar")
+  assert.equal(f.pick(alternate, { text }).feedback.status, "recorded")
+  assert.equal(f.route("Please " + text).feedback, undefined)
+  assertRemembered(f.route(text), alternate)
+  assertRemembered(f.route(task), selection)
+  assert.equal(f.forget(text).status, "forgotten")
+  assert.equal(f.route(text).feedback, undefined)
+  assertRemembered(f.route(task), selection)
+})
+
+test("previous ordered-synonym records migrate on an explicit save and never become guessed neighbors", async t => {
+  const f = await fixture(t)
+  const text = "Send an HTTP GET request and render a JSON list."
+  assert.equal(f.pick(selection, { text }).feedback.status, "recorded")
+  const [current] = await filesBelow(f.feedbackDir)
+  const hash = value => createHash("sha256").update(value).digest("hex")
+  const previousRequest = "send an http get request and {display} a json {list}"
+  const previousGroup = join(dirname(dirname(current)), hash("intent-v1 " + previousRequest))
+  const oldPath = join(previousGroup, basename(current))
+  const choice = JSON.parse(await readFile(current, "utf8"))
+  await mkdir(previousGroup)
+  await rename(current, oldPath)
+  await writeFile(oldPath, JSON.stringify({ ...choice, request: hash(previousRequest) }))
+  assertRemembered(f.route(text), selection)
+  assert.equal(f.route(task).feedback, undefined)
+  assert.equal(f.pick(selection, { text }).feedback.status, "recorded")
+  assert.deepEqual(await filesBelow(f.feedbackDir), [current])
+  assertRemembered(f.route(task), selection, "similar")
 })

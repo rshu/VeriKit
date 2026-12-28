@@ -48,7 +48,7 @@ test("version guards depend on the minimum, even in projects targeting newer API
 
 test("guidance stays out of unrelated tasks, native work, conflict menus and feedback acknowledgments", () => {
   const network = route("Listen to network status", "network-kit")
-  for (const status of ["conflict", "uncertain"]) {
+  for (const status of ["conflict", "clarify", "uncertain"]) {
     assert.equal(uiGuidance({ ...network, routing: { status, relevant: true } }), "")
   }
   assert.equal(uiGuidance({ ...network, routing: { relevant: false } }), "")
