@@ -19,6 +19,10 @@ const filter = {
   scenario: "filter", all, matching, removed: "b",
   observed: { initial: all, filtered: matching, restored: all, filteredAgain: matching, afterChange: all.slice(2) },
 }
+const add = {
+  scenario: "add", all: ["a"], added: ["b", "c"],
+  observed: { initial: ["a"], afterFirst: ["a", "b"], afterSecond: ["a", "b", "c"] },
+}
 
 function workspace(t) {
   const cwd = mkdtempSync(join(tmpdir(), "verikit-arkui-"))
@@ -57,11 +61,28 @@ test("missing UI evidence, vacuous fixtures and invalid interactions cannot pass
   ]) assert.equal(verifyUITrace(input).status, "inconclusive")
 })
 
+test("a second insertion must render both added identities without a reload", () => {
+  assert.equal(verifyUITrace(add).status, "pass")
+  assert.equal(verifyUITrace({ ...add, position: "start", observed: {
+    initial: ["a"], afterFirst: ["b", "a"], afterSecond: ["c", "b", "a"],
+  } }).status, "pass")
+  for (const afterSecond of [["a", "b"], ["a", "c", "b"], ["a", "b", "b"]]) {
+    const result = verifyUITrace({ ...add, observed: { ...add.observed, afterSecond } })
+    assert.equal(result.status, "fail")
+    assert.equal(result.step, "afterSecond")
+  }
+  for (const invalid of [
+    { added: ["a", "b"] }, { added: ["b"] }, { added: ["b", "b"] },
+    { position: "unknown" }, { observed: { initial: ["a"], afterFirst: ["a", "b"] } },
+  ]) assert.equal(verifyUITrace({ ...add, ...invalid }).status, "inconclusive")
+})
+
 test("verify-ui accepts files and stdin and distinguishes failures from incomplete captures", t => {
   const file = join(workspace(t), "rendered list.json")
   writeFileSync(file, JSON.stringify(filter))
   for (const [path, input, code, status] of [
     [file, "", 0, "pass"],
+    ["-", JSON.stringify(add), 0, "pass"],
     ["-", JSON.stringify({ ...search, observed: { initial: [] } }), 1, "fail"],
     ["-", "compiled successfully", 2, "inconclusive"],
     ["-", "{}", 2, "inconclusive"],
@@ -76,6 +97,8 @@ test("guidance is specific to applicable ArkUI interactions", () => {
   assert.ok(arkUIListChecks("在待办列表中添加搜索框")?.search)
   assert.ok(arkUIListChecks("为待办事项添加搜索")?.search)
   assert.ok(arkUIListChecks("隐藏已完成任务")?.filter)
+  assert.match(arkUIListChecks("新增任务后列表偶尔不更新").add, /two distinct items/)
+  assert.match(arkUIListChecks("Fix creating a new todo item").implementation, /updated model/)
   const both = arkUIListChecks("Search the task list and filter by priority")
   assert.ok(both?.search && both?.filter)
   for (const task of [
@@ -85,6 +108,10 @@ test("guidance is specific to applicable ArkUI interactions", () => {
     "Search the codebase first. Add a label.",
     "Show a completed badge on each task row",
     "Add a Search icon to the toolbar",
+    "Add a task counter to the toolbar",
+    "Add a task list page",
+    "添加任务按钮",
+    "添加待办事项图标",
   ]) assert.equal(arkUIListChecks(task), undefined, task)
 })
 

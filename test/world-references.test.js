@@ -23,6 +23,26 @@ test("English HTTPS feed surfaces HTTP and list guides from the Chinese catalog"
   assert.ok(refs.arkui.slice(0, 2).some(title => /list|列表/i.test(title)))
 })
 
+test("English TodoList actions retrieve the distinct offline speech and haptic guides", () => {
+  const refs = references(
+    "In ArkTS, read an overdue task aloud and add a brief haptic pulse on completion.",
+    "core-speech-kit", "sensor-service-kit",
+  )
+  assert.equal(refs["core-speech-kit"][0], "文本转语音")
+  assert.match(refs["sensor-service-kit"][0], /振动.*ArkTS/)
+})
+
+test("framework and table operations have offline guidance even without a literal title match", () => {
+  assert.equal(references("Extend the Hypium suite for two independent IDs", "test-kit")["test-kit"][0], "Test Kit简介")
+  for (const request of ["Clear the pending_items table", "Close the ResultSet", "清空数据表中的条目"]) {
+    const [guide] = references(request + " (ArkTS)", "arkdata").arkdata
+    assert.equal(guide, "通过关系型数据库实现数据持久化 (ArkTS)")
+  }
+  const refs = references("Persist the visibility toggle, then refresh the online list.", "arkdata", "network-kit")
+  assert.equal(refs.arkdata[0], "应用数据持久化概述")
+  assert.equal(refs["network-kit"][0], "使用HTTP访问网络")
+})
+
 test("offline relational storage prefers its implementation guide over sync", () => {
   const task = "用鸿蒙 ArkTS 做一个购物清单页面，使用关系型数据库离线保存商品和数量，支持新增、修改和删除。"
   const local = references(task, "arkdata").arkdata

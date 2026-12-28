@@ -3,6 +3,8 @@ import * as yaml from "js-yaml"
 
 import {
   Contract,
+  ContractRoutingRules,
+  DeclarativePrerequisite,
   ParsedSkill,
   Postcondition,
   SAFETY_TIER_VALUES,
@@ -178,6 +180,11 @@ export function validateContract(raw: unknown): {
     if (t) contract.telemetry = t
   }
 
+  if (raw.routing !== undefined) {
+    const r = parseRoutingRules(raw.routing, warnings)
+    if (r) contract.routing = r
+  }
+
   return { contract, warnings }
 }
 
@@ -318,6 +325,46 @@ function parseTelemetry(
   )
   if (!collect) return undefined
   return { collect }
+}
+
+function parseRoutingRules(
+  raw: unknown,
+  warnings: string[],
+): ContractRoutingRules | undefined {
+  if (!isRecord(raw)) {
+    warnings.push("`contract.routing` is not a mapping; ignoring")
+    return undefined
+  }
+  const rules: ContractRoutingRules = {}
+  if (raw.permissions !== undefined) {
+    const perms = parseStringArray(raw.permissions, "contract.routing.permissions", warnings)
+    if (perms?.length) rules.permissions = perms.filter(p => /^ohos\.permission\.[A-Z0-9_]+$/.test(p))
+  }
+  if (raw.veto_phrases !== undefined) {
+    const vetoes = parseStringArray(raw.veto_phrases, "contract.routing.veto_phrases", warnings)
+    if (vetoes?.length) rules.veto_phrases = vetoes.filter(v => v.trim().length >= 2 && v.length <= 120)
+  }
+  if (raw.prerequisites !== undefined) {
+    if (!Array.isArray(raw.prerequisites)) {
+      warnings.push("`contract.routing.prerequisites` is not an array; ignoring")
+    } else {
+      const prereqs: DeclarativePrerequisite[] = []
+      for (let i = 0; i < raw.prerequisites.length; i++) {
+        const entry = raw.prerequisites[i]
+        if (!isRecord(entry) || typeof entry.kit !== "string" || !/^[a-z0-9][a-z0-9-]*$/.test(entry.kit) ||
+          typeof entry.reason !== "string" || !entry.reason.trim()) {
+          warnings.push(`\`contract.routing.prerequisites[${i}]\` is invalid; skipping`)
+          continue
+        }
+        const when = parseStringArray(entry.when, `contract.routing.prerequisites[${i}].when`, warnings)
+        if (!when?.length) continue
+        prereqs.push({ kit: entry.kit, reason: entry.reason.trim().slice(0, 160), when: when.filter(w => w.trim().length >= 2 && w.length <= 120) })
+      }
+      if (prereqs.length) rules.prerequisites = prereqs
+    }
+  }
+  if (!rules.permissions?.length && !rules.veto_phrases?.length && !rules.prerequisites?.length) return undefined
+  return rules
 }
 
 function isRecord(v: unknown): v is Record<string, unknown> {

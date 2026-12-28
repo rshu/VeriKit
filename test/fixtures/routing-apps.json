@@ -1,0 +1,381 @@
+{
+  "cases": [
+    {
+      "prompt": "Shopping assistant review. Write a release note explaining what the cart's new offline badge means. Documentation only.",
+      "required": [],
+      "optional": [],
+      "rationale": "Writing release notes requires no SDK access."
+    },
+    {
+      "prompt": "阅读器的书评详情里有个英文错字。只在产品文案表中把 reveiw 改成 review，不改应用。",
+      "required": [],
+      "optional": [],
+      "rationale": "A typo in an external copy sheet is not a localization API task."
+    },
+    {
+      "prompt": "In the shopping assistant's Python backend, add a database migration for delivery slots and a test for overlapping bookings.",
+      "required": [],
+      "optional": [],
+      "rationale": "Backend SQL and Python do not use the mobile SDK."
+    },
+    {
+      "prompt": "帮我把读书会活动的几条用户访谈按主题归类，总结三种大家不喜欢提醒的原因。",
+      "required": [],
+      "optional": [],
+      "rationale": "Research synthesis calls for no implementation."
+    },
+    {
+      "prompt": "Investigate why the price search test fixture has duplicate SKUs. Compare the two CSV files and give me the conflicting rows only.",
+      "required": [],
+      "optional": [],
+      "rationale": "Comparing data files is independent of mobile UI and file APIs."
+    },
+    {
+      "prompt": "只改仓库根目录的 CI 配置，让阅读器的构建产物保留七天。不要动设备端逻辑。",
+      "required": [],
+      "optional": [],
+      "rationale": "CI retention is a host workflow."
+    },
+    {
+      "prompt": "Explain how to calculate the median chapter length using these five sample counts. No app changes or SDK examples.",
+      "required": [],
+      "optional": [],
+      "rationale": "A standalone arithmetic explanation needs no platform Kit."
+    },
+    {
+      "prompt": "购物助手的 API 文档里用了旧域名。批量替换 Markdown 示例中的 HTTPS 地址，仅处理 docs 目录。",
+      "required": [],
+      "optional": [],
+      "rationale": "Editing documentation examples does not require an HTTP client."
+    },
+    {
+      "prompt": "In our HarmonyOS reader, remember the user's preferred line spacing across restarts using Preferences. The slider already works.",
+      "required": [
+        "arkdata"
+      ],
+      "optional": [],
+      "rationale": "Persistent Preferences storage is the only missing operation."
+    },
+    {
+      "prompt": "在鸿蒙购物助手里，把已经拿到的商品编号生成条形码图片返回给现有调用方。",
+      "required": [
+        "scan-kit"
+      ],
+      "optional": [],
+      "rationale": "Generating a barcode from an identifier is a scanning Kit capability. No image editing is requested."
+    },
+    {
+      "prompt": "For our HarmonyOS reading app, synthesize the currently selected paragraph into speech entirely offline. The selection string is ready.",
+      "required": [
+        "core-speech-kit"
+      ],
+      "optional": [],
+      "rationale": "Offline text-to-speech needs the synthesis engine. The input is plain text."
+    },
+    {
+      "prompt": "在 HarmonyOS 商城给现有订单列表加一个可折叠的日期分组标题，按下时只展开该组，数据已经分好组了。",
+      "required": [
+        "arkui"
+      ],
+      "optional": [],
+      "rationale": "This is an interactive list layout and local expansion state."
+    },
+    {
+      "prompt": "Build a HarmonyOS client helper that fetches the current book catalogue over HTTPS with a five-second timeout and returns the response body.",
+      "required": [
+        "network-kit"
+      ],
+      "optional": [],
+      "rationale": "The helper only performs an HTTP request."
+    },
+    {
+      "prompt": "在鸿蒙购物应用中按系统语言区域格式化金额，正确处理日元和欧元的小数位。调用方只要字符串。",
+      "required": [
+        "localization-kit"
+      ],
+      "optional": [],
+      "rationale": "Locale-aware currency formatting is the complete task."
+    },
+    {
+      "prompt": "In our HarmonyOS shopping app, post a local notification when an existing price watcher reports a discount. The watcher already supplies the text.",
+      "required": [
+        "notification-kit"
+      ],
+      "optional": [],
+      "rationale": "Only the device-local notification remains to be implemented."
+    },
+    {
+      "prompt": "为鸿蒙阅读器实现一个工具函数，对已加载的封面位图做居中裁剪并编码为 JPEG 字节数组。",
+      "required": [
+        "image-kit"
+      ],
+      "optional": [],
+      "rationale": "Cropping and encoding in memory are image operations."
+    },
+    {
+      "prompt": "In our HarmonyOS shopping assistant, decode a product barcode from a supplied bitmap and use the result to fetch the matching product via HTTP.",
+      "required": [
+        "scan-kit",
+        "network-kit"
+      ],
+      "optional": [],
+      "rationale": "Both barcode recognition and an HTTP request are required. The image is already available."
+    },
+    {
+      "prompt": "鸿蒙阅读器要新增书签侧栏，支持点击删除某一条，并将书签增删写入本地关系型数据库。",
+      "required": [
+        "arkui",
+        "arkdata"
+      ],
+      "optional": [],
+      "rationale": "An interactive sidebar and durable relational storage are separate deliverables."
+    },
+    {
+      "prompt": "In the HarmonyOS reader, let users select a page photo from the system album, run OCR on the selected page and read the recognized text aloud offline.",
+      "required": [
+        "media-library-kit",
+        "core-vision-kit",
+        "core-speech-kit"
+      ],
+      "optional": [
+        "image-kit"
+      ],
+      "rationale": "The flow requires photo selection, OCR and speech synthesis. Decoding may also be needed to adapt the selected image."
+    },
+    {
+      "prompt": "在鸿蒙购物助手上获取设备当前位置，然后在地图上标出用户和最近的取货点。取货点坐标已经算好。",
+      "required": [
+        "location-kit",
+        "map-kit"
+      ],
+      "optional": [
+        "arkui"
+      ],
+      "rationale": "Device position and map rendering are essential. An ArkUI host may already be in place."
+    },
+    {
+      "prompt": "For HarmonyOS, query saved reading highlights from the local relational database and export them to a text file at a user-selected destination.",
+      "required": [
+        "arkdata",
+        "core-file-kit"
+      ],
+      "optional": [],
+      "rationale": "Both querying the database and choosing and writing a file are explicit."
+    },
+    {
+      "prompt": "为鸿蒙商城下载订单的电子发票 PDF，使用 HTTPS 请求，然后在应用内预览该 PDF。",
+      "required": [
+        "network-kit",
+        "pdf-kit"
+      ],
+      "optional": [
+        "core-file-kit",
+        "arkui"
+      ],
+      "rationale": "Network retrieval and PDF preview are essential. A temporary file or UI container depends on the implementation."
+    },
+    {
+      "prompt": "In our HarmonyOS shopping app, render a new stock ticker row with price and quantity, update it via WebSocket and cache the most recent quote in Preferences.",
+      "required": [
+        "arkui",
+        "network-kit",
+        "arkdata"
+      ],
+      "optional": [],
+      "rationale": "Rendering, a live socket and persistent Preferences are three independent capabilities."
+    },
+    {
+      "prompt": "鸿蒙阅读器需要把读书会日期按系统语言格式化为可读文本，并把含这段文本的邀请发给其他应用，使用系统分享面板。",
+      "required": [
+        "localization-kit",
+        "share-kit"
+      ],
+      "optional": [],
+      "rationale": "Locale-aware date formatting and sharing across applications are both requested. There is no calendar write."
+    },
+    {
+      "prompt": "The trip editor already supplies a list of flights in UTC minutes. Write a pure helper that flags layovers under 45 minutes and returns the two flight IDs for each warning.",
+      "required": [],
+      "optional": [],
+      "rationale": "Adjacent interval arithmetic on supplied values needs no platform integration."
+    },
+    {
+      "prompt": "在行程详情里嵌入航空公司的改签网页，网页提交成功时通过 JS 桥把新的订单号交给现有回调。",
+      "required": [
+        "arkweb"
+      ],
+      "optional": [],
+      "rationale": "An embedded web page and its JavaScript bridge belong to the same web capability. The host and callback exist."
+    },
+    {
+      "prompt": "When a traveler signs in with their Huawei ID, put the returned refresh token in the device's secure credential store. Our existing sign-in button already calls this service.",
+      "required": [
+        "account-kit",
+        "asset-store-kit"
+      ],
+      "optional": [],
+      "rationale": "Provider sign-in and protected token storage are separate responsibilities. Rendering is already wired."
+    },
+    {
+      "prompt": "给订票页面的测试数据补五条行程，覆盖同城不同机场、跨夜转机和没有行李额度的情况。只改现有 JSON 样例。",
+      "required": [],
+      "optional": [],
+      "rationale": "Editing static fixture data involves no SDK behavior."
+    },
+    {
+      "prompt": "Let a traveler highlight and annotate a seat assignment in an already-open PDF boarding pass. The document is already loaded in our viewer.",
+      "required": [
+        "pdf-kit"
+      ],
+      "optional": [],
+      "rationale": "The work is confined to PDF annotation in an existing viewer."
+    },
+    {
+      "prompt": "用户从系统相册选一张旅行封面后，把图片裁成正方形并编码为 JPEG，返回给现有上传模块。",
+      "required": [
+        "media-library-kit",
+        "image-kit"
+      ],
+      "optional": [],
+      "rationale": "System photo selection and image transformation plus encoding have separate owners. Upload is already implemented."
+    },
+    {
+      "prompt": "Tighten the English wording on the check-in help page. Give me three short alternatives for the paragraph about an expired boarding pass.",
+      "required": [],
+      "optional": [],
+      "rationale": "Writing copy creates no app behavior."
+    },
+    {
+      "prompt": "已知酒店经纬度，请计算从手机当前位置走到酒店的步行路线。位置权限已经授予，直接把路线数据交给现有地图页。",
+      "required": [
+        "location-kit",
+        "map-kit"
+      ],
+      "optional": [],
+      "rationale": "Acquiring the device position and computing a walking route are distinct. Authorization and the map view are already provided."
+    },
+    {
+      "prompt": "Use the system Bluetooth APIs to discover nearby baggage tags advertising our service UUID and stop scanning once the existing screen closes. The screen already passes in a cancellation callback.",
+      "required": [
+        "connectivity-kit"
+      ],
+      "optional": [],
+      "rationale": "Bluetooth discovery and cancellation belong to connectivity. No new lifecycle wiring is requested."
+    },
+    {
+      "prompt": "把行程排序函数改成先按出发时间排，相同时间按原来顺序排。输入都是数字时间戳，返回一个新数组。",
+      "required": [],
+      "optional": [],
+      "rationale": "Stable sorting of supplied timestamps requires no SDK-specific service."
+    },
+    {
+      "prompt": "Fetch departure changes over HTTPS from our airline endpoint and post a local system notification only if the boarding gate changed. The caller supplies the previous gate and handles notification permission.",
+      "required": [
+        "network-kit",
+        "notification-kit"
+      ],
+      "optional": [],
+      "rationale": "HTTP retrieval and local notification delivery are independent capabilities. Prior state is supplied."
+    },
+    {
+      "prompt": "在桌面增加一个行程服务卡片，显示已由应用提供的下一班航班号和起飞时间。沿用现有卡片模板和数据接口。",
+      "required": [
+        "form-kit"
+      ],
+      "optional": [],
+      "rationale": "A home screen service card owns the change. The template and data source are already available."
+    },
+    {
+      "prompt": "I have two variants of the itinerary import format. Review the supplied schemas for backwards compatibility and list which fields would break older exports.",
+      "required": [],
+      "optional": [],
+      "rationale": "A static schema review needs no runtime service."
+    },
+    {
+      "prompt": "从出境游费用列表的现有回调里，把金额按手机当前地区显示为当地格式，保留传入的原币种。",
+      "required": [
+        "localization-kit"
+      ],
+      "optional": [],
+      "rationale": "Locale-sensitive currency display requires formatting. Currency conversion and UI work are outside scope."
+    },
+    {
+      "prompt": "Given the decoded image of a station sign, run on-device OCR and copy the recognized platform name to the system clipboard when the traveler confirms.",
+      "required": [
+        "core-vision-kit",
+        "basic-services-kit"
+      ],
+      "optional": [],
+      "rationale": "Text recognition on a supplied image and clipboard writing are separate. Image acquisition and decoding are already done."
+    },
+    {
+      "prompt": "请把 README 中介绍酒店收藏、路线规划和天气预报的三段文字合并，控制在 120 个字以内。",
+      "required": [],
+      "optional": [],
+      "rationale": "The output is documentation only. The named capabilities describe existing features."
+    },
+    {
+      "prompt": "For each saved destination, get tomorrow's hourly precipitation forecast using its existing coordinates. Return the forecasts to our trip planner.",
+      "required": [
+        "weather-service-kit"
+      ],
+      "optional": [],
+      "rationale": "Precipitation forecasts are the responsibility of the weather service. Coordinates are given."
+    },
+    {
+      "prompt": "在搭伴出行功能中，让用户从系统通讯录选择一位同行人，再用所选号码打开系统拨号盘，由用户决定是否拨出。",
+      "required": [
+        "contacts-kit",
+        "telephony-kit"
+      ],
+      "optional": [],
+      "rationale": "Selecting a real contact and opening the system dialer require separate SDK features."
+    },
+    {
+      "prompt": "Draft a troubleshooting checklist for the support team explaining how to distinguish a missing booking reference from an expired one, using the attached business rules.",
+      "required": [],
+      "optional": [],
+      "rationale": "The deliverable is a support checklist based on existing rules."
+    },
+    {
+      "prompt": "根据传入的车票兑换字符串生成一个二维码，交还给已经写好的展示控件。",
+      "required": [
+        "scan-kit"
+      ],
+      "optional": [],
+      "rationale": "QR generation is covered by the code recognition and generation Kit. Rendering already exists."
+    },
+    {
+      "prompt": "Let travelers choose a trip backup with the system file picker, then insert its parsed stops into our local relational database. The archive parser is already implemented.",
+      "required": [
+        "core-file-kit",
+        "arkdata"
+      ],
+      "optional": [],
+      "rationale": "User file selection and local relational writes are distinct. No archive parser changes are needed."
+    },
+    {
+      "prompt": "酒店订单金额都以分为单位传入。写一个纯函数按人数平分，剩下的几分钱按名单顺序分配，返回每个人应付的分数。",
+      "required": [],
+      "optional": [],
+      "rationale": "Integer arithmetic and deterministic distribution operate solely on supplied values."
+    },
+    {
+      "prompt": "Add pinch-to-zoom and drag gestures to our existing declarative luggage layout component, keeping the current zoom level in view state.",
+      "required": [
+        "arkui"
+      ],
+      "optional": [],
+      "rationale": "Declarative gestures and component state are a UI change. The prompt does not require raw device input handling."
+    },
+    {
+      "prompt": "用手机的指纹认证确认本人身份，成功后从安全凭据存储中取出已保存的会员令牌，交给现有值机流程。",
+      "required": [
+        "user-authentication-kit",
+        "asset-store-kit"
+      ],
+      "optional": [],
+      "rationale": "Biometric verification and retrieval of a protected token have separate owners. The check-in process already exists."
+    }
+  ]
+}

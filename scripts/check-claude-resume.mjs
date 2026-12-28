@@ -10,8 +10,7 @@ import { fileURLToPath } from "node:url"
 
 const root = resolve(process.argv[2] ?? fileURLToPath(new URL("../", import.meta.url)))
 const task = "Make an HTTP GET request and render a JSON list."
-const kits = ["network-kit", "arkui"]
-const menu = "Which Kits should I use?\n1. Recipe http-fetch-and-render [network-kit, arkui, arkts].\n3. Your own Kit list."
+const kits = ["network-kit", "arkui", "arkts"]
 const inherited = Object.fromEntries(Object.entries(process.env).filter(([key]) =>
   /^(path|pathext|systemroot|windir|comspec|tmpdir|temp|tmp|lang)$/i.test(key),
 ))
@@ -56,9 +55,11 @@ const server = createServer(async (request, response) => {
     const body = JSON.parse(raw)
     const contexts = body.messages.flatMap(message => Array.isArray(message.content) ? message.content : [])
     const route = contexts.map(block => hookRoute(block.text)).filter(Boolean).at(-1)
-    assert.equal(route?.task, task, "Claude’s model request should include the route for the original task")
+    // Current user text is already present on automatic reuse. Only a menu
+    // or a confirmation following a bare selection needs to repeat the task.
+    assert.equal(route?.task, route?.routing.status === "remembered" ? undefined : task)
     seenRoutes.push(route.routing.status)
-    sendModelReply(response, body, route.routing.status === "conflict" ? menu : "I’ll use the confirmed Kits.")
+    sendModelReply(response, body, route.routing.status === "conflict" ? route.routing.directive : "I’ll use the confirmed Kits.")
   } catch (error) {
     fixtureError = error
     response.writeHead(400, { "content-type": "application/json" }).end(JSON.stringify({
@@ -76,7 +77,8 @@ async function turn(prompt, resume) {
   ], {
     cwd: scratch,
     env: {
-      ...inherited, CLAUDE_CONFIG_DIR: join(scratch, "config"),
+      ...inherited, HOME: scratch, USERPROFILE: scratch, VERIKIT_DOCS_CACHE_DIR: join(scratch, "docs"),
+      CLAUDE_CONFIG_DIR: join(scratch, "config"),
       CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: "1", DISABLE_AUTOUPDATER: "1",
       VERIKIT_DOCS_MODE: "offline",
       VERIKIT_FEEDBACK_DIR: join(scratch, "feedback"),
@@ -132,7 +134,7 @@ try {
   await once(server, "listening")
   const first = await turn(task)
   assert.equal(first.route?.routing.status, "conflict")
-  const second = await turn("Use network-kit and arkui.", first.session)
+  const second = await turn("Use network-kit, arkui and arkts.", first.session)
   assert.equal(second.session, first.session)
   assert.equal(second.route?.routing.status, "confirmed")
   assert.equal(second.route.task, task)

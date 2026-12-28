@@ -34,6 +34,7 @@ function hookFixture(t, { feedbackAvailable = true, feedbackScope = initialFeedb
     mkdirSync(join(root, 'skills', name), { recursive: true })
   }
   cpSync(join(pluginRoot, hookDirectory), join(root, hookDirectory), { recursive: true })
+  cpSync(join(pluginRoot, 'integrations', 'context-budget.js'), join(root, 'integrations', 'context-budget.js'))
   cpSync(join(pluginRoot, 'integrations', 'routing.js'), join(root, 'integrations', 'routing.js'))
   cpSync(join(pluginRoot, 'integrations', 'implementation-guidance.js'), join(root, 'integrations', 'implementation-guidance.js'))
   cpSync(join(pluginRoot, 'integrations', 'kit-module-aliases.js'), join(root, 'integrations', 'kit-module-aliases.js'))
@@ -167,6 +168,22 @@ test('automatic routes abstain on unrelated prompts and proceed directly on agre
   assert.match(guidance, /adaptive_kits/)
   assert.match(guidance, /official_references/)
   assert.doesNotMatch(guidance, /menu|wait for/i)
+})
+
+test('a recipe name alone cannot authorize changed Kits or a conflicting numbered reply', t => {
+  const { invoke, feedbackRecords } = hookFixture(t)
+  for (const [last_assistant_message, prompt] of [
+    [recipeMenu.replace('ability-kit, arkts', 'arkdata'), 'Option 1'],
+    [recipeMenu.replace('ringtone-kit or share-kit', 'network-kit'), '2'],
+    [recipeMenu, 'Option 1: arkdata'],
+    [recipeMenu, 'Option 2: arkdata'],
+    [recipeMenu, 'Option 4: arkdata'],
+  ]) {
+    invoke('UserPromptSubmit', { prompt: initialTask })
+    invoke('Stop', { last_assistant_message })
+    assert.deepEqual(invoke('UserPromptSubmit', { prompt }), { continue: true })
+  }
+  assert.deepEqual(feedbackRecords(), [])
 })
 
 test('normal exits preserve a shown menu for the same resumed session', t => {

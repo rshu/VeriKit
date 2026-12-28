@@ -127,6 +127,21 @@ test("Codex keeps routing conflicts pending and offers the explicit skill for th
   assert.match(context, /verikit remember/)
 })
 
+test("Codex presents complete overlapping options and asks for clarification without suggesting a save", async t => {
+  const { invoke } = await fixture(t)
+  const task = "先让我决定使用 ArkUI + Share Kit + User Authentication Kit 还是 ArkUI + Share Kit。"
+  const menu = readRoute(invoke({ prompt: task }))
+  assert.equal(menu.route.routing.status, "conflict")
+  assert.deepEqual(menu.route.routing.choices.map(option => option.toSorted()),
+    [["arkui", "share-kit", "user-authentication-kit"], ["arkui", "share-kit"]])
+  assert.match(menu.context, /Keep every numbered Kit list intact/)
+  const { route, context } = readRoute(invoke({ prompt: "新增一个按钮，先实现指纹认证再打开系统分享面板。禁止使用 User Authentication Kit。" }))
+  assert.equal(route.routing.status, "clarify")
+  assert.deepEqual(route.coverage.blocked, ["user-authentication-kit"])
+  assert.match(context, /Wait for clarification/)
+  assert.doesNotMatch(context, /verikit remember|wait for the user to choose|adaptive_kits skill_path/)
+})
+
 test("Codex remembers a direct user command and uses the choice in a later session", async t => {
   const { invoke } = await fixture(t)
   const task = "Make an HTTP GET request and render a JSON list."

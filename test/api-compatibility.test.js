@@ -1,6 +1,31 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { projectHuaweiArticle } from "../src/documentation/api-compatibility.ts"
+import { exceedsApi, filterBundledGuide, projectHuaweiArticle } from "../src/documentation/api-compatibility.ts"
+
+test("bundled release markers exclude future sections, rows and unlabeled examples without promoting guides", () => {
+  const guide = [
+    "# Guide",
+    "## Current",
+    "| working | available |",
+    "| future^26.0.1+^ | unsupported |",
+    "```",
+    "// Requires API version 26.0.1.",
+    "future();",
+    "```",
+    "## Later^26.1.0+^",
+    "Parent and child excluded.",
+    "### Child",
+    "Unsupported.",
+  ].join("\n")
+  assert.equal(projectHuaweiArticle(guide, "26.0.0").status, "unverified")
+  assert.equal(filterBundledGuide(guide, "26.0.0", "arkui", "Guide"), "# Guide\n## Current\n| working | available |")
+  assert.equal(filterBundledGuide(guide, "26.1.0", "arkui", "Guide"), guide)
+  assert.equal(filterBundledGuide("# Guide^18+^\nUnavailable.", "12", "arkui", "Guide"), undefined)
+  assert.equal(exceedsApi("26.0.1", "26.0.0"), true)
+  assert.equal(exceedsApi("26.0.0", "26.0.1"), false)
+  assert.equal(exceedsApi("18", "5.1.0(18)"), false)
+  assert.equal(exceedsApi("18", undefined), false)
+})
 
 test("Huawei superscripts omit newer API sections, nested content, and fields", () => {
   const markdown = [
@@ -24,6 +49,9 @@ test("Huawei superscripts omit newer API sections, nested content, and fields", 
     "",
     "## preferences.getPreferences",
     "Still works without an options object.",
+    "```ts",
+    "const unsupported = {storageType: preferences.StorageType.GSKV};",
+    "```",
     "",
     "| Parameter | Type | Description |",
     "| --- | --- | --- |",
@@ -32,6 +60,7 @@ test("Huawei superscripts omit newer API sections, nested content, and fields", 
   const result = projectHuaweiArticle(markdown, "12")
   assert.equal(result.status, "projected")
   assert.equal(result.minimumApi, "9")
+  assert.equal(result.highestAnnotatedApi, "10")
   assert.equal(result.removedSections, 2)
   assert.equal(result.removedRows, 2)
   assert.doesNotMatch(result.content, /StorageType|Members|GSKV|storageType|stageOnly/)
@@ -42,6 +71,8 @@ test("Huawei superscripts omit newer API sections, nested content, and fields", 
 
   const newer = projectHuaweiArticle(markdown, "5.1.0(18)")
   assert.equal(newer.status, "projected")
+  assert.equal(newer.highestAnnotatedApi, "18")
+  assert.match(newer.content, /const unsupported/)
   assert.match(newer.content, /StorageType\^18\+\^/)
   assert.match(newer.content, /storageType\^18\+\^/)
   assert.match(newer.content, /dataGroupId和storageType为可选字段/)

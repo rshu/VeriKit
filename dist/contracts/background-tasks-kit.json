@@ -108,6 +108,12 @@
         "postconditions_satisfied",
         "final_user_success_label"
       ]
+    },
+    "routing": {
+      "permissions": [
+        "ohos.permission.KEEP_BACKGROUND_RUNNING",
+        "ohos.permission.PUBLISH_AGENT_REMINDER"
+      ]
     }
   }
 }

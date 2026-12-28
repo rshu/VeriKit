@@ -43,7 +43,7 @@ function object(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value)
 }
 
-async function regularText(path: string, maxBytes: number): Promise<string | undefined> {
+export async function regularText(path: string, maxBytes: number): Promise<string | undefined> {
   let file: Awaited<ReturnType<typeof open>> | undefined
   try {
     const entry = await lstat(path)

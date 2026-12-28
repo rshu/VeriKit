@@ -39,6 +39,12 @@ jobs:
       - run: npm ci
       - run: npm run check:build
       - run: npm test
+      - name: Check all bundled recipe pairs
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          node scripts/recipe-catalog.mjs
+          node scripts/recipe-audit.mjs --strict > "$RUNNER_TEMP/recipe-audit.json"
+          node -e 'console.log(require(process.argv[1]).summary)' "$RUNNER_TEMP/recipe-audit.json"
 
   claude:
     name: Claude Code

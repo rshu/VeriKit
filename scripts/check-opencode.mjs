@@ -208,7 +208,7 @@ try {
     } },
   }))
   const env = {
-    ...inherited, XDG_CONFIG_HOME: config, XDG_CACHE_HOME: join(scratch, "cache"),
+    ...inherited, HOME: scratch, USERPROFILE: scratch, XDG_CONFIG_HOME: config, XDG_CACHE_HOME: join(scratch, "cache"),
     XDG_DATA_HOME: join(scratch, "data"), XDG_STATE_HOME: join(scratch, "state"),
     TMPDIR: temp, TEMP: temp, TMP: temp, OPENCODE_DB: ":memory:", OPENCODE_DISABLE_FREE_MODELS: "1",
     VERIKIT_DOCS_MODE: "offline", VERIKIT_DOCS_CACHE_DIR: join(scratch, "docs"), NO_PROXY: "*",
@@ -227,7 +227,7 @@ try {
   assert.equal(await realpath(automatic.bundled_skills.arkdata), join(await realpath(pluginRoot), "skills", "arkdata", "SKILL.md"))
   await access(automatic.bundled_skills.arkdata)
   const first = automatic.deep_references.arkdata[0]
-  await access(join(dirname(automatic.bundled_skills.arkdata), first.path))
+  await access(first.local_path ?? join(dirname(automatic.bundled_skills.arkdata), first.path))
 
   since = requests.length
   await run(unrelated, cwd, env)

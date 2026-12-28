@@ -58,32 +58,51 @@ const IO_STOPWORDS = new Set([
   "metadata", "info", "context",
 ])
 
+const SHORT_IO_TERMS = new Set([
+  "uri", "pcm", "yuv", "rgb", "pdf", "rdb", "ble", "nfc", "gps", "hdr", "wav", "mp4", "jpg", "png", "svg", "dom", "url",
+])
+
+const CJK_IO_STOPWORDS = new Set([
+  "数据", "文件", "对象", "列表", "类型", "参数", "信息", "配置", "结果",
+  "内容", "路径", "名称", "状态", "返回", "输入", "输出", "可选", "必须",
+  "相关", "用于", "包含", "支持", "应用", "系统", "设备", "接口", "方法",
+])
+
 function ioTokens(s: string): string[] {
   const out: string[] = []
   const matches = s.toLowerCase().match(/[a-z][a-z0-9_-]{2,}/g) ?? []
   for (const m of matches) {
     if (IO_STOPWORDS.has(m)) continue
-    if (m.length < 4) continue
+    if (m.length < 4 && !SHORT_IO_TERMS.has(m)) continue
     out.push(m)
+  }
+  const cjkRuns = s.match(/[\u4e00-\u9fff]{2,}/g) ?? []
+  for (const run of cjkRuns) {
+    for (let i = 0; i < run.length - 1; i++) {
+      const bg = run.slice(i, i + 2)
+      if (!CJK_IO_STOPWORDS.has(bg)) out.push(bg)
+    }
   }
   return out
 }
 
 /**
  * True if any token of `aOutputs` matches any token of `bInputs`. Token
- * matching is bidirectional word-prefix or word-suffix at length ≥ 4 —
- * same heuristic the trigger matcher uses for clause-vs-haystack.
+ * matching is bidirectional word-prefix or word-suffix at length ≥ 4 for
+ * Latin tokens, and exact bigram match for CJK tokens and short I/O acronyms.
  */
 function ioMatches(aOutputs: string[], bInputs: string[]): string[] {
   const aTokens = aOutputs.flatMap(ioTokens)
   const bTokens = bInputs.flatMap(ioTokens)
   const matched: string[] = []
   for (const at of aTokens) {
+    const atLatin = /^[a-z]/.test(at)
     for (const bt of bTokens) {
       if (at === bt) {
         matched.push(at)
         break
       }
+      if (!atLatin || !/^[a-z]/.test(bt)) continue
       if (at.length >= 4 && (bt.startsWith(at) || bt.endsWith(at))) {
         matched.push(at)
         break

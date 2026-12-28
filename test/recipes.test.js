@@ -7,6 +7,7 @@ import test from "node:test"
 import { fileURLToPath } from "node:url"
 import { routeContext } from "../integrations/routing.js"
 import { extractKitEvidence } from "../src/recipes/evidence.ts"
+import { matchesRecipeRequirements } from "../src/recipes/review.ts"
 
 const cli = fileURLToPath(new URL("../dist/verikit-cli.js", import.meta.url))
 const feature = `import { notificationManager as notifications } from '@kit.NotificationKit';
@@ -146,6 +147,15 @@ test("extract, review, and route corpus recipes without treating copies as indep
   const unrelated = ok(run(["route", "--task", "Write a Python greeting", "--compose"], routeEnv))
   assert.equal(unrelated.routing.relevant, false)
 
+  // A legacy review has no paired negative tests. Even a near-verbatim
+  // trigger cannot introduce a launch handler without evidence for it.
+  const narrow = "Publish a calibration notification using Notification Kit."
+  const broad = { ...recipe, when: [narrow] }
+  const legacy = await put(root, "legacy.json", JSON.stringify({ ...catalog, compositions: [broad] }))
+  const basic = ok(run(["route", "--task", narrow, "--workspace", old, "--compose"], { VERIKIT_COMPOSITIONS_FILE: legacy }))
+  assert.deepEqual(basic.bundle, ["notification-kit"])
+  assert.deepEqual(basic.compositions, [])
+
   await put(old, main, feature + "\nalert();")
   const stale = run(compile, env)
   assert.equal(stale.status, 1)
@@ -284,5 +294,103 @@ export function request() { return http.createHttp(); }`)
     const stale = run(compile, env)
     assert.equal(stale.status, 1)
     assert.match(stale.stderr, /missing or changed source evidence/)
+  }
+})
+
+test("recipe requirements use literal phrases and reject incomplete or malformed groups", () => {
+  const rule = { requirements: [["file", "文件"], ["fs.read", "读取"]] }
+  assert.equal(matchesRecipeRequirements(rule, "Use fs.read to read the file."), true)
+  assert.equal(matchesRecipeRequirements(rule, "读取配置文件。"), true)
+  assert.equal(matchesRecipeRequirements(rule, "Use fs.read to read the profile."), false)
+  assert.equal(matchesRecipeRequirements(rule, "Use fsXread to read the file."), false)
+  assert.equal(matchesRecipeRequirements({ requirements: [[]] }, "Read a file."), false)
+  assert.equal(matchesRecipeRequirements({ routing_tests: {} }, "Read a file."), false)
+})
+
+test("reviewed recipes require held-out adoption and reject neighboring actions before publication", async t => {
+  const root = await mkdtemp(join(tmpdir(), "verikit-review-"))
+  t.after(() => rm(root, { recursive: true, force: true }))
+  const corpus = await project(root, "TaskReminders", 12, {
+    "entry/src/main/ets/Reminder.ets": `import notifications from '@ohos.notificationManager';
+@Entry
+@Component
+struct Reminder {
+  dismiss() { notifications.cancel(101); }
+  build() {
+    Column() {
+      Button('Dismiss').onClick(() => this.dismiss());
+    }
+  }
+}`,
+  })
+  const env = { VERIKIT_FEEDBACK: "workspace", VERIKIT_FEEDBACK_MAX_AGE_DAYS: "", VERIKIT_FEEDBACK_DIR: join(root, "choices"),
+    VERIKIT_COMPOSITIONS_FILE: join(dirname(cli), "compositions", "recipes.json") }
+  const report = ok(run(["extract-recipes", "--corpus", corpus], env))
+  const source = report.candidates.find(item => item.id === "arkui+notification-kit")
+  assert.equal(source.observations.length, 1)
+  const skills = ["notification-kit", "arkui"]
+  const when = ["Cancel a reminder notification when the user taps an ArkUI button.", "点击 ArkUI 按钮取消提醒通知。"]
+  const tests = {
+    positive: ["Dismiss a reminder notification by tapping an ArkUI button.", "在 ArkUI 中点按按钮撤销提醒通知。"],
+    negative: ["Cancel a reminder edit when the user taps an ArkUI button.", "点击 ArkUI 按钮取消编辑提醒。"],
+  }
+  const entry = { id: "dismiss-on-tap", name: "Cancel a reminder notification from a button", skills, when,
+    evidence_id: source.observations[0].id, notes: "Cancel the published notification from the button handler.",
+    reviewed_at: "2026-12-14", reviewed_by: "Fixture reviewer" }
+  const reviewFile = join(root, "review.json")
+  const compile = (version, recipe) => put(root, "review.json", JSON.stringify({
+    format: "verikit-recipe-reviews/" + version, recipes: [recipe],
+  })).then(() => run(["compile-recipes", "--corpus", corpus, "--reviews", reviewFile], env))
+  const flags = ["--workspace", corpus, "--task", when[0]]
+  const route = (text, options = env) => ok(run(["route", "--workspace", corpus, "--task", text, "--compose", "--deep"], options))
+  assert.equal(ok(run(["route", ...flags, "--deep", "--kit", skills.join(","), "--remember"], env)).feedback.status, "recorded")
+  const { feedback_choice } = ok(run(["review-feedback", ...flags], env))
+  assert.deepEqual(feedback_choice, { kits: skills })
+  assert.equal(route(when[0]).bundle_source, "feedback")
+  assert.ok(!route(tests.positive[0]).compositions.some(recipe => recipe.id === entry.id))
+  const reviewed = { ...entry, feedback_choice,
+    roles: { "notification-kit": "Cancel a notification by ID", arkui: "Bind the button click" },
+    requirements: [["notification", "通知"], ["button", "按钮"]], tests }
+  for (const [override, error] of [
+    [{ roles: { arkui: "Button" } }, /a role/],
+    [{ feedback_choice: { kits: ["arkui"] } }, /feedback choice/],
+    [{ requirements: [["button", "按钮"]] }, /failed negative routing test/],
+    [{ requirements: [["button"], ["unmatched"]] }, /failed trigger routing test/],
+    [{ tests: { ...tests, positive: ["Please " + when[0]] } }, /held out/],
+    [{ tests: { ...tests, positive: ["Render a calendar page."] } }, /failed positive routing test/],
+    [{ tests: { ...tests, negative: ["Bake a cake."] } }, /near-negative/],
+    [{ tests: { ...tests, negative: [] } }, /near-negative/],
+    [{ evidence_id: "missing" }, /missing or changed source/],
+  ]) {
+    const failed = await compile("v2", { ...reviewed, ...override })
+    assert.equal(failed.status, 1)
+    assert.equal(failed.stdout, "")
+    assert.match(failed.stderr, error)
+  }
+  assert.match((await compile("v1", reviewed)).stderr, /requires verikit-recipe-reviews\/v2/)
+  const catalog = ok(await compile("v2", reviewed))
+  const approved = catalog.compositions.at(-1)
+  assert.equal(approved.lifecycle.status, "reviewed")
+  assert.deepEqual(approved.support, { observations: 1, independent_projects: 1, api_versions: ["12"], feedback_choice: true })
+  assert.deepEqual(approved.routing_tests, { positive: 2, negative: 2 })
+  assert.deepEqual(approved.roles, reviewed.roles)
+  for (const prompt of [...tests.positive, ...tests.negative]) assert.ok(!JSON.stringify(catalog).includes(prompt))
+  assert.equal(ok(run(["forget-feedback", ...flags], env)).status, "forgotten")
+  for (const compiled of [catalog, ok(await compile("v1", entry))]) {
+    const path = await put(root, "compiled.json", JSON.stringify(compiled))
+    const options = { ...env, VERIKIT_COMPOSITIONS_FILE: path }
+    for (const prompt of [...when, ...tests.positive]) {
+      const picked = route(prompt, options)
+      assert.equal(picked.bundle_source, "recipe")
+      assert.deepEqual(picked.bundle, skills)
+      assert.equal(picked.compositions[0].id, entry.id)
+    }
+    for (const prompt of tests.negative) {
+      const previous = route(prompt)
+      const after = route(prompt, options)
+      assert.ok(!after.compositions.some(recipe => recipe.id === entry.id))
+      assert.deepEqual(after.bundle, previous.bundle)
+      assert.equal(after.routing.status, previous.routing.status)
+    }
   }
 })

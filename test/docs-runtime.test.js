@@ -78,6 +78,41 @@ test("a new article can be selected from the official index and read as local Ma
   assert.ok(f.calls.every(({ url }) => !url.includes("Use%20Calendar")))
 })
 
+test("a one-slot scoped worker fetches the indexed List API before an unversioned overview", async t => {
+  const f = fixture(t)
+  const api = host + "/doc/doccenter-references/api/ts-container-list.md"
+  const requests = []
+  const result = await f.lookup("auto", {
+    task: "创建列表 (List)", refsByKit: { arkui: [] }, sdkScoped: true, background: true, articleLimit: 1,
+    async fetchResource(url) {
+      if (url.endsWith(".md")) requests.push(url)
+      const text = url === references ? "# API Index\n- [References-ArkUI-List](" + api + "): List\n" :
+        url === api ? "# List\n该组件从API version 7开始支持。" : bodies.get(url)
+      return { status: "ok", url, text }
+    },
+  })
+  assert.deepEqual(requests, [api])
+  assert.equal(result.official_references.arkui[0].url, api)
+})
+
+test("a one-slot worker honors a moved Preferences API before spending the article budget", async t => {
+  const f = fixture(t)
+  const moved = host + "/doc/doccenter-references/api/preferences-current.md"
+  const title = "@ohos.data.preferences (用户首选项)"
+  const requested = []
+  const result = await f.lookup("auto", {
+    task: "通过用户首选项实现数据持久化 (ArkTS)", refsByKit: { arkdata: [] }, sdkScoped: true, background: true, articleLimit: 1,
+    async fetchResource(url) {
+      if (url.endsWith(".md")) requested.push(url)
+      const text = url === references ? "# API Index\n- [References-ArkData-" + title + "](" + moved + "): " + title + "\n" :
+        url === moved ? "# Preferences\n本模块首批接口从API version 9开始支持。" : bodies.get(url)
+      return { status: "ok", url, text }
+    },
+  })
+  assert.deepEqual(requested, [moved])
+  assert.equal(result.official_references.arkdata[0].url, moved)
+})
+
 test("force refresh uses validators and offline mode can read a stale snapshot", async t => {
   const f = fixture(t)
   await f.lookup("auto")

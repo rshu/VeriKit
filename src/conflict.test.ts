@@ -17,6 +17,14 @@ test("conflict: recipe matched but ranker-top NOT in recipe.skills", () => {
   assert.equal(c.top_in_recipe, false)
 })
 
+test("a shared leader cannot mask a missing responsibility", () => {
+  const ranked = [r("share-kit", .85), r("user-authentication-kit", .7)]
+  const result = classifyConflict(ranked, [rec("share", ["share-kit", "arkui"], .9)], .4,
+    ["share-kit", "arkui", "user-authentication-kit"])
+  assert.equal(result.top_in_recipe, true)
+  assert.equal(result.status, "conflict")
+})
+
 test("single_kit: no recipe, confident top", () => {
   const c = classifyConflict([r("arkdata", 0.5)], [], 0.4)
   assert.equal(c.status, "single_kit")

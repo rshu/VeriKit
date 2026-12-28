@@ -134,8 +134,13 @@ test("OpenCode directs the model to readable TodoList guides without native Kit 
     assert.deepEqual(route.bundle, [kit])
     const first = route.deep_references[kit][0]
     assert.match(first.title, guide)
-    const path = join(dirname(route.bundled_skills[kit]), first.path)
-    assert.ok((await readFile(path, "utf8")).length)
+    const path = first.local_path ?? join(dirname(route.bundled_skills[kit]), first.path)
+    const guideText = await readFile(path, "utf8")
+    assert.ok(guideText.length)
+    if (kit === "arkdata") {
+      assert.equal(first.compatibility, "filtered-bundle")
+      assert.doesNotMatch(guideText, /GSKV|storageType/i)
+    }
   }
 })
 
@@ -238,6 +243,26 @@ test("OpenCode slash command and explicit tool use the session workspace and pre
   assert.equal(exact.workspace_sdk.api_version, "22")
   assert.equal(exact.adaptive_kits.arkdata.api_version, "22")
   assert.match(await preferencesText(exact), /StorageType\^18\+\^/)
+})
+
+test("OpenCode presents three complete options and keeps contradictory requirements separate from choices", async t => {
+  const f = await fixture(t)
+  const task = "新增一个导入按钮。先让我决定是读取文本文件、扫描二维码还是读取系统剪贴板，三选一。"
+  const [menu] = await f.modelRequest([userMessage("choose", task)])
+  const { routing } = routeData(menu.text)
+  assert.equal(routing.status, "conflict")
+  assert.deepEqual(routing.choices.map(option => option.toSorted()),
+    [["arkui", "core-file-kit"], ["arkui", "scan-kit"], ["arkui", "basic-services-kit"]])
+  assert.match(menu.text, /Keep every numbered Kit list intact/)
+  const choice = await f.tools.get("verikit_route").execute({ task, kits: routing.choices[2] }, { sessionID: "default-session" })
+  assert.deepEqual(routeData(choice.content).selected_kits, routing.choices[2])
+  const [question] = await f.modelRequest([userMessage("clarify",
+    "Add a button to open the system share sheet after implementing fingerprint authentication. Do not use User Authentication Kit.")])
+  const clarification = routeData(question.text)
+  assert.equal(clarification.routing.status, "clarify")
+  assert.deepEqual(clarification.coverage.blocked, ["user-authentication-kit"])
+  assert.match(question.text, /Wait for clarification/)
+  assert.doesNotMatch(question.text, /verikit remember|Then call verikit_route|`read` tool/)
 })
 
 test("OpenCode remembers an explicit user choice and keeps model tool picks temporary", async t => {

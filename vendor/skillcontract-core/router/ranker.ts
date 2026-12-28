@@ -48,12 +48,16 @@ export class SkillRanker {
     name: string
     parsed: ParsedSkill
   }>
-  private readonly bm25Index: ReturnType<typeof buildIndex>
+  private readonly indexFor: (query: string) => ReturnType<typeof buildIndex>
 
-  constructor(allSkills: ParsedSkill[]) {
+  constructor(allSkills: ParsedSkill[], indexFor?: (query: string) => ReturnType<typeof buildIndex>) {
     const contracted = allSkills.filter((s) => s.contract !== undefined)
     this.contractedSkills = contracted.map((s) => ({ name: s.name, parsed: s }))
-    this.bm25Index = buildIndex(toSearchDocuments(contracted))
+    if (indexFor) this.indexFor = indexFor
+    else {
+      const index = buildIndex(toSearchDocuments(contracted))
+      this.indexFor = () => index
+    }
   }
 
   /** Number of contract-bearing skills in the corpus. */
@@ -78,7 +82,7 @@ export class SkillRanker {
       )
     }
 
-    const bm25Raw = scoreQuery(ctx.instruction ?? "", this.bm25Index)
+    const bm25Raw = scoreQuery(ctx.instruction ?? "", this.indexFor(ctx.instruction ?? ""))
     const bm25 = normalize(bm25Raw)
     const bm25ByName = new Map<string, number>()
     for (const s of bm25) bm25ByName.set(s.name, s.score)

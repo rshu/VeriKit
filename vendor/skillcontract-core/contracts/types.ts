@@ -44,6 +44,18 @@ export interface Telemetry {
   collect: string[]
 }
 
+export interface DeclarativePrerequisite {
+  kit: string
+  reason: string
+  when: string[]
+}
+
+export interface ContractRoutingRules {
+  prerequisites?: DeclarativePrerequisite[]
+  permissions?: string[]
+  veto_phrases?: string[]
+}
+
 export interface Contract {
   version: string
   use_when: string[]
@@ -56,6 +68,7 @@ export interface Contract {
   tie_break?: TieBreak
   safety_tier?: SafetyTier
   telemetry?: Telemetry
+  routing?: ContractRoutingRules
 }
 
 export interface ParsedSkill {

@@ -12,10 +12,12 @@ export function catalogKits(pluginRoot) {
     .map(entry => entry.name)
 }
 
+export const numberedOption = /^\s*(?:[-•]\s+)?(?:option\s*|(?:选项|方案)\s*)?([1-9]\d*)\s*[.)、:：–—-]\s*(.+)$/i
+
 export function kitReply(prompt, knownKits) {
   const value = prompt
     .toLowerCase()
-    .replace(/^(?:option\s+[23]\s*[:.)]\s*|(?:选项|方案)\s*[23]\s*[:：、.)]\s*)/i, '')
+    .replace(numberedOption, '$2')
     .replace(/^(?:(?:please\s+)?(?:use|choose|select|go with|proceed with)\s+|(?:请)?(?:选择|使用|采用|就用)\s*)/i, '')
     .replace(/[。.!！]$/, '')
     .replace(/,?\s+please$/, '')

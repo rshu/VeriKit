@@ -87,6 +87,9 @@ test("the same official article rebuilds different Kits for different workspace 
   assert.equal(old.documentation.adaptive_status, "ready")
   assert.equal(old.adaptive_kits.arkdata.api_version, "12")
   assert.equal(modern.adaptive_kits.arkdata.api_version, "18")
+  assert.equal(old.adaptive_kits.arkdata.references[0].check_runtime_guards, undefined)
+  assert.equal(modern.adaptive_kits.arkdata.references[0].check_runtime_guards, true)
+  assert.equal(modern.adaptive_kits.arkdata.references[0].highest_annotated_api, "18")
   assert.notEqual(old.adaptive_kits.arkdata.skill_path, modern.adaptive_kits.arkdata.skill_path)
   assert.doesNotMatch(readApi(old.adaptive_kits.arkdata), /storageType|StorageType/)
   assert.match(readApi(old.adaptive_kits.arkdata), /Preserve the store name。dataGroupId为可选字段。/)
@@ -107,6 +110,38 @@ test("the same official article rebuilds different Kits for different workspace 
   assert.equal(rebuilt.api_version, "12")
   assert.match(readApi(rebuilt), /Revised upstream examples/)
   assert.doesNotMatch(readApi(old.adaptive_kits.arkdata), /Revised upstream examples/)
+})
+
+test("cold offline routes filter bundled ArkTS Preferences examples without changing newer APIs or native guides", t => {
+  const f = fixture(t)
+  const legacy = f.createWorkspace("legacy", [api12])
+  const result = f.route(legacy)
+  assert.equal(result.documentation.cache_status, "miss")
+  assert.deepEqual(result.documentation.missing_topics, { arkdata: ["Preferences"] })
+  const ref = result.deep_references.arkdata[0]
+  assert.equal(ref.path, undefined)
+  assert.equal(ref.compatibility, "filtered-bundle")
+  assert.equal(ref.api_version, "12")
+  const content = readFileSync(ref.local_path, "utf8")
+  assert.doesNotMatch(content, /GSKV|storageType|HW-CC-Sign/i)
+  assert.match(content, /getPreferencesSync/)
+  assert.match(content, /dataPreferences\.flush/)
+  assert.equal(content.match(/let observer =/g)?.length, 1)
+  assert.equal(f.route(legacy).deep_references.arkdata[0].local_path, ref.local_path)
+  for (const api of [18, 22]) {
+    const modern = f.createWorkspace("modern " + api, [{ ...api18, compileSdkVersion: api }])
+    const first = f.route(modern).deep_references.arkdata[0]
+    const path = join(dirname(cli), "..", "skills", "arkdata", first.path)
+    assert.match(readFileSync(path, "utf8"), /preferences\.StorageType\.GSKV/)
+  }
+  const native = f.route(legacy, "--task", "Use native C++ Preferences for local settings.").deep_references.arkdata[0]
+  assert.match(native.path, /C_C\+\+/)
+  // A cache failure should never restore the unsafe original relative path.
+  f.environment.VERIKIT_DOCS_CACHE_DIR = join(f.temp, "not-a-directory")
+  writeFileSync(f.environment.VERIKIT_DOCS_CACHE_DIR, "read only")
+  const degraded = f.route(legacy)
+  assert.equal(degraded.documentation.adaptive_status, "bundled-fallback")
+  assert.ok(!degraded.deep_references.arkdata.some(item => item.title === ref.title))
 })
 
 test("an ambiguous product and an unannotated guide preserve the bundled fallback", async t => {
@@ -247,12 +282,73 @@ test("partial adaptive coverage retains matching references and advertises bundl
   const missingTopic = f.route(workspace, "--task", "Use ArkData Preferences and a relational database (RDB) to store Todo items.")
   assert.equal(missingTopic.documentation.adaptive_status, "partial")
   assert.deepEqual(missingTopic.documentation.bundled_fallback_kits, ["arkdata"])
+  assert.deepEqual(missingTopic.documentation.missing_topics, { arkdata: ["RelationalStore"] })
   assert.deepEqual(missingTopic.adaptive_kits.arkdata.references.map(ref => ref.url), [apiUrl])
 
   const missingKit = f.route(workspace, "--kit", "arkdata,crypto-architecture-kit", "--task", "Use ArkData Preferences and verify a cryptographic signature.")
   assert.equal(missingKit.documentation.adaptive_status, "partial")
   assert.deepEqual(missingKit.documentation.bundled_fallback_kits, ["crypto-architecture-kit"])
   assert.deepEqual(Object.keys(missingKit.adaptive_kits), ["arkdata"])
+
+  const partial = f.route(workspace, "--kit", "arkdata,arkui", "--task",
+    "Remember the filter with getPreferencesSync and add a Search box to a list in ArkUI.")
+  assert.deepEqual(partial.documentation.bundled_fallback_kits, ["arkui"])
+  assert.deepEqual(partial.documentation.missing_topics, { arkui: ["List", "Search"] })
+  assert.equal(partial.documentation.cache_status, "fresh-cache")
+  assert.equal(partial.adaptive_kits.arkdata.references[0].url, apiUrl)
+})
+
+test("unchanged projections avoid rebuilding and newer incompatible evidence retires the old Kit offline", async t => {
+  const f = fixture(t)
+  const directory = join(f.temp, "cache")
+  const workspace = f.createWorkspace("legacy", [api12])
+  const title = "User Preferences"
+  await f.cache.write({ url: apiUrl, content: markdown, title, checkedAt: Date.now() - 1_000 })
+  const first = f.route(workspace).adaptive_kits.arkdata
+  const task = "Use ArkData Preferences"
+  const fetched = await officialDocumentation({ mode: "offline", task, refsByKit: { arkdata: [] }, cache: f.cache, sdkScoped: true })
+  const unchanged = await adaptDocumentation({
+    directory, sdk: await discoverWorkspaceSdk(workspace), task, kits: ["arkdata"], refs: 2, fetched,
+    cache: { read: async () => assert.fail("An unchanged article should not be read and projected again") },
+  })
+  assert.equal(unchanged.adaptive_kits.arkdata.skill_path, first.skill_path)
+  await f.cache.write({
+    url: apiUrl, content: markdown.replace("since API version 9", "since API version 18"), title, checkedAt: Date.now(),
+  })
+  const incompatible = f.route(workspace)
+  assert.equal(incompatible.documentation.adaptive_status, "bundled-fallback")
+  assert.deepEqual(incompatible.adaptive_kits, {})
+  assert.ok(existsSync(first.skill_path), "previously emitted paths should remain readable")
+  assert.equal(await readCachedAdaptiveDocumentation({
+    directory, sdk: await discoverWorkspaceSdk(workspace), task, kits: ["arkdata"], refs: 2,
+  }), undefined)
+})
+
+test("the worker fills a missing topic while keeping the current Preferences projection", async t => {
+  const f = fixture(t)
+  const workspace = f.createWorkspace("legacy", [api12])
+  const directory = join(f.temp, "cache")
+  await f.cache.write({ url: apiUrl, content: markdown, title: "User Preferences", checkedAt: Date.now() })
+  const built = f.route(workspace).adaptive_kits.arkdata
+  const { target } = JSON.parse(readFileSync(built.manifest_path, "utf8"))
+  const rdbUrl = apiUrl.replace("preferences.md", "relationalstore.md")
+  const requests = []
+  t.mock.method(globalThis, "fetch", async url => {
+    requests.push(url)
+    if (url !== rdbUrl) throw new TypeError("unavailable")
+    return new Response("# @ohos.data.relationalStore\n本模块首批接口从API version 9开始支持。\n## getRdbStore\nCreate a relational store.\n", {
+      headers: { "content-type": "text/markdown" },
+    })
+  })
+  const task = "Use ArkData Preferences and a relational database in ArkTS"
+  const seed = f.route(workspace, "--task", task, "--refs", "2").deep_references.arkdata
+  await refreshCachedKit({ directory, kit: "arkdata", target, urls: [] }, seed)
+  assert.deepEqual(requests.filter(url => url.endsWith(".md")), [rdbUrl])
+  const hit = await readCachedAdaptiveDocumentation({
+    directory, sdk: await discoverWorkspaceSdk(workspace), task, kits: ["arkdata"], refs: 2,
+  })
+  assert.deepEqual(hit.result.adaptive_kits.arkdata.references.map(ref => ref.url).sort(), [apiUrl, rdbUrl].sort())
+  assert.doesNotMatch(readApi(hit.result.adaptive_kits.arkdata), /storageType/)
 })
 
 test("a compatible replacement retires a missing reference even after raw cache eviction", async t => {
@@ -383,6 +479,8 @@ test("automatic routing shares the article budget across stale projections and m
   const first = f.route(workspace, "--interactive", "--docs", "auto", "--kit", selected.join(","),
     "--task", "Use ArkData Preferences for local settings and add an ArkUI button for a notification.")
   assert.equal(first.documentation.adaptive_status, "partial")
+  assert.equal(first.documentation.cache_status, "stale-cache")
+  assert.deepEqual(first.documentation.stale_kits, ["arkdata"])
   assert.deepEqual(first.documentation.bundled_fallback_kits, selected.slice(1))
   assert.deepEqual(first.documentation.background_refresh, selected)
   assert.equal(first.adaptive_kits.arkdata.references[0].url, apiUrl)

@@ -89,6 +89,12 @@
         "postconditions_satisfied",
         "final_user_success_label"
       ]
+    },
+    "routing": {
+      "permissions": [
+        "ohos.permission.ACTIVITY_MOTION",
+        "ohos.permission.READ_HEALTH_DATA"
+      ]
     }
   }
 }

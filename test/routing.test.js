@@ -44,16 +44,20 @@ test("weak lexical overlap does not qualify ordinary prompts in either project c
 test("strong bilingual feature matches produce bundles and omit zero-score references", () => {
   const notificationRoute = route(notification)
   assert.equal(notificationRoute.routing.status, "agree")
-  assert.deepEqual(notificationRoute.bundle, ["notification-kit", "ability-kit", "arkts"])
+  assert.deepEqual(notificationRoute.bundle, ["notification-kit"])
+  assert.match(notificationRoute.routing.directive, /historical example on HarmonyOS/)
+  assert.equal(notificationRoute.coverage.decision, "pruned")
   assert.ok(notificationRoute.deep_references["notification-kit"].length > 0)
-  assert.ok(notificationRoute.deep_references_unmatched.includes("ability-kit"))
+  assert.equal(notificationRoute.deep_references["ability-kit"], undefined)
+  const tap = route("Send a local notification when an invoice is due and open the invoice when tapped.", "--project")
+  assert.deepEqual(tap.bundle, ["notification-kit", "ability-kit"])
   for (const refs of Object.values(notificationRoute.deep_references)) {
     assert.ok(refs.every((ref) => ref.score > 0))
   }
 
   const persistence = route("帮我做一个待办事项 App，重启后还能读到之前保存的待办项。")
   assert.equal(persistence.routing.status, "agree")
-  assert.deepEqual(persistence.bundle, ["arkdata", "arkts"])
+  assert.deepEqual(persistence.bundle, ["arkdata"])
 })
 
 test("negated capabilities do not score as needed features", () => {
@@ -145,7 +149,7 @@ test("instructions about editing, testing and reporting do not imply a feature r
       "Report the actual VeriKit route status, selected Kits, first reference and UI checks you received, then summarize briefly.",
     ].join(" "), /TextInput.*Search/],
     ["Use ArkUI to show the current status. No uploads or downloads."],
-    ["Use ArkUI to read a file and show the UI. Do not process images or EXIF."],
+    ["Use ArkUI to read a source file and show the UI. Do not process images or EXIF."],
     ["Use ArkUI to edit this component. I'll run the device tests."],
     ["Use ArkUI to show a switch component. I will run automated UI tests."],
     ["Use ArkUI to show network status."],
@@ -153,6 +157,8 @@ test("instructions about editing, testing and reporting do not imply a feature r
     ["Use ArkUI to show network status and save the user's setting."],
     ["Use ArkUI to add a Show completed switch. Read existing code and report your UI checks."],
   ]
+  const fileTask = route("Use ArkUI to read a file and show the UI. Do not process images or EXIF.", "--project", "--docs", "offline")
+  assert.deepEqual(new Set(fileTask.bundle), new Set(["arkui", "core-file-kit"]))
   for (const [task, guide] of controls) {
     const result = route(task, "--project", "--docs", "offline")
     assert.deepEqual(result.bundle, ["arkui"], task)

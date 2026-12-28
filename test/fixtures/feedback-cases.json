@@ -1,0 +1,172 @@
+[
+  {
+    "id": "transport",
+    "kits": [
+      "network-kit",
+      "arkui"
+    ],
+    "en": {
+      "request": "Make an HTTP GET request and render a JSON list.",
+      "variant": "Send an HTTP GET request and display a JSON list.",
+      "changed": "Send an HTTP POST request and display a JSON list."
+    },
+    "zh": {
+      "request": "通过 HTTP GET 请求获取数据并展示一个 JSON 列表。",
+      "variant": "发起 HTTP GET 请求获取数据，并显示 JSON 列表。",
+      "changed": "发起 HTTP POST 请求获取数据，并显示 JSON 列表。"
+    }
+  },
+  {
+    "id": "toggle",
+    "kits": [
+      "arkui",
+      "arkdata"
+    ],
+    "en": {
+      "request": "Persist the Show Completed toggle on my TodoList page.",
+      "variant": "Save the Show Completed switch on my TodoList page.",
+      "changed": "Save the Show Deleted switch on my TodoList page."
+    },
+    "zh": {
+      "request": "保存待办页面上显示已完成任务的开关状态。",
+      "variant": "记住待办页面上显示已完成任务的开关状态。",
+      "changed": "记住待办页面上显示未完成任务的开关状态。"
+    }
+  },
+  {
+    "id": "sorting",
+    "kits": [
+      "arkdata",
+      "arkui"
+    ],
+    "en": {
+      "request": "Read the saved task sort order from Preferences and update the list.",
+      "variant": "Load the saved task sort order from Preferences, then refresh the list.",
+      "changed": "Load the saved task sort order from Preferences, then refresh the chart."
+    },
+    "zh": {
+      "request": "从首选项读取已保存的任务排序方式并更新列表。",
+      "variant": "从首选项中加载已保存的任务排序方式，然后刷新列表。",
+      "changed": "从首选项中加载已保存的任务排序方式，然后刷新图表。"
+    }
+  },
+  {
+    "id": "notification",
+    "kits": [
+      "notification-kit",
+      "arkui"
+    ],
+    "en": {
+      "request": "Add a button to dismiss a pending task notification.",
+      "variant": "Create a button that dismisses a pending task notification.",
+      "changed": "Create a button that publishes a pending task notification."
+    },
+    "zh": {
+      "request": "增加一个用于取消待办通知的按钮。",
+      "variant": "添加一个取消待办通知的按钮。",
+      "changed": "添加一个发布待办通知的按钮。"
+    }
+  },
+  {
+    "id": "export",
+    "kits": [
+      "core-file-kit",
+      "arkts"
+    ],
+    "en": {
+      "request": "Export the current tasks to a local text file.",
+      "variant": "Export current tasks into a local plain text file.",
+      "changed": "Export current tasks into a shared plain text file."
+    },
+    "zh": {
+      "request": "将当前任务导出到本地文本文件。",
+      "variant": "把当前任务导出为本地纯文本文件。",
+      "changed": "把已完成任务导出为本地纯文本文件。"
+    }
+  },
+  {
+    "id": "search",
+    "kits": [
+      "arkui",
+      "arkts"
+    ],
+    "en": {
+      "request": "Add a live search field above the TodoList.",
+      "variant": "Insert a live search box above the TodoList.",
+      "changed": "Insert a live search box below the TodoList."
+    },
+    "zh": {
+      "request": "在待办列表上方增加实时搜索框。",
+      "variant": "在待办列表上方添加实时搜索栏。",
+      "changed": "在待办列表下方添加实时搜索栏。"
+    }
+  },
+  {
+    "id": "confirmation",
+    "kits": [
+      "arkui",
+      "arkdata"
+    ],
+    "en": {
+      "request": "Show a confirmation dialog before deleting saved tasks.",
+      "variant": "Display a confirmation dialog before deleting saved tasks.",
+      "changed": "Display a confirmation dialog after deleting saved tasks."
+    },
+    "zh": {
+      "request": "删除已保存任务前显示确认对话框。",
+      "variant": "删除已保存任务之前展示确认对话框。",
+      "changed": "删除已保存任务之后展示确认对话框。"
+    }
+  },
+  {
+    "id": "gesture",
+    "kits": [
+      "arkui",
+      "network-kit"
+    ],
+    "en": {
+      "request": "Refresh the online task list when I swipe down.",
+      "variant": "When I swipe down, refresh the online task list.",
+      "changed": "When I swipe up, refresh the online task list."
+    },
+    "zh": {
+      "request": "下拉时刷新在线任务列表。",
+      "variant": "下拉时更新在线任务列表。",
+      "changed": "上拉时更新在线任务列表。"
+    }
+  },
+  {
+    "id": "history",
+    "kits": [
+      "arkdata",
+      "arkts"
+    ],
+    "en": {
+      "request": "Store the last 5 edits to a task locally.",
+      "variant": "Save the last 5 edits to a task locally.",
+      "changed": "Save the last 50 edits to a task locally."
+    },
+    "zh": {
+      "request": "在本地存储最近的 5 次任务编辑。",
+      "variant": "在本地保存最近的5次任务编辑。",
+      "changed": "在本地保存最近的50次任务编辑。"
+    }
+  },
+  {
+    "id": "restore",
+    "kits": [
+      "arkui",
+      "arkdata"
+    ],
+    "en": {
+      "request": "Restore the selected category when the task view reopens.",
+      "variant": "When the task view reopens, restore the selected category.",
+      "changed": "When the task view reopens, restore the selected priority."
+    },
+    "zh": {
+      "request": "重新打开任务页面时恢复之前选中的分类。",
+      "variant": "再次打开任务页面时恢复上次选中的分类。",
+      "changed": "再次打开任务页面时恢复上次选中的优先级。"
+    }
+  }
+]

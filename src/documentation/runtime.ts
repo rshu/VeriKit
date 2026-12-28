@@ -2,7 +2,7 @@ import { homedir } from "node:os"
 import { join, resolve } from "node:path"
 import { DocumentationCache, type CachedResource } from "./cache.js"
 import { HUAWEI_INDEX_URL, HuaweiFetchError, fetchHuaweiResource, huaweiResourceKind, parseHuaweiIndex } from "./huawei.js"
-import { chooseSectionIndexes, selectOfficialArticles, type RoutedReference } from "./sources.js"
+import { chooseSectionIndexes, documentationLanguage, selectOfficialArticles, type RoutedReference } from "./sources.js"
 
 export type DocumentationMode = "auto" | "offline" | "refresh"
 
@@ -182,8 +182,16 @@ export async function officialDocumentation({
   async function discover(recheckIndexes = false) {
     // Start one known article alongside discovery to get useful cold-cache
     // results within the same deadline, even if an index is slow.
-    const seed = mode === "auto" && !recheckIndexes
+    const candidate = mode === "auto" && !recheckIndexes
       ? selectOfficialArticles(task, refsByKit, [], 1, sdkScoped)[0] : undefined
+    // A speculative overview guide can consume the only available slot
+    // before discovery returns the versioned component API. Leave that
+    // slot free for SDK-scoped discovery. Offline seeds remain eligible.
+    // A one-slot worker also must not reserve the only download for a
+    // hard-coded API before discovering a moved URL. Seeds are still part
+    // of normal selection when no index is available.
+    const seed = sdkScoped && (candidate?.url.includes("/doccenter-capabilities/") ||
+      (background && maximum === 1)) ? undefined : candidate
     if (seed) void get(seed.url, ARTICLE_TTL)
     // On an interactive turn, start the known sections immediately from the
     // previous root or verified defaults. Refresh can wait for the new root.
@@ -192,7 +200,7 @@ export async function officialDocumentation({
       ? (await get(HUAWEI_INDEX_URL, INDEX_TTL, recheckIndexes))?.resource
       : await cache.read(HUAWEI_INDEX_URL)
     const rootEntries = root ? parseHuaweiIndex(root.content, HUAWEI_INDEX_URL) : []
-    const indexes = chooseSectionIndexes(kits, rootEntries).slice(0, MAX_SECTION_INDEXES)
+    const indexes = chooseSectionIndexes(kits, rootEntries, documentationLanguage(task)).slice(0, MAX_SECTION_INDEXES)
     const sectionEntries = (await Promise.all(indexes.map(async ({ url }) => {
       const index = await get(url, INDEX_TTL, recheckIndexes)
       return index ? parseHuaweiIndex(index.resource.content, url) : []
