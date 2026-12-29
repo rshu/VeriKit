@@ -6932,6 +6932,7 @@ var MAX_BYTES = 2048;
 var MAX_SIMILAR_RECORDS = 64;
 var MAX_HISTORY = 3;
 var DAY = 864e5;
+var MTIME_SKEW_MS = 2e3;
 var HAN = new RegExp("\\p{Script=Han}", "u");
 function digest(value2) {
   return createHash("sha256").update(value2).digest("hex");
@@ -7090,7 +7091,8 @@ async function readRecord(path3, maxAge) {
       if (!validKits(value2?.kits) || modified > Date.now() + 6e4 || modified <= 0) return;
       if (value2.version === 1) return { kits: value2.kits, savedAt: modified, expiresAt: modified + maxAge, history: [] };
       if (value2.version !== 2 || !validSelection(value2) || value2.savedAt > Date.now() + 6e4 || typeof value2.request !== "string" || !/^[a-f0-9]{64}$/.test(value2.request) || !Array.isArray(value2.history) || value2.history.length > MAX_HISTORY || !value2.history.every(validSelection)) return;
-      const expiresAt = Math.min(value2.expiresAt, Math.min(value2.savedAt, modified) + maxAge);
+      const ageStart = modified < value2.savedAt - MTIME_SKEW_MS ? modified : value2.savedAt;
+      const expiresAt = Math.min(value2.expiresAt, ageStart + maxAge);
       const history = value2.history.filter((item) => item.savedAt <= value2.savedAt && Date.now() < Math.min(item.savedAt + maxAge, item.expiresAt)).map(({ kits, savedAt, expiresAt: expiresAt2 }) => ({ kits, savedAt, expiresAt: expiresAt2 }));
       return { kits: value2.kits, request: value2.request, savedAt: value2.savedAt, expiresAt, history };
     } finally {

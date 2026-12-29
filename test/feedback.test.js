@@ -293,6 +293,45 @@ test("session choices are isolated, expire in a day and never fall back to works
   assertRemembered(f.route(), selection)
 })
 
+for (const [scope, lagMs, reductionMs] of [
+  ["workspace", 1, 0],
+  ["session", 1, 0],
+  ["workspace", 2_000, 0],
+  ["workspace", 2_001, 2_001],
+]) {
+  test(`${scope} feedback with a ${lagMs} ms file timestamp lag loses ${reductionMs} ms of lifetime`, async t => {
+    const f = await fixture(t)
+    const env = { VERIKIT_FEEDBACK: scope, VERIKIT_FEEDBACK_SESSION: "expiry-test" }
+    assert.equal(f.pick(selection, { env }).feedback.status, "recorded")
+    const [file] = await filesBelow(f.feedbackDir)
+    const record = JSON.parse(await readFile(file, "utf8"))
+    const lifetime = (scope === "session" ? 1 : 90) * 86_400_000
+    // Keep mtime on an even second so the requested lag survives filesystem rounding.
+    const modified = Math.floor(Date.now() / 2_000) * 2 - 60
+    record.savedAt = modified * 1_000 + lagMs
+    record.expiresAt = record.savedAt + lifetime
+    await writeFile(file, JSON.stringify(record))
+    await utimes(file, modified, modified)
+
+    const choice = f.review(task, { env })
+    assert.equal(choice.status, "active")
+    assert.equal(Date.parse(choice.saved_at), record.savedAt)
+    assert.equal(Date.parse(choice.expires_at), record.expiresAt - reductionMs)
+  })
+}
+
+test("touching a feedback file or raising the age limit cannot extend its deadline", async t => {
+  const f = await fixture(t)
+  const options = days => ({ env: { VERIKIT_FEEDBACK_MAX_AGE_DAYS: String(days) } })
+  assert.equal(f.pick(selection, options(3)).feedback.status, "recorded")
+  const [file] = await filesBelow(f.feedbackDir)
+  const record = JSON.parse(await readFile(file, "utf8"))
+  const later = new Date(record.savedAt + 10_000)
+  await utimes(file, later, later)
+  assert.equal(Date.parse(f.review(task, options(90)).expires_at), record.expiresAt)
+  assert.equal(Date.parse(f.review(task, options(2)).expires_at), record.savedAt + 2 * 86_400_000)
+})
+
 test("review and forget keep bounded local history, refuse expired or invalid preferences", async t => {
   const f = await fixture(t)
   assert.equal(f.review().status, "not-found")
