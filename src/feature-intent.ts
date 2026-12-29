@@ -47,8 +47,9 @@ const RENDER = /\b(?:show|display|render)\b[^.?!]{0,85}\b(?:side by side|next to
 // "Search" can also be a source lookup or a data operation. Require an
 // ArkUI component request or a placement instruction in the same clause.
 const SEARCH_COMPONENT = /\b(?:add|insert|use|create|render|implement|place) (?:an? |the )?arkui search(?=[(.,;!?]|$| (?:component|control|to|with|in|on|above|below|under)\b)/i
-const SEARCH_PLACEMENT = /\b(?:add|insert|place|put|show|display|render) (?:(?!(?:and|then)\b)[\w-]+ ){0,6}search (?:bar |box |field |control )?(?:above|below|under) (?:[\w-]+ ){0,3}list\b|列表(?:上方|下方|顶部|底部)(?:添加|新增|放置|显示)搜索/i
-const DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter)\b|保存.{0,10}设置/i
+const SEARCH_PLACEMENT = /\b(?:add|insert|place|position|put|show|display|render) (?:(?!(?:and|then)\b)[\w-]+ ){0,6}search (?:bar |box |field |control )?(?:(?:directly|just|right|immediately) )?(?:above|below|under|at (?:the )?(?:top|bottom) of) (?:[\w-]+ ){0,3}list\b|列表(?:上方|下方|顶部|底部)(?:添加|新增|放置|显示)搜索/i
+const CHECKBOX_FILTER = /\bcheck ?box(?:es)? (?:to|that) filters?\b|\bfilter\b[^.?!]{0,45}\b(?:with|using) (?:an? |the )?check ?box(?:es)?\b|复选框(?:筛选|过滤)/i
+const DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter|check ?box)\b|保存.{0,10}设置/i
 const COPY_ONLY = /^(?:please\s+)?(?:locali[sz]e|translate|provide translations|(?:update|change|edit) (?:only )?(?:the )?translated)\b|^(?:用.{0,16})?(?:本地化|翻译)/i
 
 export function featureKits(task: string, localized: boolean, bundled: boolean) {
@@ -86,7 +87,9 @@ export function featureKits(task: string, localized: boolean, bundled: boolean) 
   }
   const storeSetting = kits.has("arkdata") && DATA_ONLY.test(action) && !/\b(?:add|create|show|display)\b/i.test(action)
   const searchControl = SEARCH_COMPONENT.test(action) || SEARCH_PLACEMENT.test(action)
-  if (searchControl || (!storeSetting && (CONTROLS.test(action) || RENDER.test(action)))) kits.add("arkui")
+  const checkboxFilter = CHECKBOX_FILTER.test(action) && (!storeSetting ||
+    /(?:^|[.?!,] |\b(?:and|then) )(?:please )?(?:filter|use|implement)\b/i.test(action))
+  if (searchControl || checkboxFilter || (!storeSetting && (CONTROLS.test(action) || RENDER.test(action)))) kits.add("arkui")
   if (!dataTransform(action) && /\b(?:show|hide) (?:every|each|all|matching|filtered) rows?\b/i.test(action)) kits.add("arkui")
   return { kits: [...kits], calls, evidence }
 }

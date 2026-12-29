@@ -125,13 +125,60 @@ test("guidance is specific to applicable ArkUI interactions", () => {
   ]) assert.equal(arkUIListChecks(task), undefined, task)
 })
 
+const titleFilter = "Use ArkUI TextInput and ForEach to filter TodoList by task title on every keystroke."
+
+test("typing to filter rows needs the delayed search check, distinct from a membership filter", () => {
+  for (const task of [
+    titleFilter,
+    "Filter the list by title as I type.",
+    "Use a text field to filter by product name in the inventory list.",
+    "在输入框中按任务标题实时筛选列表。",
+  ]) {
+    const checks = arkUIListChecks(task)
+    assert.match(checks?.search, /queryBeforeSeed/, task)
+    assert.equal(checks.filter, undefined, task)
+  }
+  for (const task of [
+    "Use a checkbox to filter completed tasks.",
+    "Add a TextInput for task titles and a switch to filter completed rows.",
+    "Filter the list by priority.",
+    "用复选框筛选已完成任务。",
+  ]) {
+    const checks = arkUIListChecks(task)
+    assert.ok(checks?.filter, task)
+    assert.equal(checks.search, undefined, task)
+  }
+  assert.equal(arkUIListChecks("Validate the task title in TextInput on every keystroke."), undefined)
+})
+
+test("a checkbox filter is independent of typing in another control", () => {
+  for (const task of [
+    "Search the task list as I type, and filter by priority with a checkbox.",
+    "Filter tasks by title as I type and use a checkbox to filter priority rows.",
+    "用输入框按任务标题实时筛选列表，并用复选框筛选高优先级任务。",
+  ]) {
+    const checks = arkUIListChecks(task)
+    assert.match(checks?.search, /queryBeforeSeed/, task)
+    assert.match(checks.filter, /disappears immediately/, task)
+  }
+  for (const task of [
+    "Filter tasks by priority with a checkbox, and validate the new title as I type.",
+    "Validate the task title on each keystroke. Use a checkbox to filter by priority.",
+    "输入时校验任务名称，用复选框筛选高优先级任务。",
+  ]) {
+    const checks = arkUIListChecks(task)
+    assert.match(checks?.filter, /disappears immediately/, task)
+    assert.equal(checks.search, undefined, task)
+  }
+})
+
 test("Claude Code and Codex deliver the selected list guidance through the packaged router", t => {
   const cwd = workspace(t)
   const env = { ...process.env, VERIKIT_DOCS_MODE: "offline", VERIKIT_DOCS_CACHE_DIR: join(cwd, "docs"),
     VERIKIT_FEEDBACK: "off", CLAUDE_PLUGIN_DATA: join(cwd, "data") }
-  const prompt = "Use ArkUI to add a search box to the ToDoList page. Edit entry/src/main/ets/pages/ToDoListPage.ets."
-  const input = JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "ui-check", prompt, cwd })
-  for (const hook of ["claude-code/hooks", "codex"]) {
+  const searchBox = "Use ArkUI to add a search box to the ToDoList page. Edit entry/src/main/ets/pages/ToDoListPage.ets."
+  for (const hook of ["claude-code/hooks", "codex"]) for (const prompt of [searchBox, titleFilter]) {
+    const input = JSON.stringify({ hook_event_name: "UserPromptSubmit", session_id: "ui-check", prompt, cwd })
     const result = spawnSync(process.execPath, [join(root, "integrations", hook, "run-hook.js")], {
       input, env, cwd, encoding: "utf8",
     })

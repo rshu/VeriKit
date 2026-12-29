@@ -195,14 +195,52 @@ function isEarlyExitBody(tokens: readonly { line: number }[], code: string[], st
   return undefined
 }
 
-// Look for a load that ends by copying the same unfiltered result into both
-// the source and the rendered subset. Keep the evidence local to one struct.
+// Look for a load that copies the same unfiltered result into both the source
+// and the rendered subset. Keep the evidence local to one struct.
 function asyncSearchReset(code: string[], at: (i: number, ...values: string[]) => boolean) {
   if (!code.includes("filter") || !code.includes("onChange") ||
       !(code.includes("then") || code.includes("await"))) return
+
+  // Accept only whole-array copies. In particular, a slice with a limit or
+  // an additional .filter(...) is not evidence of a reset.
+  function wholeListCopy(start: number) {
+    const spread = at(start, "[", ".", ".", ".")
+    const from = at(start, "Array", ".", "from", "(")
+    let end = spread || from ? start + 4 : start
+    const member = at(end, "this", ".")
+    if (member) end += 2
+    const name = code[end++]
+    if (at(end, ".", "slice", "(", ")") || at(end, ".", "concat", "(", ")")) end += 4
+    else if (at(end, ".", "slice", "(", "0", ")")) end += 5
+    if (spread || from) {
+      if (code[end] !== (spread ? "]" : ")")) return
+      end++
+    }
+    return { member, name, end }
+  }
+
+  // Loading flags and counts leave the rows unchanged. Stop on any call,
+  // branch or other expression that could reapply the current query.
+  function endsWithBookkeeping(start: number, source: string, target: string) {
+    let end = start
+    while (end < start + 48) {
+      if (code[end] === ";") end++
+      if (code[end] === "}") return true
+      if (!at(end, "this", ".") || code[end + 3] !== "=" ||
+          code[end + 2] === source || code[end + 2] === target) return false
+      end += 4
+      if (["false", "true", "null", "undefined", "#"].includes(code[end])) end++
+      else if (at(end, "this", ".") && at(end + 3, ".", "length")) end += 5
+      else if (at(end + 1, ".", "length")) end += 3
+      else return false
+    }
+    return false
+  }
+
   const rendered = new Set<string>()
   const filtered = new Map<string, string>()
-  const copies: { index: number; source: string; target: string }[] = []
+  const queries = new Set<string>()
+  const copies: { index: number; source: string; target: string; guards: string[] }[] = []
   let search = false
   let onChange = false
   let depth = 0
@@ -217,27 +255,33 @@ function asyncSearchReset(code: string[], at: (i: number, ...values: string[]) =
     if (code[i] === "{") depth++
     if (code[i] === "}" && --depth === 0) {
       if (search && onChange) {
-        const reset = copies.find(({ source, target }) => rendered.has(target) && filtered.get(target) === source)
+        const reset = copies.find(({ source, target, guards }) => rendered.has(target) &&
+          filtered.get(target) === source && !guards.some(name => queries.has(name)))
         if (reset) return reset.index
       }
       rendered.clear()
       filtered.clear()
+      queries.clear()
       copies.length = 0
       search = false
       onChange = false
       continue
     }
     if (at(i, ".", "onChange", "(")) onChange = true
-    if (at(i, "Search", "(") || at(i, "TextInput", "(")) search = true
+    if (at(i, "Search", "(") || at(i, "TextInput", "(")) {
+      search = true
+      for (let j = i + 2; j < i + 40 && j < code.length && !["}", ")"].includes(code[j]); j++) {
+        if (at(j, "value", ":", "this", ".")) queries.add(code[j + 4])
+      }
+    }
     if (at(i, "ForEach", "(", "this", ".") && code[i + 5] === ",") rendered.add(code[i + 4])
     if (!at(i, "this", ".") || code[i + 3] !== "=") continue
     const field = code[i + 2]
     if (at(i + 4, "this", ".") && at(i + 7, ".", "filter", "(")) filtered.set(field, code[i + 6])
+    if (code[i + 4] === "this") continue
 
-    // Only adjacent, unconditional assignments. A later call might reapply
-    // the current query, so leave such blocks to the interaction test.
-    const value = code[i + 4]
-    if (value === "this") continue
+    // Require adjacent, unconditional assignments to the source and subset.
+    let value = code[i + 4]
     let next = i + 5
     if (value === "await") {
       while (next < i + 40 && code[next] !== ";" && code[next] !== "}") {
@@ -245,28 +289,43 @@ function asyncSearchReset(code: string[], at: (i: number, ...values: string[]) =
         next++
       }
     } else {
-      let loaded = false
-      for (let j = i - 1; j >= Math.max(0, i - 40); j--) {
-        if (at(j, value, "=", "await")) loaded = true
-        if (code[j] === "{") {
-          if (code[j - 1] === "=>") {
-            for (let k = j - 2; k >= Math.max(0, j - 20); k--) {
-              if (at(k, ".", "then", "(", value) || at(k, ".", "then", "(", "(", value)) loaded = true
-            }
-          }
-          break
-        }
-      }
-      if (!loaded) continue
+      const input = wholeListCopy(i + 4)
+      if (!input || input.member) continue
+      value = input.name
+      next = input.end
     }
     if (code[next] === ";") next++
     if (!at(next, "this", ".") || code[next + 3] !== "=") continue
-    let end = next + 4
-    if (at(end, "this", ".", field)) end += 3
-    else if (value !== "await" && code[end] === value) end++
-    else continue
-    if (code[end] === ";") end++
-    if (code[end] === "}") copies.push({ index: next, source: field, target: code[next + 2] })
+    const target = code[next + 2]
+    const copy = wholeListCopy(next + 4)
+    if (!copy) continue
+    const sameRows = copy.member ? copy.name === field : value !== "await" && copy.name === value
+    if (!sameRows || !endsWithBookkeeping(copy.end, field, target)) continue
+
+    // A check for missing data or an inactive page still lets a loaded
+    // list overwrite a search. Only a return on the bound input protects it.
+    const guards: string[] = []
+    let loaded = value === "await"
+    for (let j = i - 1; j >= Math.max(0, i - 40); j--) {
+      if (code[j] === "}") {
+        if (at(j - 3, "{", "return", ";")) j -= 3
+        else if (at(j - 2, "{", "return")) j -= 2
+        else break
+        continue
+      }
+      if (at(j, "if", "(", "this", ".") &&
+          (at(j + 5, ")", "return") || at(j + 5, ")", "{", "return"))) guards.push(code[j + 4])
+      if (at(j, value, "=", "await")) loaded = true
+      if (code[j] === "{") {
+        if (code[j - 1] === "=>") {
+          for (let k = j - 2; k >= Math.max(0, j - 20); k--) {
+            if (at(k, ".", "then", "(", value) || at(k, ".", "then", "(", "(", value)) loaded = true
+          }
+        }
+        break
+      }
+    }
+    if (loaded) copies.push({ index: next, source: field, target, guards })
   }
 }
 

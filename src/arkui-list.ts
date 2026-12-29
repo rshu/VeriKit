@@ -1,6 +1,11 @@
 import { ARKTS_TASK, LEGACY_TASK, NATIVE_TASK, SEARCH_CONTROL } from "./reference-ranking.js"
 
 const FILTER = /\bfilter(?:s|ed|ing)?\b|筛选|过滤/i
+const TYPING = /\b(?:keystrokes?|(?:as|while) (?:(?:I|you|(?:the )?users?) )?typ(?:e|es|ing))\b|每次输入|输入时|边输入/i
+const TEXT_INPUT = /\b(?:text\s*input|text field)\b|输入框/i
+const TEXT_CRITERION = /\bfilter(?:s|ed|ing)? (?:[\w-]+ ){0,5}(?:titles?|names?|substrings?|query|keywords?)\b|(?:标题|名称|关键词)(?:实时)?(?:筛选|过滤)/i
+const CHECKBOX = /\bcheck ?box(?:es)?\b|复选框/i
+const CLAUSE_BREAK = /[;!?。；！？\n]|\.\s+|[,，](?!\s*(?:filter\b|筛选|过滤))|\b(?:and|then)\b(?!\s+ForEach\b)|并且?|同时/i
 const COMPLETION = /\b(?:completed|finished|done)\b|已完成|未完成/i
 const TOGGLE = /\b(?:toggle|switch|visibility)\b|开关|切换/i
 const LIST = /\b(?:lists?|rows?|items?|tasks?|todos?|todolist|foreach)\b|列表|清单|任务|条目|待办/i
@@ -11,9 +16,14 @@ const VISIBILITY = /\b(?:show|hide|exclude)\s+(?:(?:all|the|only|already)\s+){0,
 // and explicit or remembered selections. Never infer a new Kit from a check.
 export function arkUIListChecks(task: string) {
   if (LEGACY_TASK.test(task) || (NATIVE_TASK.test(task) && !ARKTS_TASK.test(task))) return
-  const search = SEARCH_CONTROL.test(task)
+  // Typing can drive a search even when the developer uses TextInput.
+  // A field for editing a row and a separate checkbox filter are different.
+  const filters = LIST.test(task) ? task.split(CLAUSE_BREAK).filter(part => FILTER.test(part)) : []
+  const typed = (part: string) => !CHECKBOX.test(part) &&
+    (TYPING.test(part) || (TEXT_INPUT.test(part) && TEXT_CRITERION.test(part)))
+  const search = SEARCH_CONTROL.test(task) || filters.some(typed)
   const filter = VISIBILITY.test(task) || (COMPLETION.test(task) && (TOGGLE.test(task) || FILTER.test(task))) ||
-    (FILTER.test(task) && LIST.test(task) && (!search || /\bfilter\s+by\b|按.+筛选/i.test(task)))
+    filters.some(part => !search || CHECKBOX.test(part) || (!typed(part) && /\bfilter\s+by\b|按.+筛选/i.test(part)))
   const add = ADD.test(task)
   if (!search && !filter && !add) return
   return {
