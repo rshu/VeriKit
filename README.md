@@ -274,7 +274,11 @@ node dist/verikit-cli.js verify-ui --trace search.json
 ```
 
 For example, enter a query matching only row B, clear it, enter a query with no matches,
-then clear it again. The following example shows the resulting trace.
+then clear it again. If rows load asynchronously, repeat the matching query on a fresh
+start while the load is still pending. Record the first rows shown after loading in
+`observed.queryBeforeSeed`. They should match the active query without another keystroke.
+`verify-change` requests this extra step when it detects a load that could overwrite
+filtered rows. Omit it for synchronous lists.
 
 ```json
 {
@@ -286,7 +290,8 @@ then clear it again. The following example shows the resulting trace.
     "filtered": ["B"],
     "cleared": ["A", "B", "C"],
     "noMatch": [],
-    "restored": ["A", "B", "C"]
+    "restored": ["A", "B", "C"],
+    "queryBeforeSeed": ["B"]
   }
 }
 ```
@@ -481,7 +486,9 @@ VeriKit 根据 `build-profile.json5` 检测 SDK 版本。确认 HarmonyOS 版本
 
 对 ArkUI 搜索、筛选或连续添加任务，按 `ui_checks` 在模拟器或设备上测试，从界面记录各步骤实际显示
 的行标识。使用 `verify-ui --trace` 与预设数据比较，确认清空搜索后恢复列表，筛选状态下
-修改条目后立即刷新，连续添加两项后均能显示。使用 `verify-change`（支持单文件、多文件 `@a.ets,b.ets` 或 `--changed-files` 自动检查 git 改动）联合检查源码、Hvigor 日志和界面记录；Claude Code 也会在编辑 `.ets` 文件后自动运行静态检查（可通过 `VERIKIT_POST_EDIT_CHECK=off` 关闭）。仅编译通过时，应说明交互尚未验证。[查看记录格式](#check-a-reactive-arkui-list)
+修改条目后立即刷新，连续添加两项后均能显示。对于异步加载的列表，再次打开页面，在数据返回前输入搜索词。将加载后首次显示的行 ID 记入 `observed.queryBeforeSeed`，确认无需再次输入即可看到匹配结果。
+
+使用 `verify-change`（支持单文件、多文件 `@a.ets,b.ets` 或 `--changed-files` 自动检查 git 改动）联合检查源码、Hvigor 日志和界面记录。Claude Code 也会在编辑 `.ets` 文件后自动运行静态检查（可通过 `VERIKIT_POST_EDIT_CHECK=off` 关闭）。仅编译通过时，应说明交互尚未验证。[查看记录格式](#check-a-reactive-arkui-list)
 
 使用 `docs-coverage --workspace <目录>` 查看各 Kit 的版本化文档缓存，追加 `--prefetch` 可根据项目中的实际调用在后台预取资料；使用 `doctor --workspace <目录>` 检查环境、SDK 检测、工作区 Kit 依赖、缓存健康度、偏好记录与 `gate.log` 提示。
 设置 `VERIKIT_SDK_ROOT` 可查阅版本完全匹配的本地 SDK 声明（函数、类/接口方法与枚举），并辅助核验缺少版本标注的官方指南（如 Hypium）。通过 `VERIKIT_CONTEXT_BYTES` 调整自动提示的字节预算，

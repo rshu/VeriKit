@@ -52,6 +52,16 @@ test("rendered rows catch the empty search and stale child update even after a s
   assert.equal(verifyUITrace({ ...search, observed: { initial: [] } }).status, "fail")
 })
 
+test("a search trace can check the first rows shown for a query entered before loading finishes", () => {
+  const delayed = queryBeforeSeed => verifyUITrace({ ...search, observed: { ...search.observed, queryBeforeSeed } })
+  assert.equal(delayed(["d"]).status, "pass")
+  assert.equal(delayed(null).status, "inconclusive")
+  for (const rows of [all, [], ["c"]]) {
+    assert.equal(delayed(rows).status, "fail")
+    assert.equal(delayed(rows).step, "queryBeforeSeed")
+  }
+})
+
 test("missing UI evidence, vacuous fixtures and invalid interactions cannot pass", () => {
   for (const input of [
     null, { compiled: true }, { ...filter, removed: "a" }, { ...filter, observed: { initial: all } },
@@ -130,6 +140,8 @@ test("Claude Code and Codex deliver the selected list guidance through the packa
     const route = JSON.parse(context.split("\n")[1])
     assert.deepEqual(route.bundle, ["arkui"])
     assert.match(route.ui_checks.implementation, /ForEach/)
+    assert.match(route.ui_checks.implementation, /current query.*load/i)
+    assert.match(route.ui_checks.search, /queryBeforeSeed/)
     assert.match(route.ui_checks.search, /clear/)
     assert.equal(route.ui_checks.filter, undefined)
     assert.match(context, /follow ui_checks/)

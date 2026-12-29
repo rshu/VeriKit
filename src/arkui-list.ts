@@ -19,11 +19,11 @@ export function arkUIListChecks(task: string) {
   return {
     implementation: [
       "For a reactive ArkUI list, preserve the project's state model. Keep the source collection intact and key rows by stable IDs.",
-      (search || filter) && "Pass the observed collection and current query or filter explicitly to the pure helper used by ForEach so async loads and state changes re-render.",
+      (search || filter) && "Pass the observed collection and current query or filter directly to a pure helper in ForEach. When an async load finishes, reapply the latest input before displaying rows. Never reset filtered rows to all items unconditionally.",
       filter && "When a child changes filter membership, notify the parent. Update the model once and refresh the observed collection from the updated model.",
       add && "After each successful insert, refresh the observed rows from the updated model. Copying a detached page array can silently lose later items.",
     ].filter(Boolean).join(" "),
-    search: search ? "Wait for seeded rows, enter a matching query, clear it, enter a nonmatch, then clear again. Check row identities at every step." : undefined,
+    search: search ? "Enter a match, clear it, enter a nonmatch, then clear again. On a separate delayed load, type the match before rows arrive. Record the first resulting IDs as queryBeforeSeed." : undefined,
     filter: filter ? "Hide a known subset, restore it, then hide it again. Change a visible row so it no longer matches and check that it disappears immediately without toggling again." : undefined,
     add: add ? "Clear filters, add two distinct items in sequence without reloading and check the rendered row IDs after each add." : undefined,
     verification: "Exercise applicable steps on a device or emulator. Compare actual rendered row IDs with independent fixture IDs using verify-ui --trace (see CLI help). If only compiled, report UI behavior as unverified.",
@@ -42,7 +42,7 @@ function rows(value: unknown): value is string[] {
 
 // Expected identities come from the test fixture, never from the first frame.
 // This catches an empty first render as well as a stale row with the right count.
-export function verifyUITrace(input: unknown): Verdict {
+export function verifyUITrace(input: unknown, requireEarlyQuery = false): Verdict {
   const invalid = (note: string): Verdict => ({ status: "inconclusive", note })
   if (!object(input) || !object(input.observed)) return invalid("Expected a JSON trace with observed row IDs.")
   const { scenario, all, matching, removed, observed, added } = input
@@ -66,6 +66,7 @@ export function verifyUITrace(input: unknown): Verdict {
   }
   const expected: Record<string, string[]> = { initial: all, filtered: matching }
   if (scenario === "search") {
+    if (requireEarlyQuery || Object.hasOwn(observed, "queryBeforeSeed")) expected.queryBeforeSeed = matching
     expected.cleared = all
     expected.noMatch = []
     expected.restored = all

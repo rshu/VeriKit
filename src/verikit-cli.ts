@@ -1076,6 +1076,8 @@ Use --judge to explicitly run a trusted local Node.js judge for semantic checks.
 Use verify-ui for an ArkUI list trace captured by a UI test. Supply JSON with
 scenario ("search" or "filter"), all and matching row IDs, and observed arrays.
 Search steps are initial, filtered, cleared, noMatch, restored.
+For async search, also record observed.queryBeforeSeed on a separate load.
+Type the matching query before loading finishes and capture the first rows shown.
 Filter steps are initial, filtered, restored, filteredAgain, afterChange.
 For filter, also supply removed, the matching ID changed while filtering.
 For add, supply all, two new IDs in added, optional position (start or end),

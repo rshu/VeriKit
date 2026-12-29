@@ -149,6 +149,54 @@ test("detached self-copies request an add trace, and only observed behavior can 
   ]) assert.deepEqual(codes(check(source)), [], source)
 })
 
+test("a late load can replace filtered rows while the user is already typing", () => {
+  const page = (load, rows = "shown") => `struct TaskPage {
+    aboutToAppear() {
+      ${load}
+    }
+    apply(query: string) {
+      this.shown = this.tasks.filter(row => row.content.includes(query))
+    }
+    build() {
+      Search({ value: this.query }).onChange(q => { this.query = q; this.apply(q) })
+      ForEach(this.${rows}, render)
+    }
+  }`
+  const source = page("model.load().then((items: Row[]) => { this.tasks = items; this.shown = items; })")
+  for (const input of [
+    source,
+    page("model.load().then(items => { this.tasks = items\nthis.shown = this.tasks })"),
+    page("const data = await model.read(); this.tasks = data; this.shown = data;").replace("aboutToAppear", "async aboutToAppear"),
+    page("this.tasks = await model.read(); this.shown = this.tasks;").replace("aboutToAppear", "async aboutToAppear"),
+    page("this.tasks = await this.read()\nthis.shown = this.tasks").replace("aboutToAppear", "async aboutToAppear"),
+  ]) {
+    const result = check(input)
+    assert.deepEqual(codes(result), ["async-search-reset"])
+    assert.match(result.findings[0].correction, /current query/)
+    assert.equal(result.status, "inconclusive")
+    assert.match(result.next.join(" "), /queryBeforeSeed/)
+  }
+  assert.equal(check(source).findings[0].line, 3)
+  assert.equal(check(source, { trace: search }).status, "inconclusive")
+  const observed = queryBeforeSeed => check(source, {
+    trace: { ...search, observed: { ...search.observed, queryBeforeSeed } },
+  })
+  assert.equal(observed(["a"]).status, "pass")
+  assert.equal(observed(["a", "b"]).status, "fail")
+  assert.equal(observed(["a", "b"]).ui.step, "queryBeforeSeed")
+  for (const safe of [
+    page("model.load().then(items => { this.tasks = items; this.apply(this.query) })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items; this.apply(this.query) })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items.filter(matches) })"),
+    page("model.load().then(items => { this.tasks = items; if (!this.query) this.shown = items })"),
+    page("this.tasks = items; this.shown = items;"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items })", "other"),
+    source.replace("this.tasks.filter", "this.unrelated.filter"),
+    source.replace("Search(", "Label(") + " struct Other { build() { Search() } }",
+    page("/* model.load().then(items => { this.tasks = items; this.shown = items }) */"),
+  ]) assert.deepEqual(codes(check(safe)), [], safe)
+})
+
 test("API level checks use executable call sites, product minimums and scoped device guards", () => {
   const guarded = "if (deviceInfo.sdkApiVersion >= 18) { preferences.isStorageTypeSupported(type) }"
   assert.deepEqual(codes(check(guarded)), [])

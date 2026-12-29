@@ -210,6 +210,19 @@ test("Claude Code PostToolUse emits static ArkTS advisories on broken edits and 
 
   assert.deepEqual(invoke("GoodItem.ets"), { continue: true })
   assert.deepEqual(invoke("RowItem.ets", { VERIKIT_POST_EDIT_CHECK: "off" }), { continue: true })
+
+  const page = `struct ListPage {
+    aboutToAppear() { load().then(rows => { this.all = rows; this.visible = rows }) }
+    filter() { this.visible = this.all.filter(item => item.content.includes(this.query)) }
+    build() {
+      Search().onChange(q => { this.query = q; this.filter() })
+      ForEach(this.visible, render)
+    }
+  }`
+  writeFileSync(badFile, page)
+  assert.match(invoke("RowItem.ets").hookSpecificOutput.additionalContext, /async-search-reset.*current query/)
+  writeFileSync(badFile, page.replace("this.visible = rows", "this.filter()"))
+  assert.deepEqual(invoke("RowItem.ets"), { continue: true })
 })
 
 test("docs language selection, English field-list cleanup, and class/interface SDK symbol lookup work", async t => {

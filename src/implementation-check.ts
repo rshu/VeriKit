@@ -195,6 +195,81 @@ function isEarlyExitBody(tokens: readonly { line: number }[], code: string[], st
   return undefined
 }
 
+// Look for a load that ends by copying the same unfiltered result into both
+// the source and the rendered subset. Keep the evidence local to one struct.
+function asyncSearchReset(code: string[], at: (i: number, ...values: string[]) => boolean) {
+  if (!code.includes("filter") || !code.includes("onChange") ||
+      !(code.includes("then") || code.includes("await"))) return
+  const rendered = new Set<string>()
+  const filtered = new Map<string, string>()
+  const copies: { index: number; source: string; target: string }[] = []
+  let search = false
+  let onChange = false
+  let depth = 0
+  for (let i = 0; i < code.length; i++) {
+    if (!depth) {
+      if (code[i] === "struct" && code[i + 2] === "{") {
+        depth = 1
+        i += 2
+      }
+      continue
+    }
+    if (code[i] === "{") depth++
+    if (code[i] === "}" && --depth === 0) {
+      if (search && onChange) {
+        const reset = copies.find(({ source, target }) => rendered.has(target) && filtered.get(target) === source)
+        if (reset) return reset.index
+      }
+      rendered.clear()
+      filtered.clear()
+      copies.length = 0
+      search = false
+      onChange = false
+      continue
+    }
+    if (at(i, ".", "onChange", "(")) onChange = true
+    if (at(i, "Search", "(") || at(i, "TextInput", "(")) search = true
+    if (at(i, "ForEach", "(", "this", ".") && code[i + 5] === ",") rendered.add(code[i + 4])
+    if (!at(i, "this", ".") || code[i + 3] !== "=") continue
+    const field = code[i + 2]
+    if (at(i + 4, "this", ".") && at(i + 7, ".", "filter", "(")) filtered.set(field, code[i + 6])
+
+    // Only adjacent, unconditional assignments. A later call might reapply
+    // the current query, so leave such blocks to the interaction test.
+    const value = code[i + 4]
+    if (value === "this") continue
+    let next = i + 5
+    if (value === "await") {
+      while (next < i + 40 && code[next] !== ";" && code[next] !== "}") {
+        if (code[next - 1] === ")" && at(next, "this", ".")) break
+        next++
+      }
+    } else {
+      let loaded = false
+      for (let j = i - 1; j >= Math.max(0, i - 40); j--) {
+        if (at(j, value, "=", "await")) loaded = true
+        if (code[j] === "{") {
+          if (code[j - 1] === "=>") {
+            for (let k = j - 2; k >= Math.max(0, j - 20); k--) {
+              if (at(k, ".", "then", "(", value) || at(k, ".", "then", "(", "(", value)) loaded = true
+            }
+          }
+          break
+        }
+      }
+      if (!loaded) continue
+    }
+    if (code[next] === ";") next++
+    if (!at(next, "this", ".") || code[next + 3] !== "=") continue
+    let end = next + 4
+    if (at(end, "this", ".", field)) end += 3
+    else if (value !== "await" && code[end] === value) end++
+    else continue
+    if (code[end] === ";") end++
+    if (code[end] === "}") copies.push({ index: next, source: field, target: code[next + 2] })
+  }
+}
+
 function checkSource({ source, sdk, permissions, declarations }: Evidence, findings: Finding[]) {
   const tokens = lex(source)
   const code = tokens.map(t => t.kind === "quoted" || t.kind === "literal" ? "#" : t.value)
@@ -435,7 +510,11 @@ function checkSource({ source, sdk, permissions, declarations }: Evidence, findi
   for (const i of files.values()) report(i, "file-close", "Verify ownership of the open file and close it in finally, including on write failures.")
   for (const i of http.values()) report(i, "http-destroy", "Verify ownership and call destroy() on the HttpRequest after completion, including failure paths.")
   for (const i of images.values()) report(i, "image-release", "Verify ownership and release the ImageSource after decoding, including failure paths.")
-  return { empty: tokens.length === 0, list, detached: reported.has("detached-list") }
+  const reset = list ? asyncSearchReset(code, at) : undefined
+  if (reset !== undefined) {
+    report(reset, "async-search-reset", "The load may overwrite an active search. Apply the current query to the loaded rows or derive the displayed rows from both observed values in ForEach.")
+  }
+  return { empty: tokens.length === 0, list, detached: reported.has("detached-list"), reset: reset !== undefined }
 }
 
 export function verifyChange(evidence: Evidence) {
@@ -448,7 +527,7 @@ export function verifyChange(evidence: Evidence) {
   const issues = checkSource(evidence, findings)
   const scenario = (trace as { scenario?: unknown } | null)?.scenario
   const recognized = scenario === "add" || scenario === "filter" || scenario === "search"
-  const ui = trace !== undefined ? { ...verifyUITrace(trace), scenario: recognized ? scenario : undefined } :
+  const ui = trace !== undefined ? { ...verifyUITrace(trace, issues.reset), scenario: recognized ? scenario : undefined } :
     issues.list || issues.detached ? { status: "inconclusive" } as const : { status: "not_requested" } as const
   const next: string[] = []
   if (issues.empty) next.push("Supply the changed ArkTS implementation in --output.")
@@ -459,9 +538,12 @@ export function verifyChange(evidence: Evidence) {
     if (scenario === "search") next.push("Check that ForEach observes both the source collection and query, including async load and clear.")
     if (scenario === "add") next.push("Refresh observed rows from the model after each insert and check for duplicate row keys.")
   }
-  if (issues.detached && (scenario !== "add" || ui.status !== "pass")) next.push("Capture an add trace with initial, afterFirst and afterSecond rendered IDs on a device or emulator.")
-  else if (ui.status === "fail" || ui.status === "inconclusive") next.push("Repeat the interaction on a device or emulator and supply a fresh --trace.")
-  if (findings.some(f => f.code !== "detached-list")) next.push("Review the reported sites, correct confirmed issues and rerun verify-change with fresh evidence.")
+  const needsAdd = issues.detached && (scenario !== "add" || ui.status !== "pass")
+  const needsSearch = issues.reset && (scenario !== "search" || ui.status !== "pass")
+  if (needsAdd) next.push("Capture an add trace with initial, afterFirst and afterSecond rendered IDs on a device or emulator.")
+  if (needsSearch) next.push("Enter the matching query before loading finishes. Capture the first resulting row IDs in observed.queryBeforeSeed on a device or emulator.")
+  if (!needsAdd && !needsSearch && (ui.status === "fail" || ui.status === "inconclusive")) next.push("Repeat the interaction on a device or emulator and supply a fresh --trace.")
+  if (findings.some(f => f.code !== "detached-list" && f.code !== "async-search-reset")) next.push("Review the reported sites, correct confirmed issues and rerun verify-change with fresh evidence.")
   const status: Status = build.status === "fail" || ui.status === "fail" ? "fail" : next.length ? "inconclusive" : "pass"
   return { status, sdk: { status: sdk.status, api_version: sdk.apiVersion, minimum_api: sdk.compatibleApi },
     build, ui, findings, next, semantic_checks: "not_run" }
