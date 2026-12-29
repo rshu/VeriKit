@@ -166,7 +166,19 @@ test("a late load can replace filtered rows while the user is already typing", (
   for (const input of [
     source,
     page("model.load().then(items => { this.tasks = items\nthis.shown = this.tasks })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items.slice(); })"),
+    page("model.load().then(items => { if (!items) return; this.tasks = items; this.shown = items; })"),
+    page("model.load().then(items => { if (this.disposed) return; this.tasks = items; this.shown = items.slice(); })"),
+    page("model.load().then(items => { if (!this.active) { return; } this.tasks = items; this.shown = items; })"),
+    page("const data = await model.read(); if (!data) return; this.tasks = data; this.shown = data;").replace("aboutToAppear", "async aboutToAppear"),
+    page("model.load().then(items => { this.tasks = [...items]; this.shown = this.tasks.slice(); })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items; this.loading = false; })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = [...items]; this.ready = true; this.error = null })"),
+    page("model.load().then(items => { this.tasks = items\nthis.shown = Array.from(this.tasks)\nthis.loading = false })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = this.tasks.concat(); })"),
     page("const data = await model.read(); this.tasks = data; this.shown = data;").replace("aboutToAppear", "async aboutToAppear"),
+    page("const data = await model.read(); this.tasks = data; this.shown = this.tasks.slice(0); this.count = data.length").replace("aboutToAppear", "async aboutToAppear"),
+    page("this.tasks = await model.read(); this.shown = [...this.tasks]; this.loading = false;").replace("aboutToAppear", "async aboutToAppear"),
     page("this.tasks = await model.read(); this.shown = this.tasks;").replace("aboutToAppear", "async aboutToAppear"),
     page("this.tasks = await this.read()\nthis.shown = this.tasks").replace("aboutToAppear", "async aboutToAppear"),
   ]) {
@@ -175,9 +187,14 @@ test("a late load can replace filtered rows while the user is already typing", (
     assert.match(result.findings[0].correction, /current query/)
     assert.equal(result.status, "inconclusive")
     assert.match(result.next.join(" "), /queryBeforeSeed/)
+    const partial = check(input, { trace: search })
+    assert.equal(partial.status, "inconclusive")
+    assert.equal(partial.ui.step, "queryBeforeSeed")
+    const early = check(input, { trace: { ...search, observed: { ...search.observed, queryBeforeSeed: search.all } } })
+    assert.equal(early.status, "fail")
+    assert.equal(early.ui.step, "queryBeforeSeed")
   }
   assert.equal(check(source).findings[0].line, 3)
-  assert.equal(check(source, { trace: search }).status, "inconclusive")
   const observed = queryBeforeSeed => check(source, {
     trace: { ...search, observed: { ...search.observed, queryBeforeSeed } },
   })
@@ -187,6 +204,15 @@ test("a late load can replace filtered rows while the user is already typing", (
   for (const safe of [
     page("model.load().then(items => { this.tasks = items; this.apply(this.query) })"),
     page("model.load().then(items => { this.tasks = items; this.shown = items; this.apply(this.query) })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items.slice(); this.apply(this.query) })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items; this.loading = false; this.apply(this.query) })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items.slice().filter(matches); this.loading = false })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = items.slice(0, limit) })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = [...items.filter(matches)] })"),
+    page("model.load().then(items => { this.tasks = items; this.shown = Array.from(other) })"),
+    page("model.load().then(items => { this.tasks = items; if (!this.query) this.shown = items.slice(); this.loading = false })"),
+    page("model.load().then(items => { if (this.query) return; this.tasks = items; this.shown = items.slice() })"),
+    page("model.load().then(items => { if (this.term) { return; } this.tasks = items; this.shown = items })").replaceAll("this.query", "this.term"),
     page("model.load().then(items => { this.tasks = items; this.shown = items.filter(matches) })"),
     page("model.load().then(items => { this.tasks = items; if (!this.query) this.shown = items })"),
     page("this.tasks = items; this.shown = items;"),

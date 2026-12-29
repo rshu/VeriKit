@@ -5987,8 +5987,9 @@ var CAPABILITY = [
 var CONTROLS = /\b(?:buttons?|dialogs?|arkui (?:text|row|list|column|switch|toggle)|page (?:appears|disappears)|search (?:results?|matches)|search (?:bar|box|field)|text (?:input|field)|textinput|selector|(?:status|offline|online|count|warning) badge|subtitle|(?:add|insert|show|display) (?:an? )?[^.?!]{0,30}\bswitch|(?:show|display) [^.?!]{0,55}\b(?:message|error|warning|toast|badge)|(?:row|list item) (?:taps?|swipes?)|(?:enabled|disabled) state|aboutToDisappear|aboutToAppear)\b|按钮|搜索框|输入框|提示框|对话框|副标题|(?:做|实现|创建|添加|新增).{0,14}(?:页面|界面)/i;
 var RENDER = /\b(?:show|display|render)\b[^.?!]{0,85}\b(?:side by side|next to|below|above|under|on screen|in the page|unavailable|failed)\b|\b(?:font size|rounded corners|wrap to (?:\w+ )?lines|centered vertically)\b|在.{0,10}下方显示/i;
 var SEARCH_COMPONENT = /\b(?:add|insert|use|create|render|implement|place) (?:an? |the )?arkui search(?=[(.,;!?]|$| (?:component|control|to|with|in|on|above|below|under)\b)/i;
-var SEARCH_PLACEMENT = /\b(?:add|insert|place|put|show|display|render) (?:(?!(?:and|then)\b)[\w-]+ ){0,6}search (?:bar |box |field |control )?(?:above|below|under) (?:[\w-]+ ){0,3}list\b|列表(?:上方|下方|顶部|底部)(?:添加|新增|放置|显示)搜索/i;
-var DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter)\b|保存.{0,10}设置/i;
+var SEARCH_PLACEMENT = /\b(?:add|insert|place|position|put|show|display|render) (?:(?!(?:and|then)\b)[\w-]+ ){0,6}search (?:bar |box |field |control )?(?:(?:directly|just|right|immediately) )?(?:above|below|under|at (?:the )?(?:top|bottom) of) (?:[\w-]+ ){0,3}list\b|列表(?:上方|下方|顶部|底部)(?:添加|新增|放置|显示)搜索/i;
+var CHECKBOX_FILTER = /\bcheck ?box(?:es)? (?:to|that) filters?\b|\bfilter\b[^.?!]{0,45}\b(?:with|using) (?:an? |the )?check ?box(?:es)?\b|复选框(?:筛选|过滤)/i;
+var DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter|check ?box)\b|保存.{0,10}设置/i;
 var COPY_ONLY = /^(?:please\s+)?(?:locali[sz]e|translate|provide translations|(?:update|change|edit) (?:only )?(?:the )?translated)\b|^(?:用.{0,16})?(?:本地化|翻译)/i;
 function featureKits(task, localized, bundled) {
   const kits = /* @__PURE__ */ new Set();
@@ -6020,7 +6021,8 @@ function featureKits(task, localized, bundled) {
   }
   const storeSetting = kits.has("arkdata") && DATA_ONLY.test(action) && !/\b(?:add|create|show|display)\b/i.test(action);
   const searchControl = SEARCH_COMPONENT.test(action) || SEARCH_PLACEMENT.test(action);
-  if (searchControl || !storeSetting && (CONTROLS.test(action) || RENDER.test(action))) kits.add("arkui");
+  const checkboxFilter = CHECKBOX_FILTER.test(action) && (!storeSetting || /(?:^|[.?!,] |\b(?:and|then) )(?:please )?(?:filter|use|implement)\b/i.test(action));
+  if (searchControl || checkboxFilter || !storeSetting && (CONTROLS.test(action) || RENDER.test(action))) kits.add("arkui");
   if (!dataTransform(action) && /\b(?:show|hide) (?:every|each|all|matching|filtered) rows?\b/i.test(action)) kits.add("arkui");
   return { kits: [...kits], calls, evidence };
 }
@@ -6767,6 +6769,15 @@ import { mkdir, open as open2, readdir as readdir3, realpath, rename, rm, writeF
 import { homedir } from "node:os";
 import { basename, dirname as dirname2, join as join4, resolve as resolve3 } from "node:path";
 
+// integrations/opencode/positional.js
+init_define_VERIKIT_SYMBOLS();
+function unwrapPositional(text) {
+  if (typeof text !== "string" || text.length < 2 || !text.startsWith('"') || !text.endsWith('"')) return;
+  const body = text.slice(1, -1);
+  if (/(?<!\\)"/.test(body)) return;
+  return body.replaceAll('\\"', '"');
+}
+
 // src/documentation/workspace-sdk.ts
 init_define_VERIKIT_SYMBOLS();
 var import_json5 = __toESM(require_lib(), 1);
@@ -6944,7 +6955,9 @@ function normalizeFeedbackTask(task) {
   const raw = task.normalize("NFKC").trim().replace(/[.!?。！？]+$/u, "").trimEnd();
   return raw.split(/(["“][^"”\n]+["”]|['‘][^'’\n]+['’]|\x60[^\x60\n]+\x60|(?:\d+(?:\.\d+)?\s*)[A-Za-z]+(?=\b)|[\w.@~-]+(?:[./\\][\w.@~-]+)+)/gu).map((part, i) => i % 2 ? part : part.toLowerCase().replace(/\s+/gu, " ")).join("");
 }
-function decodeFeedbackTask(task) {
+function decodeFeedbackTask(task, encoding) {
+  if (encoding === "opencode-2.2.5") return unwrapPositional(task)?.trim() || void 0;
+  if (encoding !== "true") return;
   try {
     const decoded = JSON.parse(task);
     if (typeof decoded === "string" && JSON.stringify(decoded) === task) return decoded.trim() || void 0;
@@ -7908,6 +7921,11 @@ function rankTaskReferences(task, refs, limit, kit) {
 // src/arkui-list.ts
 init_define_VERIKIT_SYMBOLS();
 var FILTER = /\bfilter(?:s|ed|ing)?\b|筛选|过滤/i;
+var TYPING = /\b(?:keystrokes?|(?:as|while) (?:(?:I|you|(?:the )?users?) )?typ(?:e|es|ing))\b|每次输入|输入时|边输入/i;
+var TEXT_INPUT = /\b(?:text\s*input|text field)\b|输入框/i;
+var TEXT_CRITERION = /\bfilter(?:s|ed|ing)? (?:[\w-]+ ){0,5}(?:titles?|names?|substrings?|query|keywords?)\b|(?:标题|名称|关键词)(?:实时)?(?:筛选|过滤)/i;
+var CHECKBOX = /\bcheck ?box(?:es)?\b|复选框/i;
+var CLAUSE_BREAK = /[;!?。；！？\n]|\.\s+|[,，](?!\s*(?:filter\b|筛选|过滤))|\b(?:and|then)\b(?!\s+ForEach\b)|并且?|同时/i;
 var COMPLETION = /\b(?:completed|finished|done)\b|已完成|未完成/i;
 var TOGGLE = /\b(?:toggle|switch|visibility)\b|开关|切换/i;
 var LIST = /\b(?:lists?|rows?|items?|tasks?|todos?|todolist|foreach)\b|列表|清单|任务|条目|待办/i;
@@ -7915,8 +7933,10 @@ var ADD = /\b(?:(?:add|append|insert)(?:ing|ed)?|creat(?:e|ed|ing))\s+(?:(?:a|an
 var VISIBILITY = /\b(?:show|hide|exclude)\s+(?:(?:all|the|only|already)\s+){0,2}(?:completed|finished|done)\b(?!\s+(?:badges?|icons?|labels?)\b)|(?:显示|隐藏)(?:所有|全部)?[未已]完成(?!图标|标签|徽标)/i;
 function arkUIListChecks(task) {
   if (LEGACY_TASK.test(task) || NATIVE_TASK.test(task) && !ARKTS_TASK.test(task)) return;
-  const search = SEARCH_CONTROL.test(task);
-  const filter = VISIBILITY.test(task) || COMPLETION.test(task) && (TOGGLE.test(task) || FILTER.test(task)) || FILTER.test(task) && LIST.test(task) && (!search || /\bfilter\s+by\b|按.+筛选/i.test(task));
+  const filters = LIST.test(task) ? task.split(CLAUSE_BREAK).filter((part) => FILTER.test(part)) : [];
+  const typed = (part) => !CHECKBOX.test(part) && (TYPING.test(part) || TEXT_INPUT.test(part) && TEXT_CRITERION.test(part));
+  const search = SEARCH_CONTROL.test(task) || filters.some(typed);
+  const filter = VISIBILITY.test(task) || COMPLETION.test(task) && (TOGGLE.test(task) || FILTER.test(task)) || filters.some((part) => !search || CHECKBOX.test(part) || !typed(part) && /\bfilter\s+by\b|按.+筛选/i.test(part));
   const add = ADD.test(task);
   if (!search && !filter && !add) return;
   return {
@@ -11107,8 +11127,38 @@ function isEarlyExitBody(tokens, code, start) {
 }
 function asyncSearchReset(code, at) {
   if (!code.includes("filter") || !code.includes("onChange") || !(code.includes("then") || code.includes("await"))) return;
+  function wholeListCopy(start) {
+    const spread = at(start, "[", ".", ".", ".");
+    const from = at(start, "Array", ".", "from", "(");
+    let end = spread || from ? start + 4 : start;
+    const member = at(end, "this", ".");
+    if (member) end += 2;
+    const name = code[end++];
+    if (at(end, ".", "slice", "(", ")") || at(end, ".", "concat", "(", ")")) end += 4;
+    else if (at(end, ".", "slice", "(", "0", ")")) end += 5;
+    if (spread || from) {
+      if (code[end] !== (spread ? "]" : ")")) return;
+      end++;
+    }
+    return { member, name, end };
+  }
+  function endsWithBookkeeping(start, source, target) {
+    let end = start;
+    while (end < start + 48) {
+      if (code[end] === ";") end++;
+      if (code[end] === "}") return true;
+      if (!at(end, "this", ".") || code[end + 3] !== "=" || code[end + 2] === source || code[end + 2] === target) return false;
+      end += 4;
+      if (["false", "true", "null", "undefined", "#"].includes(code[end])) end++;
+      else if (at(end, "this", ".") && at(end + 3, ".", "length")) end += 5;
+      else if (at(end + 1, ".", "length")) end += 3;
+      else return false;
+    }
+    return false;
+  }
   const rendered = /* @__PURE__ */ new Set();
   const filtered = /* @__PURE__ */ new Map();
+  const queries = /* @__PURE__ */ new Set();
   const copies = [];
   let search = false;
   let onChange = false;
@@ -11124,24 +11174,30 @@ function asyncSearchReset(code, at) {
     if (code[i] === "{") depth++;
     if (code[i] === "}" && --depth === 0) {
       if (search && onChange) {
-        const reset = copies.find(({ source, target }) => rendered.has(target) && filtered.get(target) === source);
+        const reset = copies.find(({ source, target: target2, guards: guards2 }) => rendered.has(target2) && filtered.get(target2) === source && !guards2.some((name) => queries.has(name)));
         if (reset) return reset.index;
       }
       rendered.clear();
       filtered.clear();
+      queries.clear();
       copies.length = 0;
       search = false;
       onChange = false;
       continue;
     }
     if (at(i, ".", "onChange", "(")) onChange = true;
-    if (at(i, "Search", "(") || at(i, "TextInput", "(")) search = true;
+    if (at(i, "Search", "(") || at(i, "TextInput", "(")) {
+      search = true;
+      for (let j = i + 2; j < i + 40 && j < code.length && !["}", ")"].includes(code[j]); j++) {
+        if (at(j, "value", ":", "this", ".")) queries.add(code[j + 4]);
+      }
+    }
     if (at(i, "ForEach", "(", "this", ".") && code[i + 5] === ",") rendered.add(code[i + 4]);
     if (!at(i, "this", ".") || code[i + 3] !== "=") continue;
     const field = code[i + 2];
     if (at(i + 4, "this", ".") && at(i + 7, ".", "filter", "(")) filtered.set(field, code[i + 6]);
-    const value2 = code[i + 4];
-    if (value2 === "this") continue;
+    if (code[i + 4] === "this") continue;
+    let value2 = code[i + 4];
     let next = i + 5;
     if (value2 === "await") {
       while (next < i + 40 && code[next] !== ";" && code[next] !== "}") {
@@ -11149,28 +11205,39 @@ function asyncSearchReset(code, at) {
         next++;
       }
     } else {
-      let loaded = false;
-      for (let j = i - 1; j >= Math.max(0, i - 40); j--) {
-        if (at(j, value2, "=", "await")) loaded = true;
-        if (code[j] === "{") {
-          if (code[j - 1] === "=>") {
-            for (let k = j - 2; k >= Math.max(0, j - 20); k--) {
-              if (at(k, ".", "then", "(", value2) || at(k, ".", "then", "(", "(", value2)) loaded = true;
-            }
-          }
-          break;
-        }
-      }
-      if (!loaded) continue;
+      const input = wholeListCopy(i + 4);
+      if (!input || input.member) continue;
+      value2 = input.name;
+      next = input.end;
     }
     if (code[next] === ";") next++;
     if (!at(next, "this", ".") || code[next + 3] !== "=") continue;
-    let end = next + 4;
-    if (at(end, "this", ".", field)) end += 3;
-    else if (value2 !== "await" && code[end] === value2) end++;
-    else continue;
-    if (code[end] === ";") end++;
-    if (code[end] === "}") copies.push({ index: next, source: field, target: code[next + 2] });
+    const target = code[next + 2];
+    const copy = wholeListCopy(next + 4);
+    if (!copy) continue;
+    const sameRows = copy.member ? copy.name === field : value2 !== "await" && copy.name === value2;
+    if (!sameRows || !endsWithBookkeeping(copy.end, field, target)) continue;
+    const guards = [];
+    let loaded = value2 === "await";
+    for (let j = i - 1; j >= Math.max(0, i - 40); j--) {
+      if (code[j] === "}") {
+        if (at(j - 3, "{", "return", ";")) j -= 3;
+        else if (at(j - 2, "{", "return")) j -= 2;
+        else break;
+        continue;
+      }
+      if (at(j, "if", "(", "this", ".") && (at(j + 5, ")", "return") || at(j + 5, ")", "{", "return"))) guards.push(code[j + 4]);
+      if (at(j, value2, "=", "await")) loaded = true;
+      if (code[j] === "{") {
+        if (code[j - 1] === "=>") {
+          for (let k = j - 2; k >= Math.max(0, j - 20); k--) {
+            if (at(k, ".", "then", "(", value2) || at(k, ".", "then", "(", "(", value2)) loaded = true;
+          }
+        }
+        break;
+      }
+    }
+    if (loaded) copies.push({ index: next, source: field, target, guards });
   }
 }
 function checkSource({ source, sdk, permissions, declarations }, findings) {
@@ -13645,7 +13712,7 @@ async function executeRoute(args) {
     await attachMissingPermissions(out, kits, skills, skillNames, sdk);
     return out;
   }
-  const decodedTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : void 0;
+  const decodedTask = decodeFeedbackTask(task, args.flags.get("decode-feedback-task"));
   const intent = decodedTask ? await analyze(decodedTask) : literalIntent;
   const files = compose ? await loadCompositions(catalog) : { compositions: [] };
   const assess = (candidate) => assessIntent(candidate, project, skillNames, ranker, files);

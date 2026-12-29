@@ -71,6 +71,9 @@ test("search placement and ArkUI Search identify a control without a 'bar' suffi
     request + " Filter TaskItem.content case-insensitively as I type using @State. Clearing restores the full list. Keep original items, IDs and toggling. Edit only this page. No build, shell, network or commits.",
     "Use an ArkUI Search to filter visible rows by title.",
     "Place search below the product list.",
+    "Put task title search directly above the list in ToDoListPage.ets.",
+    "Add search at the top of the task list so I can narrow visible rows while typing.",
+    "Position search just below the inventory list.",
     "在商品列表上方添加搜索，输入时过滤商品名称。",
   ]) {
     const result = route(task)
@@ -82,14 +85,34 @@ test("search placement and ArkUI Search identify a control without a 'bar' suffi
     "Add search above the list and save the search query using ArkData Preferences.",
     "Place search below the list and save its query in ArkData Preferences.",
     "Insert a search bar above the list and persist the query in Preferences.",
+    "Add search at the top of the list. Save the query to ArkData Preferences.",
+    "Put search at the bottom of the product list and remember its value in Preferences.",
   ]) assert.deepEqual(new Set(route(task).bundle), new Set(["arkdata", "arkui"]), task)
   assert.deepEqual(route("Save the search filter in Preferences.").bundle, ["arkdata"])
+})
+
+test("checkbox filtering selects ArkUI without asking for a typed search trace", () => {
+  for (const task of [
+    "Use an ArkUI checkbox to filter completed tasks.",
+    "Filter completed rows with a checkbox.",
+    "用复选框筛选已完成任务。",
+  ]) {
+    const result = route(task)
+    assert.deepEqual(result.bundle, ["arkui"], task)
+    assert.ok(result.ui_checks.filter, task)
+    assert.equal(result.ui_checks.search, undefined, task)
+  }
+  assert.deepEqual(route("Save the checkbox filter setting in ArkData Preferences.").bundle, ["arkdata"])
+  assert.deepEqual(route("Save the state of the existing checkbox that filters completed tasks in Preferences.").bundle, ["arkdata"])
+  assert.deepEqual(new Set(route("Filter completed tasks with a checkbox and save its state in Preferences.").bundle), new Set(["arkui", "arkdata"]))
 })
 
 test("source searches, data operations and negated UI changes are not search controls", () => {
   for (const task of [
     "Search above the list in ToDoListPage.ets for unused imports.",
     "Add a comment and search above the list for errors.",
+    "Search directly above the list in ToDoListPage.ets for a missing import.",
+    "Add a comment then search at the top of the list for a typo.",
     "Investigate the ArkUI search index for duplicates.",
     "Fix spelling in the ArkUI Search docs.",
     "Only edit entry/src/main/ets/pages/ArkUI_Search.ets to fix the typo.",
@@ -97,9 +120,12 @@ test("source searches, data operations and negated UI changes are not search con
     "搜索 entry/src/main/ets/pages/ToDoListPage.ets 里的标题变量。",
     "Update README.md to describe search above the list.",
     "Add search above the list in my React page.",
+    "Put search directly above the list in a SwiftUI screen.",
+    "Update the README to describe search at the top of the task list.",
   ]) assert.deepEqual(route(task).bundle, [], task)
   assert.deepEqual(route("Add search above the list.", false).bundle, [])
   assert.deepEqual(route("Do not add search above the list. Only persist the filter using ArkData Preferences.").bundle, ["arkdata"])
+  assert.deepEqual(route("Save the query in ArkData Preferences. Do not put search at the top of the list.").bundle, ["arkdata"])
 })
 
 test("a documentation task does not suppress a separate implementation request", () => {

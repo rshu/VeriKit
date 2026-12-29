@@ -39,8 +39,10 @@ function messageText(message) {
 }
 
 function sentPrompt(request, prompt) {
+  // 2.2.5 only escapes inner quotes when wrapping a positional argument.
+  const wrapped = '"' + prompt.replaceAll('"', '\\"') + '"'
   return request.messages.some(message => message.role === "user"
-    && [prompt, JSON.stringify(prompt)].includes(messageText(message)))
+    && [prompt, wrapped, JSON.stringify(prompt)].includes(messageText(message)))
 }
 
 function systemText(request) {
@@ -112,8 +114,9 @@ function routedSystem(prompt, since) {
   return system
 }
 
-function start(args, cwd, env) {
-  const child = spawn(executable, args, { cwd, env, stdio: ["ignore", "pipe", "pipe"], windowsHide: true })
+function start(args, cwd, env, input) {
+  const child = spawn(executable, args, { cwd, env, stdio: [input ? "pipe" : "ignore", "pipe", "pipe"], windowsHide: true })
+  if (input) child.stdin.end(input)
   let stdout = ""
   let stderr = ""
   child.stdout.setEncoding("utf8").on("data", chunk => { stdout += chunk })
@@ -123,10 +126,11 @@ function start(args, cwd, env) {
   return { child, closed, stdout: () => stdout, stderr: () => stderr }
 }
 
-async function run(prompt, cwd, env, allowTools = false) {
+async function run(prompt, cwd, env, { allowTools = false, stdin = false } = {}) {
   const args = ["run", "--standalone", "--model", model, "--format", "json"]
   if (allowTools) args.push("--auto")
-  const native = start([...args, prompt], cwd, env)
+  if (!stdin) args.push(prompt)
+  const native = start(args, cwd, env, stdin ? prompt : undefined)
   const deadline = setTimeout(() => native.child.kill("SIGKILL"), 30_000)
   try {
     assert.equal(await native.closed, 0, native.stderr() || native.stdout())
@@ -233,7 +237,7 @@ try {
   await run(unrelated, cwd, env)
   for (const request of modelRequests(unrelated, since)) assert.doesNotMatch(systemText(request), /<verikit-routing>/)
 
-  const events = await run(toolPrompt, cwd, env, true)
+  const events = await run(toolPrompt, cwd, env, { allowTools: true })
   const called = events.find(event => event.type === "tool_use" && event.part?.tool === requestedTool.function.name)
   assert.equal(called?.part.state.status, "completed", JSON.stringify(events))
   assert.deepEqual(routing(called.part.state.output).selected_kits, ["arkdata"])
@@ -267,17 +271,21 @@ try {
   assert.deepEqual(reused.bundle, feedbackKits)
 
   // The CLI can encode positional prompts differently from the server's slash command.
-  const positionalTask = "Make an HTTP GET request and render a JSON list of TodoList tasks."
+  const positionalTask = 'Make an HTTP GET request and render a JSON list of TodoList tasks.\nUse "待办" in entry\\src\\main\\ets\\pages\\ToDoListPage.ets.\tKeep C:\\todo\\new.'
   const positional = `verikit remember ${feedbackKits.join(",")} | ${positionalTask}`
   since = requests.length
   await run(positional, cwd, env)
   assert.equal(routing(routedSystem(positional, since)).feedback?.status, "recorded")
-  since = requests.length
-  await run(positionalTask, cwd, env)
-  const recalled = routing(routedSystem(positionalTask, since))
-  assert.equal(recalled.routing.status, "remembered")
-  assert.deepEqual(recalled.feedback, { status: "reused", match: "exact" })
-  assert.deepEqual(recalled.bundle, feedbackKits)
+  // A positional-only round trip can hide a corrupted key. Also recall it
+  // using the original unwrapped task in a fresh process.
+  for (const stdin of [false, true]) {
+    since = requests.length
+    await run(positionalTask, cwd, env, { stdin })
+    const recalled = routing(routedSystem(positionalTask, since))
+    assert.equal(recalled.routing.status, "remembered")
+    assert.deepEqual(recalled.feedback, { status: "reused", match: "exact" })
+    assert.deepEqual(recalled.bundle, feedbackKits)
+  }
 
   console.log(`OpenCode verified automatic and manual routing, the routing tool, and slash and positional feedback reuse across fresh API ${expectedApi} processes.`)
 } finally {

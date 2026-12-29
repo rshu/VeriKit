@@ -156,6 +156,9 @@ verikit remember network-kit,arkui | Make an HTTP GET request and render a JSON 
 ```
 
 OpenCode also accepts `/verikit-remember` in place of `verikit remember`.
+OpenCode 2.2.5 passes a quoted command on stdin to plugins in the same form as
+a positional command. To discuss an example without saving it, introduce it
+with text such as “Explain this command” instead of sending the command alone.
 
 Claude Code also saves a different Kit list explicitly named in response to a displayed
 conflict menu. A remembered choice is used for the same workspace and SDK when you repeat
@@ -277,8 +280,9 @@ For example, enter a query matching only row B, clear it, enter a query with no 
 then clear it again. If rows load asynchronously, repeat the matching query on a fresh
 start while the load is still pending. Record the first rows shown after loading in
 `observed.queryBeforeSeed`. They should match the active query without another keystroke.
-`verify-change` requests this extra step when it detects a load that could overwrite
-filtered rows. Omit it for synchronous lists.
+`verify-change` requests this extra step when a load appears to overwrite filtered
+rows, including whole-list copies such as `tasks.slice()`. For asynchronous lists,
+include the step even when static checks find nothing. Omit it for synchronous lists.
 
 ```json
 {
@@ -481,12 +485,15 @@ VeriKit 根据 `build-profile.json5` 检测 SDK 版本。确认 HarmonyOS 版本
 
 用 `verikit remember <Kit 列表> | <原始任务>` 保存选择。工作区偏好默认有效 90 天，`VERIKIT_FEEDBACK=session` 将偏好限制在当前会话，最长一天。`review-feedback` 可查看原始任务的选择记录，`forget-feedback` 可清除。新配方需要源码证据、各 Kit 的职责及正反例路由测试。[查看配方审核方法](#extract-recipes-from-past-projects)
 
+OpenCode 2.2.5 会把标准输入中用双引号包裹的整条命令和位置参数以相同形式传给插件。如果只想讨论示例，请在命令前写上“解释这条命令”，以免保存选择。
+
 偏好匹配支持部分中英文改写，同时保留数量、引号内的文案、HTTP 方法和操作顺序等条件。相似记录的选择不一致时，VeriKit 会重新路由。
 配方中的源码核查记录说明具体的协作方式、原项目的 API 版本和独立项目族数量。仍需在目标 SDK 上构建并验证实际行为。
 
 对 ArkUI 搜索、筛选或连续添加任务，按 `ui_checks` 在模拟器或设备上测试，从界面记录各步骤实际显示
 的行标识。使用 `verify-ui --trace` 与预设数据比较，确认清空搜索后恢复列表，筛选状态下
 修改条目后立即刷新，连续添加两项后均能显示。对于异步加载的列表，再次打开页面，在数据返回前输入搜索词。将加载后首次显示的行 ID 记入 `observed.queryBeforeSeed`，确认无需再次输入即可看到匹配结果。
+即使静态检查未发现问题，也请保留这一步。`verify-change` 会检查加载结果是否覆盖了筛选后的列表，包括用 `tasks.slice()` 等方式复制全部数据的情况。
 
 使用 `verify-change`（支持单文件、多文件 `@a.ets,b.ets` 或 `--changed-files` 自动检查 git 改动）联合检查源码、Hvigor 日志和界面记录。Claude Code 也会在编辑 `.ets` 文件后自动运行静态检查（可通过 `VERIKIT_POST_EDIT_CHECK=off` 关闭）。仅编译通过时，应说明交互尚未验证。[查看记录格式](#check-a-reactive-arkui-list)
 

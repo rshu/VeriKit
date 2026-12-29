@@ -59,7 +59,7 @@ export async function runRoute(task, workspace, {
   if (kits.length) cliArgs.push("--kit=" + kits.join(","))
   else cliArgs.push("--compose", "--top=5")
   if (remember) cliArgs.push("--remember")
-  if (decodeFeedbackTask) cliArgs.push("--decode-feedback-task")
+  if (decodeFeedbackTask) cliArgs.push("--decode-feedback-task=" + decodeFeedbackTask)
   if (manual) cliArgs.push("--project")
   else if (!kits.length) cliArgs.push("--interactive")
   const effectiveEnv = sessionEnvironment(env ?? process.env, session)

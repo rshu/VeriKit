@@ -3,6 +3,7 @@ import { constants } from "node:fs"
 import { mkdir, open, readdir, realpath, rename, rm, writeFile } from "node:fs/promises"
 import { homedir } from "node:os"
 import { basename, dirname, join, resolve } from "node:path"
+import { unwrapPositional } from "../integrations/opencode/positional.js"
 import { normalizeApiVersion, type WorkspaceSdk } from "./documentation/workspace-sdk.js"
 
 const RECORD_NAME = /^[a-f0-9]{64}\.json$/
@@ -41,7 +42,9 @@ export function normalizeFeedbackTask(task: string): string {
     .map((part, i) => i % 2 ? part : part.toLowerCase().replace(/\s+/gu, " ")).join("")
 }
 
-export function decodeFeedbackTask(task: string): string | undefined {
+export function decodeFeedbackTask(task: string, encoding?: string): string | undefined {
+  if (encoding === "opencode-2.2.5") return unwrapPositional(task)?.trim() || undefined
+  if (encoding !== "true") return
   try {
     const decoded = JSON.parse(task)
     if (typeof decoded === "string" && JSON.stringify(decoded) === task) return decoded.trim() || undefined

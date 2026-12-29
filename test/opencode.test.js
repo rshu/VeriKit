@@ -317,17 +317,23 @@ test("OpenCode remembers an explicit user choice and keeps model tool picks temp
   assert.deepEqual(routeData(afterReplay.text).bundle, replacement)
 })
 
+// Observed on the host: positional arguments escape quotes only. In
+// particular a real line break and the two characters \n remain distinct.
+function positional(text) {
+  return '"' + text.replaceAll('"', '\\"') + '"'
+}
+
 test("OpenCode 2.2.5 records a positional remember command once and preserves the task spelling", async t => {
   const f = await fixture(t, undefined, "2.2.5")
   const task = 'Make an HTTP GET request and render a JSON list of TodoList tasks.\nUse the label "待办".'
   const kits = ["network-kit", "arkui"]
-  const encoded = JSON.stringify(`verikit remember ${kits.join(",")} | ${task}`)
+  const encoded = positional(`verikit remember ${kits.join(",")} | ${task}`)
   const choice = await f.admit(userMessage("positional", encoded))
   const [saved] = await f.modelRequest([choice])
   assert.equal(routeData(saved.text).feedback?.status, "recorded")
   assert.deepEqual(routeData(saved.text).selected_kits, kits)
   assert.equal(choice.content[0].text, encoded)
-  for (const text of [task, JSON.stringify(task)]) {
+  for (const text of [task, positional(task)]) {
     const [later] = await f.modelRequest([userMessage("repeat", text)], "same-workspace")
     assert.deepEqual(routeData(later.text).feedback, { status: "reused", match: "exact" })
     assert.deepEqual(routeData(later.text).bundle, kits)
@@ -338,6 +344,44 @@ test("OpenCode 2.2.5 records a positional remember command once and preserves th
   await f.modelRequest([choice])
   const [afterReplay] = await f.modelRequest([userMessage("after-replay", task)])
   assert.deepEqual(routeData(afterReplay.text).bundle, replacement)
+})
+
+test("OpenCode 2.2.5 reuses the same choice across positional and stdin spellings", async t => {
+  const f = await fixture(t, undefined, "2.2.5")
+  const kits = ["arkui", "arkts"]
+  const cases = [
+    'Show a search box above the list.\r\nUse the label "任务".',
+    'Show a search box above the list. Keep this label "待办": '.padEnd(4_000, "a"),
+    "Show a search box above the task list.\tFilter instantly.",
+    "Show a search box above the list in entry\\src\\main\\ets\\pages\\ToDoListPage.ets.",
+    'Show a search box above the list in C:\\todo\\new for "A\\"B".',
+    "Show a search box above the list.\\nKeep the backslash.",
+  ]
+  for (const [i, text] of cases.entries()) {
+    const save = "verikit remember arkui,arkts | " + text
+    const choice = await f.admit(userMessage("save-" + i, positional(save)))
+    const [saved] = await f.modelRequest([choice])
+    assert.equal(saved && routeData(saved.text).feedback?.status, "recorded", text)
+    for (const [mode, spelling] of [text, positional(text)].entries()) {
+      const message = userMessage("recall-" + i + "-" + mode, spelling)
+      const [result] = await f.modelRequest([message], "same-workspace")
+      assert.deepEqual(routeData(result.text).feedback, { status: "reused", match: "exact" }, text)
+      assert.deepEqual(routeData(result.text).bundle, kits)
+      assert.equal(message.content[0].text, spelling)
+    }
+  }
+  const actualLF = cases.at(-1).replace("\\n", "\n")
+  const [separate] = await f.modelRequest([userMessage("different", positional(actualLF))])
+  assert.equal(routeData(separate.text).feedback, undefined)
+})
+
+test("OpenCode 2.2.5 keeps nested wrappers and raw inner quotes read-only", async t => {
+  const f = await fixture(t, undefined, "2.2.5")
+  const command = "verikit remember arkui | Show a search box above the task list."
+  for (const input of [positional(positional(command)), '"' + command + '" and "more"', positional(command).slice(0, -1)]) {
+    await f.admit(userMessage("example", input))
+  }
+  await assert.rejects(access(join(f.temp, "feedback")), { code: "ENOENT" })
 })
 
 test("OpenCode leaves quoted examples, noncanonical wrappers and synthetic commands read-only", async t => {

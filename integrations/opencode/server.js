@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs"
 import { isAbsolute, join } from "node:path"
 import { fileURLToPath } from "node:url"
+import { unwrapPositional } from "./positional.js"
 import {
   checkWorkspaceFile, hasRecommendation, kitSlug, parseRememberPrompt,
   routeContext, runDoctor, runDocsCoverage, runRoute, runVerifyUi, taskText,
@@ -108,19 +109,13 @@ function promptText(message) {
 
 function rememberChoice(text, metadata, encoded = false) {
   if (metadata?.[rememberCommandMetadata] === true) return parseRememberPrompt(`verikit remember ${text}`)
-  if (!encoded || typeof text !== "string" || !text.startsWith('"')) return parseRememberPrompt(text)
-  // Accept exactly one canonical CLI wrapper. Quoting inside the task is significant.
-  try {
-    const command = JSON.parse(text)
-    if (typeof command === "string" && JSON.stringify(command) === text) return parseRememberPrompt(command)
-  } catch {
-    // Incomplete or mixed quoted prose is not a command.
-  }
+  return parseRememberPrompt(encoded ? unwrapPositional(text) ?? text : text)
 }
 
 export default {
   id: "verikit",
   async setup(ctx) {
+    const legacyRun = ctx.app?.version === "2.2.5"
     const configuredNode = ctx.options?.nodePath
     const nodePath = typeof configuredNode === "string" && isAbsolute(configuredNode) ? configuredNode : undefined
     const recent = new Map()
@@ -151,9 +146,9 @@ export default {
     // messages and tool continuations, so its routes only read saved feedback.
     await ctx.session.hook("prompt", async event => {
       if (event.metadata?.[manualRouteMetadata] === true || event.metadata?.[doctorCommandMetadata] === true) return
-      // OpenCode 2.2.5 stringifies positional `run` prompts. On newer hosts
+      // OpenCode 2.2.5 quotes positional `run` prompts. On newer hosts
       // the same quoted text can be a literal example and must not cause a write.
-      const encoded = ctx.app?.version === "2.2.5" && event.delivery === "steer" && !event.prompt.files?.length
+      const encoded = legacyRun && event.delivery === "steer" && !event.prompt.files?.length
       const remember = rememberChoice(event.prompt.text, event.metadata, encoded)
       if (!remember || remember.invalid) return
       const workspace = await workspaceFor(event.sessionID)
@@ -180,7 +175,7 @@ export default {
       const manualRoute = literalCommand || message.metadata?.[manualRouteMetadata] === true
       const saved = message.metadata?.[feedbackMetadata]
       const admitted = saved === "recorded" || saved === "unavailable"
-      const remember = !manualRoute ? rememberChoice(prompt, message.metadata, admitted) : undefined
+      const remember = !manualRoute ? rememberChoice(prompt, message.metadata, legacyRun && admitted) : undefined
       if (remember?.invalid) {
         event.system.push({ type: "text", text: "To save a Kit choice, show the user `verikit remember <kit-slug[,kit-slug]> | <original task>`." })
         return
@@ -231,13 +226,18 @@ export default {
         }
       }
 
-      const task = remember?.task ?? taskText(literalCommand ? prompt.replace(routeCommand, "") : prompt)
+      let task = remember?.task ?? taskText(literalCommand ? prompt.replace(routeCommand, "") : prompt)
+      // A full-length task can fit only after removing the host's quotes.
+      // Never interpret a truncated prefix as a complete wrapper.
+      const truncated = !manual && task !== prompt
+      if (legacyRun && truncated) task = taskText(unwrapPositional(prompt) ?? task)
       if (!task) return
 
       const key = JSON.stringify([workspace, message.id, task, manual, remember?.kits])
-      // Older OpenCode CLI runs add a JSON string layer to positional prompts.
-      // Use that spelling for routing without changing the user message.
-      const decodeFeedbackTask = !manual && task.startsWith('"') && task.endsWith('"')
+      // Always check a saved literal choice before considering a host wrapper.
+      // Unversioned clients retain the old canonical JSON fallback.
+      const decodeFeedbackTask = !manual && !truncated && task.startsWith('"') && task.endsWith('"') &&
+        (legacyRun ? "opencode-2.2.5" : !ctx.app?.version)
       const route = await cachedRoute(event.sessionID, key, () => runRoute(task, workspace, {
         manual, nodePath, inProcess: !nodePath, session: event.sessionID, kits: remember?.kits, decodeFeedbackTask,
       }))

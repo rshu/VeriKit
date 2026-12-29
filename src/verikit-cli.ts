@@ -719,7 +719,7 @@ export async function executeRoute(args: ParsedArgs): Promise<Record<string, unk
     return out
   }
 
-  const decodedTask = args.flags.get("decode-feedback-task") === "true" ? decodeFeedbackTask(task) : undefined
+  const decodedTask = decodeFeedbackTask(task, args.flags.get("decode-feedback-task"))
   const intent = decodedTask ? await analyze(decodedTask) : literalIntent
   const files: CompositionsFile = compose ? await loadCompositions(catalog) : { compositions: [] }
   const assess = (candidate: typeof intent) => assessIntent(candidate, project, skillNames, ranker, files)
