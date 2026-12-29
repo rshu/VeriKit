@@ -61,6 +61,47 @@ test("scope, negative intent and ordinary work requests suppress false feature m
   assert.deepEqual(route("Add a search field", false).bundle, [])
 })
 
+test("search placement and ArkUI Search identify a control without a 'bar' suffix", () => {
+  const page = "entry/src/main/ets/pages/ToDoListPage.ets"
+  const request = `In ${page} add an ArkUI Search above the List.`
+  for (const task of [
+    "Add case-insensitive task title search above the list in the ArkUI TodoListPage.ets page.",
+    "Add case-insensitive task title search bar above the list in the ArkUI TodoListPage.ets page.",
+    request,
+    request + " Filter TaskItem.content case-insensitively as I type using @State. Clearing restores the full list. Keep original items, IDs and toggling. Edit only this page. No build, shell, network or commits.",
+    "Use an ArkUI Search to filter visible rows by title.",
+    "Place search below the product list.",
+    "在商品列表上方添加搜索，输入时过滤商品名称。",
+  ]) {
+    const result = route(task)
+    assert.equal(result.routing.status, "single_kit", task)
+    assert.deepEqual(result.bundle, ["arkui"], task)
+    assert.ok(result.deep_references.arkui.length, task)
+  }
+  for (const task of [
+    "Add search above the list and save the search query using ArkData Preferences.",
+    "Place search below the list and save its query in ArkData Preferences.",
+    "Insert a search bar above the list and persist the query in Preferences.",
+  ]) assert.deepEqual(new Set(route(task).bundle), new Set(["arkdata", "arkui"]), task)
+  assert.deepEqual(route("Save the search filter in Preferences.").bundle, ["arkdata"])
+})
+
+test("source searches, data operations and negated UI changes are not search controls", () => {
+  for (const task of [
+    "Search above the list in ToDoListPage.ets for unused imports.",
+    "Add a comment and search above the list for errors.",
+    "Investigate the ArkUI search index for duplicates.",
+    "Fix spelling in the ArkUI Search docs.",
+    "Only edit entry/src/main/ets/pages/ArkUI_Search.ets to fix the typo.",
+    "Add a case-insensitive title search function to the task model.",
+    "搜索 entry/src/main/ets/pages/ToDoListPage.ets 里的标题变量。",
+    "Update README.md to describe search above the list.",
+    "Add search above the list in my React page.",
+  ]) assert.deepEqual(route(task).bundle, [], task)
+  assert.deepEqual(route("Add search above the list.", false).bundle, [])
+  assert.deepEqual(route("Do not add search above the list. Only persist the filter using ArkData Preferences.").bundle, ["arkdata"])
+})
+
 test("a documentation task does not suppress a separate implementation request", () => {
   for (const [task, kit] of [
     ["Use ArkUI to add a button. Write release notes for the feature.", "arkui"],

@@ -106,8 +106,16 @@ function promptText(message) {
     .map(part => part.text).join("\n").trim()
 }
 
-function rememberChoice(text, metadata) {
-  return parseRememberPrompt(metadata?.[rememberCommandMetadata] === true ? `verikit remember ${text}` : text)
+function rememberChoice(text, metadata, encoded = false) {
+  if (metadata?.[rememberCommandMetadata] === true) return parseRememberPrompt(`verikit remember ${text}`)
+  if (!encoded || typeof text !== "string" || !text.startsWith('"')) return parseRememberPrompt(text)
+  // Accept exactly one canonical CLI wrapper. Quoting inside the task is significant.
+  try {
+    const command = JSON.parse(text)
+    if (typeof command === "string" && JSON.stringify(command) === text) return parseRememberPrompt(command)
+  } catch {
+    // Incomplete or mixed quoted prose is not a command.
+  }
 }
 
 export default {
@@ -143,7 +151,10 @@ export default {
     // messages and tool continuations, so its routes only read saved feedback.
     await ctx.session.hook("prompt", async event => {
       if (event.metadata?.[manualRouteMetadata] === true || event.metadata?.[doctorCommandMetadata] === true) return
-      const remember = rememberChoice(event.prompt.text, event.metadata)
+      // OpenCode 2.2.5 stringifies positional `run` prompts. On newer hosts
+      // the same quoted text can be a literal example and must not cause a write.
+      const encoded = ctx.app?.version === "2.2.5" && event.delivery === "steer" && !event.prompt.files?.length
+      const remember = rememberChoice(event.prompt.text, event.metadata, encoded)
       if (!remember || remember.invalid) return
       const workspace = await workspaceFor(event.sessionID)
       const key = JSON.stringify([workspace, event.messageID, remember.task, true, remember.kits])
@@ -167,13 +178,14 @@ export default {
       }
       const literalCommand = routeCommand.test(prompt)
       const manualRoute = literalCommand || message.metadata?.[manualRouteMetadata] === true
-      const remember = !manualRoute ? rememberChoice(prompt, message.metadata) : undefined
+      const saved = message.metadata?.[feedbackMetadata]
+      const admitted = saved === "recorded" || saved === "unavailable"
+      const remember = !manualRoute ? rememberChoice(prompt, message.metadata, admitted) : undefined
       if (remember?.invalid) {
         event.system.push({ type: "text", text: "To save a Kit choice, show the user `verikit remember <kit-slug[,kit-slug]> | <original task>`." })
         return
       }
-      const saved = message.metadata?.[feedbackMetadata]
-      if (remember && saved !== "recorded" && saved !== "unavailable") return
+      if (remember && !admitted) return
       const manual = manualRoute || !!remember
       if (prompt.startsWith("/") && !manual) return
       const workspace = await workspaceFor(event.sessionID)

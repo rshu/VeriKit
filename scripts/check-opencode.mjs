@@ -266,7 +266,20 @@ try {
   assert.equal(reused.feedback?.status, "reused")
   assert.deepEqual(reused.bundle, feedbackKits)
 
-  console.log(`OpenCode verified automatic and manual routing, the routing tool, and feedback reuse across fresh API ${expectedApi} processes.`)
+  // The CLI can encode positional prompts differently from the server's slash command.
+  const positionalTask = "Make an HTTP GET request and render a JSON list of TodoList tasks."
+  const positional = `verikit remember ${feedbackKits.join(",")} | ${positionalTask}`
+  since = requests.length
+  await run(positional, cwd, env)
+  assert.equal(routing(routedSystem(positional, since)).feedback?.status, "recorded")
+  since = requests.length
+  await run(positionalTask, cwd, env)
+  const recalled = routing(routedSystem(positionalTask, since))
+  assert.equal(recalled.routing.status, "remembered")
+  assert.deepEqual(recalled.feedback, { status: "reused", match: "exact" })
+  assert.deepEqual(recalled.bundle, feedbackKits)
+
+  console.log(`OpenCode verified automatic and manual routing, the routing tool, and slash and positional feedback reuse across fresh API ${expectedApi} processes.`)
 } finally {
   fixture.closeAllConnections()
   await new Promise(done => fixture.close(done))

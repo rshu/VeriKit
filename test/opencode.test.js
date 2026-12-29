@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import { execFileSync } from "node:child_process"
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
+import { access, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import { dirname, join } from "node:path"
 import test from "node:test"
@@ -12,7 +12,7 @@ const preferencesUrl = "https://developer.huawei.com/consumer/cn/doc/doccenter-r
 const task = "Use HarmonyOS ArkData Preferences to persist a dark mode setting."
 const originalSystem = { type: "text", text: "OpenCode instructions" }
 
-async function fixture(t, options) {
+async function fixture(t, options, version) {
   const temp = await mkdtemp(join(tmpdir(), "verikit opencode "))
   t.after(() => rm(temp, { recursive: true, force: true }))
   const directory = join(temp, "docs-cache")
@@ -49,6 +49,7 @@ async function fixture(t, options) {
   const admissions = []
   assert.equal(plugin.id, "verikit")
   await plugin.setup({
+    app: { version },
     options,
     location: { directory: directory12 },
     session: {
@@ -65,7 +66,8 @@ async function fixture(t, options) {
     async admit(message, sessionID = "default-session") {
       const prompt = hooks.get("prompt")
       assert.equal(typeof prompt, "function")
-      const event = { sessionID, messageID: message.id, prompt: { text: message.content[0].text }, metadata: message.metadata }
+      const event = { sessionID, messageID: message.id, delivery: "steer",
+        prompt: { text: message.content[0].text, files: message.files ?? [] }, metadata: message.metadata }
       await prompt(event)
       return { ...message, metadata: event.metadata }
     },
@@ -313,6 +315,52 @@ test("OpenCode remembers an explicit user choice and keeps model tool picks temp
   await f.modelRequest([userChoice])
   const [afterReplay] = await f.modelRequest([userMessage("after-replay", task)], "same-workspace")
   assert.deepEqual(routeData(afterReplay.text).bundle, replacement)
+})
+
+test("OpenCode 2.2.5 records a positional remember command once and preserves the task spelling", async t => {
+  const f = await fixture(t, undefined, "2.2.5")
+  const task = 'Make an HTTP GET request and render a JSON list of TodoList tasks.\nUse the label "待办".'
+  const kits = ["network-kit", "arkui"]
+  const encoded = JSON.stringify(`verikit remember ${kits.join(",")} | ${task}`)
+  const choice = await f.admit(userMessage("positional", encoded))
+  const [saved] = await f.modelRequest([choice])
+  assert.equal(routeData(saved.text).feedback?.status, "recorded")
+  assert.deepEqual(routeData(saved.text).selected_kits, kits)
+  assert.equal(choice.content[0].text, encoded)
+  for (const text of [task, JSON.stringify(task)]) {
+    const [later] = await f.modelRequest([userMessage("repeat", text)], "same-workspace")
+    assert.deepEqual(routeData(later.text).feedback, { status: "reused", match: "exact" })
+    assert.deepEqual(routeData(later.text).bundle, kits)
+  }
+
+  const replacement = ["network-kit", "arkts"]
+  await f.admit(userMessage("updated", `verikit remember ${replacement.join(",")} | ${task}`))
+  await f.modelRequest([choice])
+  const [afterReplay] = await f.modelRequest([userMessage("after-replay", task)])
+  assert.deepEqual(routeData(afterReplay.text).bundle, replacement)
+})
+
+test("OpenCode leaves quoted examples, noncanonical wrappers and synthetic commands read-only", async t => {
+  const f = await fixture(t, undefined, "2.2.5")
+  const command = `verikit remember arkdata | ${task}`
+  const encoded = JSON.stringify(command)
+  await f.modelRequest([userMessage("synthetic", encoded)])
+  for (const text of [JSON.stringify(`Explain "${command}"`), JSON.stringify(encoded), `"${command}" and explain`,
+    encoded.replace("remember", "remem\\u0062er"), encoded.slice(0, -1)]) {
+    await f.admit(userMessage("example", text))
+  }
+  await f.admit({ ...userMessage("attachment", encoded), files: [{ name: "example.txt" }] })
+  const [ordinary] = await f.modelRequest([userMessage("ordinary", task)])
+  assert.equal(routeData(ordinary.text).feedback, undefined)
+  await assert.rejects(access(join(f.temp, "feedback")), { code: "ENOENT" })
+})
+
+test("OpenCode hosts that pass literal prompts do not save a quoted command", async t => {
+  const f = await fixture(t, undefined, "2.6.7")
+  await f.admit(userMessage("quoted", JSON.stringify(`verikit remember arkdata | ${task}`)))
+  const [ordinary] = await f.modelRequest([userMessage("ordinary", task)])
+  assert.equal(routeData(ordinary.text).feedback, undefined)
+  await assert.rejects(access(join(f.temp, "feedback")), { code: "ENOENT" })
 })
 
 test("OpenCode reuses slash-command feedback for a JSON-encoded CLI prompt without replacing quoted choices", async t => {

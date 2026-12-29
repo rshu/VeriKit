@@ -5986,6 +5986,8 @@ var CAPABILITY = [
 ];
 var CONTROLS = /\b(?:buttons?|dialogs?|arkui (?:text|row|list|column|switch|toggle)|page (?:appears|disappears)|search (?:results?|matches)|search (?:bar|box|field)|text (?:input|field)|textinput|selector|(?:status|offline|online|count|warning) badge|subtitle|(?:add|insert|show|display) (?:an? )?[^.?!]{0,30}\bswitch|(?:show|display) [^.?!]{0,55}\b(?:message|error|warning|toast|badge)|(?:row|list item) (?:taps?|swipes?)|(?:enabled|disabled) state|aboutToDisappear|aboutToAppear)\b|按钮|搜索框|输入框|提示框|对话框|副标题|(?:做|实现|创建|添加|新增).{0,14}(?:页面|界面)/i;
 var RENDER = /\b(?:show|display|render)\b[^.?!]{0,85}\b(?:side by side|next to|below|above|under|on screen|in the page|unavailable|failed)\b|\b(?:font size|rounded corners|wrap to (?:\w+ )?lines|centered vertically)\b|在.{0,10}下方显示/i;
+var SEARCH_COMPONENT = /\b(?:add|insert|use|create|render|implement|place) (?:an? |the )?arkui search(?=[(.,;!?]|$| (?:component|control|to|with|in|on|above|below|under)\b)/i;
+var SEARCH_PLACEMENT = /\b(?:add|insert|place|put|show|display|render) (?:(?!(?:and|then)\b)[\w-]+ ){0,6}search (?:bar |box |field |control )?(?:above|below|under) (?:[\w-]+ ){0,3}list\b|列表(?:上方|下方|顶部|底部)(?:添加|新增|放置|显示)搜索/i;
 var DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter)\b|保存.{0,10}设置/i;
 var COPY_ONLY = /^(?:please\s+)?(?:locali[sz]e|translate|provide translations|(?:update|change|edit) (?:only )?(?:the )?translated)\b|^(?:用.{0,16})?(?:本地化|翻译)/i;
 function featureKits(task, localized, bundled) {
@@ -6017,7 +6019,8 @@ function featureKits(task, localized, bundled) {
     evidence.push(fact);
   }
   const storeSetting = kits.has("arkdata") && DATA_ONLY.test(action) && !/\b(?:add|create|show|display)\b/i.test(action);
-  if (!storeSetting && (CONTROLS.test(action) || RENDER.test(action))) kits.add("arkui");
+  const searchControl = SEARCH_COMPONENT.test(action) || SEARCH_PLACEMENT.test(action);
+  if (searchControl || !storeSetting && (CONTROLS.test(action) || RENDER.test(action))) kits.add("arkui");
   if (!dataTransform(action) && /\b(?:show|hide) (?:every|each|all|matching|filtered) rows?\b/i.test(action)) kits.add("arkui");
   return { kits: [...kits], calls, evidence };
 }
@@ -7919,11 +7922,11 @@ function arkUIListChecks(task) {
   return {
     implementation: [
       "For a reactive ArkUI list, preserve the project's state model. Keep the source collection intact and key rows by stable IDs.",
-      (search || filter) && "Pass the observed collection and current query or filter explicitly to the pure helper used by ForEach so async loads and state changes re-render.",
+      (search || filter) && "Pass the observed collection and current query or filter directly to a pure helper in ForEach. When an async load finishes, reapply the latest input before displaying rows. Never reset filtered rows to all items unconditionally.",
       filter && "When a child changes filter membership, notify the parent. Update the model once and refresh the observed collection from the updated model.",
       add && "After each successful insert, refresh the observed rows from the updated model. Copying a detached page array can silently lose later items."
     ].filter(Boolean).join(" "),
-    search: search ? "Wait for seeded rows, enter a matching query, clear it, enter a nonmatch, then clear again. Check row identities at every step." : void 0,
+    search: search ? "Enter a match, clear it, enter a nonmatch, then clear again. On a separate delayed load, type the match before rows arrive. Record the first resulting IDs as queryBeforeSeed." : void 0,
     filter: filter ? "Hide a known subset, restore it, then hide it again. Change a visible row so it no longer matches and check that it disappears immediately without toggling again." : void 0,
     add: add ? "Clear filters, add two distinct items in sequence without reloading and check the rendered row IDs after each add." : void 0,
     verification: "Exercise applicable steps on a device or emulator. Compare actual rendered row IDs with independent fixture IDs using verify-ui --trace (see CLI help). If only compiled, report UI behavior as unverified."
@@ -7935,7 +7938,7 @@ function object(value2) {
 function rows(value2) {
   return Array.isArray(value2) && value2.every((id) => typeof id === "string" && id.trim().length > 0);
 }
-function verifyUITrace(input) {
+function verifyUITrace(input, requireEarlyQuery = false) {
   const invalid2 = (note) => ({ status: "inconclusive", note });
   if (!object(input) || !object(input.observed)) return invalid2("Expected a JSON trace with observed row IDs.");
   const { scenario, all, matching, removed, observed, added } = input;
@@ -7958,6 +7961,7 @@ function verifyUITrace(input) {
   }
   const expected = { initial: all, filtered: matching };
   if (scenario === "search") {
+    if (requireEarlyQuery || Object.hasOwn(observed, "queryBeforeSeed")) expected.queryBeforeSeed = matching;
     expected.cleared = all;
     expected.noMatch = [];
     expected.restored = all;
@@ -11101,6 +11105,74 @@ function isEarlyExitBody(tokens, code, start) {
   }
   return void 0;
 }
+function asyncSearchReset(code, at) {
+  if (!code.includes("filter") || !code.includes("onChange") || !(code.includes("then") || code.includes("await"))) return;
+  const rendered = /* @__PURE__ */ new Set();
+  const filtered = /* @__PURE__ */ new Map();
+  const copies = [];
+  let search = false;
+  let onChange = false;
+  let depth = 0;
+  for (let i = 0; i < code.length; i++) {
+    if (!depth) {
+      if (code[i] === "struct" && code[i + 2] === "{") {
+        depth = 1;
+        i += 2;
+      }
+      continue;
+    }
+    if (code[i] === "{") depth++;
+    if (code[i] === "}" && --depth === 0) {
+      if (search && onChange) {
+        const reset = copies.find(({ source, target }) => rendered.has(target) && filtered.get(target) === source);
+        if (reset) return reset.index;
+      }
+      rendered.clear();
+      filtered.clear();
+      copies.length = 0;
+      search = false;
+      onChange = false;
+      continue;
+    }
+    if (at(i, ".", "onChange", "(")) onChange = true;
+    if (at(i, "Search", "(") || at(i, "TextInput", "(")) search = true;
+    if (at(i, "ForEach", "(", "this", ".") && code[i + 5] === ",") rendered.add(code[i + 4]);
+    if (!at(i, "this", ".") || code[i + 3] !== "=") continue;
+    const field = code[i + 2];
+    if (at(i + 4, "this", ".") && at(i + 7, ".", "filter", "(")) filtered.set(field, code[i + 6]);
+    const value2 = code[i + 4];
+    if (value2 === "this") continue;
+    let next = i + 5;
+    if (value2 === "await") {
+      while (next < i + 40 && code[next] !== ";" && code[next] !== "}") {
+        if (code[next - 1] === ")" && at(next, "this", ".")) break;
+        next++;
+      }
+    } else {
+      let loaded = false;
+      for (let j = i - 1; j >= Math.max(0, i - 40); j--) {
+        if (at(j, value2, "=", "await")) loaded = true;
+        if (code[j] === "{") {
+          if (code[j - 1] === "=>") {
+            for (let k = j - 2; k >= Math.max(0, j - 20); k--) {
+              if (at(k, ".", "then", "(", value2) || at(k, ".", "then", "(", "(", value2)) loaded = true;
+            }
+          }
+          break;
+        }
+      }
+      if (!loaded) continue;
+    }
+    if (code[next] === ";") next++;
+    if (!at(next, "this", ".") || code[next + 3] !== "=") continue;
+    let end = next + 4;
+    if (at(end, "this", ".", field)) end += 3;
+    else if (value2 !== "await" && code[end] === value2) end++;
+    else continue;
+    if (code[end] === ";") end++;
+    if (code[end] === "}") copies.push({ index: next, source: field, target: code[next + 2] });
+  }
+}
 function checkSource({ source, sdk, permissions, declarations }, findings) {
   const tokens = lex(source);
   const code = tokens.map((t) => t.kind === "quoted" || t.kind === "literal" ? "#" : t.value);
@@ -11313,7 +11385,11 @@ function checkSource({ source, sdk, permissions, declarations }, findings) {
   for (const i of files.values()) report(i, "file-close", "Verify ownership of the open file and close it in finally, including on write failures.");
   for (const i of http.values()) report(i, "http-destroy", "Verify ownership and call destroy() on the HttpRequest after completion, including failure paths.");
   for (const i of images.values()) report(i, "image-release", "Verify ownership and release the ImageSource after decoding, including failure paths.");
-  return { empty: tokens.length === 0, list, detached: reported.has("detached-list") };
+  const reset = list ? asyncSearchReset(code, at) : void 0;
+  if (reset !== void 0) {
+    report(reset, "async-search-reset", "The load may overwrite an active search. Apply the current query to the loaded rows or derive the displayed rows from both observed values in ForEach.");
+  }
+  return { empty: tokens.length === 0, list, detached: reported.has("detached-list"), reset: reset !== void 0 };
 }
 function verifyChange(evidence) {
   const { source, sdk, buildLog, trace } = evidence;
@@ -11325,7 +11401,7 @@ function verifyChange(evidence) {
   const issues = checkSource(evidence, findings);
   const scenario = trace?.scenario;
   const recognized = scenario === "add" || scenario === "filter" || scenario === "search";
-  const ui = trace !== void 0 ? { ...verifyUITrace(trace), scenario: recognized ? scenario : void 0 } : issues.list || issues.detached ? { status: "inconclusive" } : { status: "not_requested" };
+  const ui = trace !== void 0 ? { ...verifyUITrace(trace, issues.reset), scenario: recognized ? scenario : void 0 } : issues.list || issues.detached ? { status: "inconclusive" } : { status: "not_requested" };
   const next = [];
   if (issues.empty) next.push("Supply the changed ArkTS implementation in --output.");
   if (sdk.status !== "resolved") next.push("Resolve the workspace product or specify --api-version.");
@@ -11335,9 +11411,12 @@ function verifyChange(evidence) {
     if (scenario === "search") next.push("Check that ForEach observes both the source collection and query, including async load and clear.");
     if (scenario === "add") next.push("Refresh observed rows from the model after each insert and check for duplicate row keys.");
   }
-  if (issues.detached && (scenario !== "add" || ui.status !== "pass")) next.push("Capture an add trace with initial, afterFirst and afterSecond rendered IDs on a device or emulator.");
-  else if (ui.status === "fail" || ui.status === "inconclusive") next.push("Repeat the interaction on a device or emulator and supply a fresh --trace.");
-  if (findings.some((f) => f.code !== "detached-list")) next.push("Review the reported sites, correct confirmed issues and rerun verify-change with fresh evidence.");
+  const needsAdd = issues.detached && (scenario !== "add" || ui.status !== "pass");
+  const needsSearch = issues.reset && (scenario !== "search" || ui.status !== "pass");
+  if (needsAdd) next.push("Capture an add trace with initial, afterFirst and afterSecond rendered IDs on a device or emulator.");
+  if (needsSearch) next.push("Enter the matching query before loading finishes. Capture the first resulting row IDs in observed.queryBeforeSeed on a device or emulator.");
+  if (!needsAdd && !needsSearch && (ui.status === "fail" || ui.status === "inconclusive")) next.push("Repeat the interaction on a device or emulator and supply a fresh --trace.");
+  if (findings.some((f) => f.code !== "detached-list" && f.code !== "async-search-reset")) next.push("Review the reported sites, correct confirmed issues and rerun verify-change with fresh evidence.");
   const status = build.status === "fail" || ui.status === "fail" ? "fail" : next.length ? "inconclusive" : "pass";
   return {
     status,
@@ -13874,6 +13953,8 @@ Use --judge to explicitly run a trusted local Node.js judge for semantic checks.
 Use verify-ui for an ArkUI list trace captured by a UI test. Supply JSON with
 scenario ("search" or "filter"), all and matching row IDs, and observed arrays.
 Search steps are initial, filtered, cleared, noMatch, restored.
+For async search, also record observed.queryBeforeSeed on a separate load.
+Type the matching query before loading finishes and capture the first rows shown.
 Filter steps are initial, filtered, restored, filteredAgain, afterChange.
 For filter, also supply removed, the matching ID changed while filtering.
 For add, supply all, two new IDs in added, optional position (start or end),

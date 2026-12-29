@@ -44,6 +44,10 @@ const CAPABILITY: ReadonlyArray<[string, RegExp]> = [
 
 const CONTROLS = /\b(?:buttons?|dialogs?|arkui (?:text|row|list|column|switch|toggle)|page (?:appears|disappears)|search (?:results?|matches)|search (?:bar|box|field)|text (?:input|field)|textinput|selector|(?:status|offline|online|count|warning) badge|subtitle|(?:add|insert|show|display) (?:an? )?[^.?!]{0,30}\bswitch|(?:show|display) [^.?!]{0,55}\b(?:message|error|warning|toast|badge)|(?:row|list item) (?:taps?|swipes?)|(?:enabled|disabled) state|aboutToDisappear|aboutToAppear)\b|按钮|搜索框|输入框|提示框|对话框|副标题|(?:做|实现|创建|添加|新增).{0,14}(?:页面|界面)/i
 const RENDER = /\b(?:show|display|render)\b[^.?!]{0,85}\b(?:side by side|next to|below|above|under|on screen|in the page|unavailable|failed)\b|\b(?:font size|rounded corners|wrap to (?:\w+ )?lines|centered vertically)\b|在.{0,10}下方显示/i
+// "Search" can also be a source lookup or a data operation. Require an
+// ArkUI component request or a placement instruction in the same clause.
+const SEARCH_COMPONENT = /\b(?:add|insert|use|create|render|implement|place) (?:an? |the )?arkui search(?=[(.,;!?]|$| (?:component|control|to|with|in|on|above|below|under)\b)/i
+const SEARCH_PLACEMENT = /\b(?:add|insert|place|put|show|display|render) (?:(?!(?:and|then)\b)[\w-]+ ){0,6}search (?:bar |box |field |control )?(?:above|below|under) (?:[\w-]+ ){0,3}list\b|列表(?:上方|下方|顶部|底部)(?:添加|新增|放置|显示)搜索/i
 const DATA_ONLY = /\b(?:save|remember|persist|restore|store)\b[^.!?]{0,65}\b(?:preferences|setting|selection|switch|filter)\b|保存.{0,10}设置/i
 const COPY_ONLY = /^(?:please\s+)?(?:locali[sz]e|translate|provide translations|(?:update|change|edit) (?:only )?(?:the )?translated)\b|^(?:用.{0,16})?(?:本地化|翻译)/i
 
@@ -81,7 +85,8 @@ export function featureKits(task: string, localized: boolean, bundled: boolean) 
     evidence.push(fact)
   }
   const storeSetting = kits.has("arkdata") && DATA_ONLY.test(action) && !/\b(?:add|create|show|display)\b/i.test(action)
-  if (!storeSetting && (CONTROLS.test(action) || RENDER.test(action))) kits.add("arkui")
+  const searchControl = SEARCH_COMPONENT.test(action) || SEARCH_PLACEMENT.test(action)
+  if (searchControl || (!storeSetting && (CONTROLS.test(action) || RENDER.test(action)))) kits.add("arkui")
   if (!dataTransform(action) && /\b(?:show|hide) (?:every|each|all|matching|filtered) rows?\b/i.test(action)) kits.add("arkui")
   return { kits: [...kits], calls, evidence }
 }
